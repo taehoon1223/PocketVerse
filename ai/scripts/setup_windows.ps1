@@ -14,7 +14,7 @@ if (-not (Test-Path -LiteralPath $python)) {
 & $python -m pip --disable-pip-version-check install --log "$log" 'torch==2.9.1+cu128' 'torchvision==0.24.1+cu128' --index-url 'https://download.pytorch.org/whl/cu128'
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-& $python -m pip --disable-pip-version-check install --log "$log" -e "${aiDir}[test]"
+& $python -m pip --disable-pip-version-check install --log "$log" 'triton-windows==3.5.1.post24' -e "${aiDir}[test]"
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 & $python -m pip check

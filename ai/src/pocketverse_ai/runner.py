@@ -99,6 +99,8 @@ class IdolRunner:
                 pipeline.background_remover.half()
                 pipeline.optimize = optimize
                 if optimize:
+                    # Match the SDK's CUDA constructor after loading the weights on CPU.
+                    pipeline.cudnn_attention = torch.cuda.get_device_capability(self.device)[0] >= 8
                     compile_for_sampling(pipeline.denoiser)
                 # The SDK moves this plain tensor on its first forward. Register it
                 # so .to("cpu") also offloads it after sampling, including on OOM.
@@ -106,8 +108,6 @@ class IdolRunner:
                 freqs = embedder.freqs
                 del embedder.freqs
                 embedder.register_buffer("freqs", freqs, persistent=False)
-            # Keep the required sdpa backend while retaining SDK compile, batch CFG and TF32.
-            pipeline.cudnn_attention = False
             return pipeline
         except torch.cuda.OutOfMemoryError:
             raise

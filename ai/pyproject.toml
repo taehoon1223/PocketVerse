@@ -10,6 +10,7 @@ dependencies = [
     "idol @ git+https://github.com/speridlabs/idol-sdk@52e558a",
     "torch==2.9.1+cu128",
     "torchvision==0.24.1+cu128",
+    "triton-windows==3.5.1.post24; sys_platform == 'win32'",
     "transformers==5.18.0",
     "diffusers==0.40.0",
     "accelerate==1.14.0",
