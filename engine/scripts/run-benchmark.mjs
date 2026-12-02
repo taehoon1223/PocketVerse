@@ -40,6 +40,7 @@ try {
     await writeFile(owner, `P1-ENGINE\n${started}\n`);
     await recordGpu('START');
     const child = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', 'benchmark.spec.ts'], {
+        env: { ...process.env, POCKETVERSE_ENGINE_BENCHMARK: '1' },
         stdio: 'inherit',
     });
     const stop = () => child.kill();

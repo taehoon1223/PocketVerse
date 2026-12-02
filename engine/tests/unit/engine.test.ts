@@ -5,6 +5,7 @@ import type { FormatsPlugin } from 'ajv-formats';
 import { DragGizmo, RotateGizmo, Vec3 } from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 import { AssetPool } from '../../src/asset-pool.js';
+import { PocketWorld, type Normalization, type ObjectInstance } from '../../src/index.js';
 import { applySnap } from '../../src/snap.js';
 import { createWorldDocument, identityTransform } from '../../src/state.js';
 import { fixtureCounts, makeFixture } from '../../scripts/make-fixtures.mjs';
@@ -61,6 +62,34 @@ describe('asset reference counting', () => {
         expect(mockDispose).not.toHaveBeenCalled();
         await expect(pool.acquire('a')).resolves.toBe('fixture loaded');
         pool.release('a');
+    });
+
+    it('accepts a different normalization once the last instance releases the asset', async () => {
+        // Exercise the real add/remove methods and reference pool with a renderer double.
+        const mockLoad = vi.fn(async () => ({ normalization: identityTransform() }));
+        const mockDispose = vi.fn();
+        const world = Object.assign(Object.create(PocketWorld.prototype), {
+            assets: new AssetPool(mockLoad, mockDispose),
+            instances: new Map(),
+            listeners: { objectLoaded: new Set() },
+            pendingAdds: 0,
+            worldRevision: 0,
+            root: { addChild: vi.fn() },
+            makeInstance: (data: ObjectInstance) => ({ data, entity: { destroy: vi.fn() }, count: 1 }),
+        }) as PocketWorld;
+        const assetId = crypto.randomUUID();
+        const normalization = identityTransform();
+        const changed: Normalization = { ...identityTransform(), position: [0, 0.75, 0] };
+        const first = await world.addObject({ assetId, normalization });
+        const second = await world.addObject({ assetId });
+        world.removeObject(first);
+        await expect(world.addObject({ assetId, normalization: changed })).rejects.toThrow('Normalization must be consistent');
+        expect(mockLoad).toHaveBeenCalledTimes(1);
+        expect(mockDispose).not.toHaveBeenCalled();
+        world.removeObject(second);
+        expect(mockDispose).toHaveBeenCalledTimes(1);
+        await expect(world.addObject({ assetId, normalization: changed })).resolves.toEqual(expect.any(String));
+        expect(mockLoad).toHaveBeenCalledTimes(2);
     });
 });
 

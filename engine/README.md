@@ -34,8 +34,10 @@ import { PocketWorld } from '@pocketverse/engine';
 
 const world = await PocketWorld.create({
     canvas,
-    resolveAssetUrl: (assetId) => assetCatalog.get(assetId)!.plyUrl,
-    resolveNormalization: (assetId) => assetCatalog.get(assetId)?.normalization,
+    resolveAsset(assetId) {
+        const asset = assetCatalog.get(assetId)!;
+        return { url: asset.plyUrl, normalization: asset.normalization };
+    },
 });
 const unsubscribe = world.on('transformChanged', ({ instanceId, before, after }) => {
     history.record(instanceId, before, after);
@@ -48,7 +50,7 @@ unsubscribe();
 world.destroy();
 ```
 
-Asset ID는 UUID를 사용한다. 정규화 메타데이터를 제공하면 Splat 자식에 적용한다. 기본 정규화는 PLY 중심점 AABB의 바닥 중심을 원점으로 옮기고 `IDOL_AXIS_CORRECTION`을 적용한다. 월드 문서는 Instance 변환과 Asset ID를 저장한다. 새 엔진으로 복원할 때 커스텀 정규화는 `resolveNormalization`에서 같은 값을 반환한다.
+Asset ID는 UUID를 사용한다. `resolveAsset`이 반환하는 PLY URL은 필수이며 정규화 메타데이터는 선택이다. 정규화는 Splat 자식에 적용한다. 기본 정규화는 PLY 중심점 AABB의 바닥 중심을 원점으로 옮기고 `IDOL_AXIS_CORRECTION`을 적용한다. `addObject`의 정규화 오버라이드는 해당 Asset을 참조하는 동안 유지된다. 월드 문서는 Instance 변환과 Asset ID를 저장하므로, 복원 시에도 필요한 정규화는 `resolveAsset`이 반환해야 한다.
 
 ## 검증
 
@@ -59,4 +61,4 @@ npm run test:browser
 npm run benchmark
 ```
 
-브라우저 검증은 설치된 headed Chrome에서 실행한다. 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720에서 RTX 5060 사용 여부를 확인한다. 측정 결과는 [Phase 1 엔진 벤치마크](../docs/benchmarks/PHASE1_ENGINE_BENCHMARK.md)에 있다.
+브라우저 검증은 설치된 headed Chrome에서 실행한다. 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 프레임률 제한을 해제한 뒤 1280×720과 1920×1080에서 RTX 5060 사용 여부를 확인한다. 측정 결과는 [Phase 1 엔진 벤치마크](../docs/benchmarks/PHASE1_ENGINE_BENCHMARK.md)에 있다.

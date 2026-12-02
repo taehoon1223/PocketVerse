@@ -2,6 +2,8 @@ import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 import { engineData } from './scripts/paths.mjs';
 
+const benchmark = process.env.POCKETVERSE_ENGINE_BENCHMARK === '1';
+
 export default defineConfig({
     testDir: './tests/browser',
     workers: 1,
@@ -13,7 +15,12 @@ export default defineConfig({
         headless: false,
         viewport: { width: 1280, height: 720 },
         deviceScaleFactor: 1,
-        launchOptions: { args: ['--disable-software-rasterizer'] },
+        launchOptions: {
+            args: [
+                '--disable-software-rasterizer',
+                ...(benchmark ? ['--disable-frame-rate-limit', '--disable-gpu-vsync', '--window-size=1920,1080'] : []),
+            ],
+        },
     },
     webServer: {
         command: 'npm run dev:test',

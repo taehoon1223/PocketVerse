@@ -12,10 +12,14 @@ import {
     type Transform, type Vec3Tuple, type WorldDocument,
 } from './state.js';
 
+export interface ResolvedAsset {
+    url: string;
+    normalization?: Normalization;
+}
+
 export interface PocketWorldOptions {
     canvas: HTMLCanvasElement;
-    resolveAssetUrl(assetId: string): string | Promise<string>;
-    resolveNormalization?(assetId: string): Normalization | undefined | Promise<Normalization | undefined>;
+    resolveAsset(assetId: string): ResolvedAsset | Promise<ResolvedAsset>;
 }
 
 export interface AddObjectInput {
@@ -44,6 +48,7 @@ export interface WorldEvents {
 interface LoadedAsset {
     asset: Asset;
     normalization: Normalization;
+    normalizationOverride?: Normalization;
     count: number;
 }
 
@@ -86,7 +91,6 @@ export class PocketWorld {
     private readonly assets: AssetPool<LoadedAsset>;
     private readonly lifetime = new AbortController();
     private readonly instances = new Map<string, Instance>();
-    private readonly normalizations = new Map<string, Normalization>();
     private readonly listeners: { [K in keyof WorldEvents]: Set<Listener<K>> } = {
         selectionChanged: new Set(), transformChanged: new Set(), objectLoaded: new Set(),
         objectError: new Set(), stats: new Set(),
@@ -172,10 +176,7 @@ export class PocketWorld {
     }
 
     private async loadAsset(id: string): Promise<LoadedAsset> {
-        const [resolved, normalization] = await Promise.all([
-            this.options.resolveAssetUrl(id),
-            this.options.resolveNormalization?.(id),
-        ]);
+        const { url: resolved, normalization } = await this.options.resolveAsset(id);
         this.ensureAlive();
         const url = new URL(resolved, document.baseURI);
         // The loader caches by URL. A fragment gives each asset its own cache key without changing the HTTP request.
@@ -257,7 +258,7 @@ export class PocketWorld {
             writeTransform(entity, data);
             const splat = new Entity('Splat', this.app);
             entity.addChild(splat);
-            writeTransform(splat, normalization ?? this.normalizations.get(data.assetId) ?? loaded.normalization);
+            writeTransform(splat, normalization ?? loaded.normalizationOverride ?? loaded.normalization);
             splat.addComponent('gsplat', { asset: loaded.asset, unified: true });
             return { data, entity, count: loaded.count };
         } catch (error) {
@@ -300,21 +301,20 @@ export class PocketWorld {
             try {
                 this.ensureAlive();
                 if (revision !== this.worldRevision) throw new Error('The running world was replaced');
-                const cached = this.normalizations.get(data.assetId);
                 if (normalization) {
                     const active = Array.from(this.instances.values()).some(({ data: obj }) => obj.assetId === data.assetId);
-                    const previous = cached ?? (active ? loaded.normalization : undefined);
+                    const previous = loaded.normalizationOverride ?? (active ? loaded.normalization : undefined);
                     const keys = ['position', 'rotation', 'scale'] as const;
                     if (previous && keys.some((key) => previous[key].some((value, i) => value !== normalization[key][i]))) {
                         throw new Error(`Normalization must be consistent for asset ${data.assetId}`);
                     }
                 }
                 instance = this.makeInstance(data, loaded, normalization);
+                if (normalization) loaded.normalizationOverride = normalization;
             } catch (error) {
                 this.assets.release(data.assetId);
                 throw error;
             }
-            if (normalization) this.normalizations.set(data.assetId, normalization);
             this.insert(instance);
         } finally {
             this.pendingAdds--;
@@ -572,7 +572,6 @@ export class PocketWorld {
         for (const gizmo of Object.values(this.gizmos)) gizmo.destroy();
         for (const instance of this.instances.values()) this.releaseInstance(instance);
         this.instances.clear();
-        this.normalizations.clear();
         this.picker?.destroy();
         this.picker = undefined;
         this.app.destroy();

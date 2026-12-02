@@ -1,4 +1,5 @@
-import { PocketWorld, type GizmoMode, type Normalization, type Vec3Tuple, type WorldDocument } from '../src/index.js';
+import { AppBase } from 'playcanvas';
+import { PocketWorld, type GizmoMode, type ResolvedAsset, type Vec3Tuple, type WorldDocument } from '../src/index.js';
 import { identityTransform } from '../src/state.js';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
@@ -9,8 +10,7 @@ const selection = document.querySelector<HTMLElement>('#selection')!;
 const snapCheckbox = document.querySelector<HTMLInputElement>('#snap')!;
 const params = new URLSearchParams(location.search);
 const storageKey = `pocketverse-engine:${params.getAll('ply').join('\n')}`;
-const urls = new Map<string, string>();
-const identityIds = new Set<string>();
+const assets = new Map<string, ResolvedAsset>();
 let selected: string | null = null;
 let mode: GizmoMode = 'translate';
 
@@ -49,8 +49,7 @@ async function addFixtureScene(count: number, quality: number, uniqueAssets = fa
         const url = fixtureUrl(quality);
         const key = `${url}:${uniqueAssets ? index : 'shared'}:${identity}`;
         const id = await assetId(key);
-        urls.set(id, url);
-        if (identity) identityIds.add(id);
+        assets.set(id, { url, normalization: identity ? identityTransform() : undefined });
         return { assetId: id, name: `Idol fixture ${quality} · ${index + 1}`, transform: { position: scenePosition(index, count) } };
     }));
     await Promise.all(entries.map((entry) => world.addObject(entry)));
@@ -85,13 +84,10 @@ function downloadJson(): void {
 
 const world = await PocketWorld.create({
     canvas,
-    resolveAssetUrl(id) {
-        const url = urls.get(id);
-        if (!url) throw new Error(`Missing sandbox asset ${id}`);
-        return url;
-    },
-    resolveNormalization(id): Normalization | undefined {
-        return identityIds.has(id) ? identityTransform() : undefined;
+    resolveAsset(id) {
+        const asset = assets.get(id);
+        if (!asset) throw new Error(`Missing sandbox asset ${id}`);
+        return asset;
     },
 });
 
@@ -143,11 +139,11 @@ window.addEventListener('pagehide', (event) => {
 const external = params.getAll('ply');
 const initial = await Promise.all(external.map(async (url, index) => {
     const id = await assetId(url);
-    urls.set(id, url);
+    assets.set(id, { url });
     return { assetId: id, name: `External PLY ${index + 1}`, transform: { position: scenePosition(index, external.length) } };
 }));
 const defaultUrl = fixtureUrl(32768);
-urls.set(await assetId(`${defaultUrl}:shared:false`), defaultUrl);
+assets.set(await assetId(`${defaultUrl}:shared:false`), { url: defaultUrl });
 
 try {
     if (params.has('measure')) {
@@ -162,3 +158,4 @@ try {
 
 export { addFixtureScene, canvas, world };
 export function selectedId(): string | null { return selected; }
+export function sandboxApplication() { return AppBase.getApplication(canvas.id)!; }
