@@ -1,0 +1,37 @@
+{
+  "name": "@pocketverse/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist"],
+  "scripts": {
+    "dev": "vite --open /sandbox/",
+    "dev:test": "vite --strictPort --port 4173",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "test": "vitest run tests/unit",
+    "test:browser": "playwright test sandbox.spec.ts",
+    "benchmark": "node scripts/run-benchmark.mjs"
+  },
+  "dependencies": {
+    "playcanvas": "2.24.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/pngjs": "^6.0.5",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
