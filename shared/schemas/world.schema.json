@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pocketverse.local/schemas/world.schema.json",
+  "title": "PocketVerse World Document",
+  "description": "Save/restore unit of a world. Owned by the Coordinator; see docs/DATA_MODEL.md section 4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "worldId", "name", "environmentId", "camera", "settings", "objects"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "worldId": { "type": "string", "format": "uuid" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "environmentId": { "type": "string", "pattern": "^env\\.[a-z0-9-]+$" },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "target", "fovDeg"],
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3" },
+        "target": { "$ref": "#/$defs/vec3" },
+        "fovDeg": { "type": "number", "exclusiveMinimum": 0, "maximum": 179 }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["grid", "snap", "background"],
+      "properties": {
+        "grid": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["visible", "size"],
+          "properties": {
+            "visible": { "type": "boolean" },
+            "size": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "snap": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "translate", "rotateDeg", "scale"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "translate": { "type": "number", "exclusiveMinimum": 0 },
+            "rotateDeg": { "type": "number", "exclusiveMinimum": 0 },
+            "scale": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "background": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+      }
+    },
+    "objects": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/objectInstance" }
+    }
+  },
+  "$defs": {
+    "vec3": {
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "quat": {
+      "description": "Quaternion [x, y, z, w] (PlayCanvas Quat order).",
+      "type": "array",
+      "items": { "type": "number" },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "objectInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["instanceId", "assetId", "name", "position", "rotation", "scale", "visible", "locked"],
+      "properties": {
+        "instanceId": { "type": "string", "format": "uuid" },
+        "assetId": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "position": { "$ref": "#/$defs/vec3" },
+        "rotation": { "$ref": "#/$defs/quat" },
+        "scale": { "$ref": "#/$defs/vec3" },
+        "visible": { "type": "boolean" },
+        "locked": { "type": "boolean" }
+      }
+    }
+  }
+}

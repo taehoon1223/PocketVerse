@@ -1,0 +1,115 @@
+# PocketVerse 아키텍처
+
+상태: v1 (2026-12-02, Coordinator). Phase 1 검증 결과로 `[검증 필요]` 항목을 갱신한다.
+
+## 1. 시스템 구성
+
+```
+┌──────────────── Browser ─────────────────┐
+│ web/ (React + TS + Vite + Tailwind +      │
+│       shadcn/ui + Zustand)                │
+│   └─ engine/ (@pocketverse/engine,        │
+│        PlayCanvas 2.24.3, 프레임워크 무관) │
+└───────────────┬──────────────────────────┘
+                │ HTTPS (REST, JSON / multipart)
+┌───────────────▼──────────────────────────┐        ┌──────────────────────┐
+│ backend/ FastAPI + Pydantic               │◄──────►│ Supabase              │
+│  - 업로드 검증, 작업 생성, 상태 조회       │        │  Auth / PostgreSQL    │
+│  - Asset/World CRUD, 공유 링크             │        │  (RLS) / Storage      │
+└───────────────┬──────────────────────────┘        └──────────▲───────────┘
+                │ enqueue (RQ, queue "gpu")                     │ 결과 업로드
+┌───────────────▼──────┐     ┌─────────────────────────────────┴─────┐
+│ Redis (Docker/WSL2)  │◄───►│ gpu_worker/ (Windows 네이티브 프로세스)│
+└──────────────────────┘     │  - pocketverse_ai.IdolRunner 1회 로드  │
+                             │  - 동시 작업 1개, 단계별 진행률 보고   │
+                             │  - RTX 5060 8GB                         │
+                             └────────────────────────────────────────┘
+```
+
+## 2. 모노레포 구조와 소유권
+
+| 디렉터리 | 내용 | 소유 Worker | 도입 Phase |
+|---|---|---|---|
+| `CLAUDE.md`, `AGENTS.md`, `docs/*.md`(벤치마크 제외), `shared/schemas/` | 설계·규칙·공통 스키마 | Coordinator | 1 |
+| `ai/` | `pocketverse_ai` 파이썬 패키지: Idol 래퍼, 전처리, PLY 검사, 벤치마크 | AI Engineer | 1 |
+| `engine/` | `@pocketverse/engine` TS 패키지 + `engine/sandbox/` 검증 페이지 | 3D Engine Engineer | 1 |
+| `docs/benchmarks/` | 측정 보고서 (AI: `PHASE1_AI_*`, 엔진: `PHASE1_ENGINE_*`) | 각 Worker | 1 |
+| `backend/` | FastAPI 서버 | Backend Engineer | 2 |
+| `gpu_worker/` | RQ 작업 소비자 (`pocketverse_ai` 사용) | AI Engineer + Backend Engineer 협의 | 2 |
+| `web/` | React 앱 | Frontend Engineer | 2~3 |
+| `supabase/migrations/` | DB 스키마, RLS | Backend Engineer | 4 |
+| `infra/`, `scripts/` | Docker Compose, Windows 실행 스크립트 | Backend Engineer (Coordinator 승인) | 2 |
+
+## 3. 핵심 설계 결정
+
+### D1. AI 추론은 Windows 네이티브 Python, 실패 시 WSL2
+- 사용자 개발 환경이 Windows 11이고 WSL2 Ubuntu-22.04에서도 RTX 5060이 보인다 (확인됨).
+- 1차: Windows 네이티브 venv. 실패 요인(아래 R2, R3)이 해결 불가하면 WSL2로 전환하고 근거를 문서화한다.
+
+### D2. 모델은 프로세스당 1회 로드, GPU 동시 작업 1개
+- `IdolPipeline`은 생성자에서 모든 하위 모델을 GPU로 올린다. GPU Worker 프로세스 시작 시 1회 생성해 재사용한다.
+- CUDA 컨텍스트는 fork 후 사용할 수 없으므로, RQ의 기본 fork 기반 Worker 대신 **작업을 같은 프로세스에서 실행하는 방식**(RQ `SimpleWorker` 등)을 사용한다. Windows는 fork가 없으므로 어차피 필요하다. `[검증 필요: Phase 2에서 RQ 버전별 Windows 동작 확인]`
+
+### D3. 단계별 실행과 진행률
+Idol `__call__`은 내부적으로 `preprocess → image_encoder → sample_flow → decode` 순서다 (`idol/pipeline.py`). 래퍼는 이 공개 메서드들을 같은 순서로 호출해 단계별 시간·VRAM·진행률을 보고한다. 래퍼 경로와 `pipeline(...)` 직접 호출의 결과가 같은 시드에서 동일함을 테스트로 보장한다.
+
+작업 상태: `queued → preprocessing → encoding → sampling → decoding → saving → succeeded | failed`
+
+### D4. 8GB VRAM 대응 (최우선 위험)
+- Idol 공식 피크 7.2 GB, 가중치 상주 3.7~4.4 GB. 현재 데스크톱 프로세스가 이미 약 1.8 GB를 사용 중이라 실제 가용은 약 6.3 GB.
+- 대응 순서: ① 기본 설정 실측 → ② 단계별 CPU↔GPU 오프로딩(`low_vram` 모드: 각 단계에 필요한 모듈만 GPU에 올림) → ③ `num_gaussians` 축소 → ④ `steps` 축소(품질 영향 측정).
+- Windows WDDM 드라이버는 VRAM 부족 시 OOM 대신 **시스템 메모리로 넘침(sysmem fallback)** 하여 극단적으로 느려질 수 있다. 벤치마크는 OOM 여부뿐 아니라 이 현상을 탐지해야 한다 (`torch.cuda.mem_get_info`, 단계별 시간 급증, 작업 관리자 "공유 GPU 메모리").
+- OOM은 `torch.cuda.OutOfMemoryError`를 잡아 `GPU_OOM` 오류로 변환하고, 캐시 정리 후 다음 작업이 정상 실행되어야 한다.
+
+### D5. 원본 PLY 불변 + 메타데이터 기반 정규화
+`docs/DATA_MODEL.md` §2~3. 축/피벗 보정은 Asset 메타데이터 `normalization`으로만 표현한다.
+
+### D6. 엔진은 React와 분리된 TS 패키지
+- `engine/`은 DOM canvas만 받아 동작하고 React/Zustand에 의존하지 않는다. `web/`은 엔진의 명령 API와 이벤트로만 통신한다.
+- 이유: 3D 성능 우선(React 렌더 주기와 분리), 엔진 단위 테스트·벤치마크 독립 수행, Phase 1에서 UI 없이 검증 가능.
+- PlayCanvas 버전은 `2.24.3` 고정 (npm latest, SuperSplat 3.10.0도 동일 버전 사용). 엔진 master(2.25 beta) 예제의 API는 2.24.3에 존재하는지 확인 후 사용한다.
+
+### D7. 엔진 API 계약 (Phase 1 구현 대상, 세부는 Worker가 제안 후 Coordinator 리뷰)
+
+```ts
+interface PocketWorldOptions { canvas: HTMLCanvasElement; resolveAssetUrl(assetId: string): string | Promise<string>; }
+class PocketWorld {
+  static create(opts: PocketWorldOptions): Promise<PocketWorld>;
+  addObject(input: { assetId: string; normalization?: Normalization; name?: string; transform?: Partial<Transform> }): Promise<string /* instanceId */>;
+  removeObject(instanceId: string): void;
+  duplicateObject(instanceId: string): Promise<string>;
+  select(instanceId: string | null): void;
+  setTransform(instanceId: string, t: Partial<Transform>): void;
+  setGizmoMode(mode: 'translate' | 'rotate' | 'scale'): void;
+  setSnap(snap: WorldDocument['settings']['snap']): void;
+  getWorldState(): WorldDocument;            // shared/schemas/world.schema.json
+  loadWorldState(doc: WorldDocument): Promise<void>;
+  on(event: 'selectionChanged' | 'transformChanged' | 'objectLoaded' | 'objectError' | 'stats', cb): () => void;
+  destroy(): void;                           // 모든 GPU 리소스 해제
+}
+```
+- `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
+
+### D8. 렌더링 리소스 관리
+- `assetId`당 PlayCanvas `Asset` 1개, 참조 카운트로 공유. 0이 되면 unload/remove.
+- `destroy()` 및 오브젝트 삭제 후 GPU 메모리가 회수되는지 측정한다.
+- SOG 압축(`splat-transform`)은 PLY 기본 렌더링 검증 후 Phase 5에서 도입한다.
+
+## 4. 데이터 흐름 (Phase 2 이후)
+
+1. 사용자가 이미지 업로드 → backend가 형식(JPG/PNG), 크기(≤ 20 MB), 해상도(짧은 변 ≥ 256 px, 긴 변 ≤ 8192 px) 검증 → 원본 저장 → `generation_jobs` 생성 → RQ enqueue.
+2. gpu_worker가 작업 수신 → 단계별 상태를 Redis/DB에 기록 → PLY·미리보기·`meta.json` 저장 → Asset 생성.
+3. web이 `GET /generations/{id}`를 폴링(1~2초) → 성공 시 엔진으로 360° 미리보기.
+4. 월드 저장: web이 엔진 `getWorldState()` 결과를 `PUT /worlds/{id}`로 전송.
+
+## 5. 위험 목록
+
+| ID | 위험 | 영향 | Phase 1 검증 방법 |
+|---|---|---|---|
+| R1 | DINOv3 게이트 미승인 | 실제 추론 불가 | 사용자 HF 접근 요청. 승인 전에는 환경·코드·테스트만 진행 |
+| R2 | RTX 5060(Blackwell, sm_120) 지원 PyTorch 필요 | 설치 실패 | CUDA 12.8+ 빌드 PyTorch 설치 후 capability·연산 확인 |
+| R3 | Windows에서 `torch.compile`(Triton) 미지원 가능 | 최적화 경로 실패 | `optimize=True`/`False` 각각 시도, 실패 시 `--no_optimize` 경로 확정 |
+| R4 | 8 GB VRAM 초과 / sysmem fallback | OOM 또는 극저속 | 품질별 피크 VRAM·시간 실측, low_vram 모드 |
+| R5 | flash-attn Windows 빌드 어려움 | 없음 (SDPA 사용) | `ATTN_BACKEND=sdpa` 고정 |
+| R6 | PLY 축 방향 불일치 | 뒤집힌 오브젝트 | 비대칭 픽스처로 실측 |
+| R7 | 다중 Splat 렌더 FPS 저하 | 에디터 사용성 | 1/3/5/10개 × 품질별 FPS 측정 (GPU 사용 브라우저) |

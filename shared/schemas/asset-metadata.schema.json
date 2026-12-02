@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pocketverse.local/schemas/asset-metadata.schema.json",
+  "title": "PocketVerse Asset Metadata",
+  "description": "meta.json written next to each generated PLY. Owned by the Coordinator; see docs/DATA_MODEL.md section 3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "assetId", "name", "createdAt", "source", "files", "ply", "bounds", "normalization"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "assetId": { "type": "string", "format": "uuid" },
+    "ownerId": { "type": ["string", "null"], "format": "uuid" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "quality", "seed", "steps", "cfgStrength", "model", "flux2Vae"],
+      "properties": {
+        "mode": { "enum": ["real", "synthetic"] },
+        "quality": { "enum": ["low", "medium", "high", "ultra"] },
+        "seed": { "type": "integer" },
+        "steps": { "type": "integer", "minimum": 1 },
+        "cfgStrength": { "type": "number" },
+        "model": { "type": "string", "description": "e.g. idol@52e558a" },
+        "flux2Vae": { "type": "string", "description": "HF repo id or local folder used for the FLUX.2 VAE" }
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ply"],
+      "properties": {
+        "ply": { "type": "string" },
+        "preview": { "type": "string" },
+        "thumbnail": { "type": "string" },
+        "camera": { "type": "string" }
+      }
+    },
+    "ply": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gaussianCount", "fileSizeBytes", "sha256", "shDegree", "format"],
+      "properties": {
+        "gaussianCount": { "type": "integer", "minimum": 1 },
+        "fileSizeBytes": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "shDegree": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "format": { "const": "3dgs-ply" }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": { "$ref": "#/$defs/vec3" },
+        "max": { "$ref": "#/$defs/vec3" }
+      }
+    },
+    "normalization": {
+      "description": "Transform from raw PLY space to PocketVerse object-local space (applied by the engine; the PLY is never rewritten).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["position", "rotation", "scale"],
+      "properties": {
+        "position": { "$ref": "#/$defs/vec3" },
+        "rotation": { "$ref": "#/$defs/quat" },
+        "scale": { "$ref": "#/$defs/vec3" }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "description": "Generation metrics (optional).",
+      "properties": {
+        "totalSeconds": { "type": "number" },
+        "stageSeconds": { "type": "object", "additionalProperties": { "type": "number" } },
+        "peakVramAllocatedMiB": { "type": "number" },
+        "peakVramReservedMiB": { "type": "number" }
+      }
+    }
+  },
+  "$defs": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "quat": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }
+  }
+}

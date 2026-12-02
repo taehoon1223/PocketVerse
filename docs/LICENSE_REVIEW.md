@@ -1,0 +1,47 @@
+# PocketVerse 라이선스 검토
+
+- 검토일: 2026-12-02 (Coordinator)
+- 근거: 각 저장소 `LICENSE`/`package.json`/`pyproject.toml` 직접 확인, Hugging Face 공개 API(`/api/models/<repo>`)의 `license`·`gated` 필드 확인
+- 결론 요약: **코드 의존성은 모두 Apache-2.0/MIT로 사용 가능**. 모델 가중치 중 **DINOv3(맞춤 라이선스, 수동 승인)** 와 **FLUX.2-dev(비상업 라이선스)** 가 제약이다. FLUX.2-dev는 Apache-2.0인 FLUX.2-klein-4B VAE로 대체한다. **공개 서비스 배포 전 DINOv3 라이선스 법적 검토가 필요**하며, 그 전까지 PocketVerse는 로컬 연구·개발 용도로 제한한다.
+
+## 1. 소스코드 의존성
+
+| 구성요소 | 확인 버전/커밋 | 라이선스 | 사용 방식 | 의무 |
+|---|---|---|---|---|
+| speridlabs/idol-sdk | `52e558a` (2026-11-26) | Apache-2.0 | pip 의존성(git 커밋 고정), 수정 시 래퍼에서 처리 | LICENSE·NOTICE 보존, 변경 사항 표시 |
+| playcanvas/engine (`playcanvas` npm) | `2.24.3` (npm latest) | MIT | npm 의존성 | 저작권 고지 보존 |
+| playcanvas/splat-transform | `3.13.0` | MIT | Phase 5 SOG 압축/검사 시 CLI·라이브러리로 사용 예정 | 저작권 고지 보존 |
+| playcanvas/supersplat | `3.10.0` | MIT | **참고 전용**. 코드 복사 금지, 설계만 참고 | 코드 일부를 가져올 경우 고지 필수 |
+| idol-cuda (`demo/fast/`) | - | Apache-2.0 (README 기재) | 사용 안 함 (Phase 5에서 검토 가능) | - |
+
+> SuperSplat은 MIT라 법적으로 복사가 가능하지만, 프로젝트 방침상 PocketVerse 에디터는 독립 구현한다. 부득이 코드를 차용하면 해당 파일 상단에 출처와 MIT 고지를 남긴다.
+
+## 2. 모델 가중치
+
+| 모델 | HF 저장소 | 라이선스 | 게이트 | 판단 |
+|---|---|---|---|---|
+| Idol DiT/Decoder/BiRefNet 가중치 | `speridlabs/idol` | Apache-2.0 | 없음 | 사용 가능 |
+| BiRefNet (원본) | `ZhengPeng7/BiRefNet` | MIT | 없음 | Idol 가중치 파일에 포함되어 배포됨 |
+| DINOv3 ViT-H+/16 | `facebook/dinov3-vith16plus-pretrain-lvd1689m` | `other` – DINOv3 License (https://ai.meta.com/resources/models-and-libraries/dinov3-license) | **manual** (Meta 수동 승인) | 로컬 개발 사용 가능. **공개 서비스 전 약관 법적 검토 필수** |
+| FLUX.2 VAE (Idol 기본값) | `black-forest-labs/FLUX.2-dev` | `other` – FLUX Non-Commercial License | auto | **사용하지 않음** (비상업 제한) |
+| FLUX.2 VAE (대체) | `black-forest-labs/FLUX.2-klein-4B` (`vae/` 하위) | Apache-2.0 | 없음 | **기본 채택** |
+
+### FLUX.2 VAE 대체 근거와 검증 의무
+- Idol README는 `image_encoders={"flux2_vae": "/models/FLUX.2-klein-4B"}` 형태로 "같은 autoencoder를 `vae/`에 가진 임의의 FLUX.2 저장소"를 쓸 수 있다고 명시한다.
+- 파일 비교: FLUX.2-dev `vae/diffusion_pytorch_model.safetensors` 336,213,556 B(fp32), klein-4B 168,120,878 B(bf16 추정). Idol은 VAE를 bf16으로 캐스팅해 로드하므로 동일 가중치라면 결과가 같아야 한다.
+- **Phase 1 AI Worker 의무**: klein-4B VAE로 정상 생성되는지 확인한다. 가능하면(사용자가 FLUX.2-dev 비상업 약관에 로컬 연구 목적으로 동의한 경우에 한해) 동일 입력·시드로 두 VAE의 인코딩 결과 차이를 측정해 문서화한다. 동의가 없으면 비교를 생략하고 "미검증"으로 기록한다.
+
+## 3. 사용자 데이터·생성물
+- 업로드 이미지의 저작권은 사용자에게 있다. 서비스 약관(Phase 4)에서 업로드 권한 보증 문구를 둔다.
+- 생성 PLY는 사용자 소유로 취급하되, 모델 라이선스 조건(특히 DINOv3)이 생성물 사용에 미치는 영향은 공개 배포 전에 재검토한다.
+- 테스트용 예시 이미지(`idol-sdk/demo/examples/*.webp`)는 저장소 라이선스 범위가 명확하지 않으므로 **PocketVerse 저장소에 커밋하지 않고** 로컬 벤치마크 입력으로만 사용한다.
+
+## 4. 사용자 조치가 필요한 항목
+1. **DINOv3 접근 요청**: https://huggingface.co/facebook/dinov3-vith16plus-pretrain-lvd1689m 에서 약관 동의 및 접근 요청 (2026-12-02 확인 시 현재 계정은 미승인 상태). 승인 전에는 실제 Idol 추론 불가.
+2. (선택) FLUX.2-dev VAE 동등성 비교를 원하면 FLUX.2-dev 비상업 약관 동의.
+3. 공개 서비스 전환 시 DINOv3 License 법률 검토.
+
+## 5. 금지 사항
+- 모델 가중치, HF 토큰, API Key를 Git에 커밋하지 않는다 (`.gitignore`로 차단).
+- 회사 소스코드·내부 데이터를 포함하지 않는다.
+- 각 의존성의 LICENSE/저작권 고지를 제거하지 않는다.

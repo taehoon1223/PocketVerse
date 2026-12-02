@@ -1,0 +1,75 @@
+# PocketVerse API 명세
+
+상태: **초안** (2026-12-02). Phase 2 착수 시 Backend Engineer가 FastAPI 구현과 함께 확정하고 OpenAPI(`/api/v1/openapi.json`)를 정본으로 삼는다. Phase 1에서는 구현하지 않는다.
+
+## 공통
+- Base path: `/api/v1`
+- 인증: Phase 4부터 `Authorization: Bearer <Supabase access token>`. Phase 2~3은 로컬 단일 사용자(`ownerId = null`).
+- 오류 형식:
+```json
+{ "error": { "code": "GPU_OOM", "message": "사용자에게 보여줄 수 있는 설명", "details": {} } }
+```
+
+| code | HTTP | 의미 |
+|---|---|---|
+| `IMAGE_INVALID_FORMAT` | 400 | JPG/PNG가 아님 (매직 바이트로 판별) |
+| `IMAGE_TOO_LARGE` | 413 | 20 MB 초과 |
+| `IMAGE_RESOLUTION` | 400 | 짧은 변 < 256 px 또는 긴 변 > 8192 px |
+| `VALIDATION_ERROR` | 422 | 요청 필드 오류 |
+| `NOT_FOUND` | 404 | 없음 또는 접근 권한 없음 (존재 여부 노출 금지) |
+| `ASSET_IN_USE` | 409 | 월드에서 참조 중인 Asset 삭제 시도. `details.worlds = [{worldId, name}]` |
+| `QUEUE_FULL` | 503 | 대기열 상한 초과 |
+| `GPU_OOM` | (작업 오류) | 추론 중 GPU 메모리 부족 |
+| `MODEL_UNAVAILABLE` | (작업 오류) | 모델 로드 실패 / 접근 권한 없음 |
+| `JOB_TIMEOUT` | (작업 오류) | 작업 시간 초과 |
+| `INTERNAL` | 500 | 기타 |
+
+## 생성 작업
+### `POST /generations` (multipart/form-data)
+필드: `image`(file), `mode`(`real`|`synthetic`), `quality`(`low`|`medium`|`high`|`ultra`), `seed`(int, 선택), `name`(선택)
+응답 `202`:
+```json
+{ "jobId": "uuid", "status": "queued", "position": 0 }
+```
+
+### `GET /generations/{jobId}`
+```json
+{
+  "jobId": "uuid",
+  "status": "sampling",
+  "stage": "sampling",
+  "progress": 0.42,
+  "params": { "mode": "real", "quality": "medium", "seed": 42 },
+  "assetId": null,
+  "error": null,
+  "queuedAt": "…", "startedAt": "…", "finishedAt": null
+}
+```
+`status`: `queued | preprocessing | encoding | sampling | decoding | saving | succeeded | failed | canceled`
+
+### `DELETE /generations/{jobId}` — 대기 중 작업 취소 (실행 중 작업은 `409`)
+
+## Asset
+- `GET /assets?query=&limit=&cursor=` → 목록 (썸네일 URL, 이름, `createdAt`, `gaussianCount`, `fileSizeBytes`)
+- `GET /assets/{assetId}` → `asset-metadata.schema.json` + 파일 URL
+- `PATCH /assets/{assetId}` → `{ name }`
+- `DELETE /assets/{assetId}` → `204`, 참조 중이면 `409 ASSET_IN_USE`
+- `GET /assets/{assetId}/ply` → `302` 서명 URL (로컬 모드는 파일 스트리밍). 응답 바이트는 원본과 동일해야 하며 `ETag`/`X-Content-SHA256` 제공
+
+## World
+- `GET /worlds` / `POST /worlds` (`{ name, environmentId }`) → World 문서
+- `GET /worlds/{worldId}` → `world.schema.json` 문서
+- `PUT /worlds/{worldId}` → 문서 전체 저장 (스키마 검증, 참조 Asset 소유권 검증)
+- `PATCH /worlds/{worldId}` → `{ name?, isPublic? }`
+- `DELETE /worlds/{worldId}`
+- `POST /worlds/{worldId}/share` → `{ shareToken, url }` (공개 전환 포함)
+- `DELETE /worlds/{worldId}/share` → 링크 폐기
+
+## 공유 뷰어 (인증 불필요)
+- `GET /shared/{shareToken}` → `{ world: WorldDocument, assets: { [assetId]: { plyUrl, normalization, bounds } } }`
+  - 해당 월드가 참조하는 Asset만 포함, URL은 짧은 만료의 서명 URL
+
+## 시스템
+- `GET /health` → `{ status, redis, db, storage }`
+- `GET /system/gpu` (로컬 전용) → GPU Worker 상태, 모델 로드 여부, 대기열 길이
+- `GET /environments` → 환경 카탈로그
