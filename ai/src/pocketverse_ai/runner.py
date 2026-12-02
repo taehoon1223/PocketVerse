@@ -1,7 +1,8 @@
 import json
 import os
+import sys
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -210,7 +211,13 @@ class IdolRunner:
                 batch_size=1,
                 device=self.device,
             )
-            with pipeline._sampling_settings():
+            with ExitStack() as settings:
+                settings.enter_context(pipeline._sampling_settings())
+                if sys.platform == "win32" and pipeline.optimize:
+                    from torch._inductor import config as inductor_config
+
+                    # Long generated Triton filenames can exceed Win32 MAX_PATH.
+                    settings.enter_context(inductor_config.patch("triton.unique_kernel_names", False))
                 sample = sample_flow(
                     denoiser, noise, cond=cond, neg_cond=cond.apply(torch.zeros_like),
                     steps=steps, rescale_t=RESCALE_T, cfg_strength=CFG_STRENGTH,
