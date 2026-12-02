@@ -18,7 +18,12 @@ export default defineConfig({
         launchOptions: {
             args: [
                 '--disable-software-rasterizer',
-                ...(benchmark ? ['--disable-frame-rate-limit', '--disable-gpu-vsync', '--window-size=1920,1080'] : []),
+                ...(benchmark ? [
+                    '--enable-automation',
+                    '--disable-frame-rate-limit',
+                    '--disable-gpu-vsync',
+                    '--window-size=1920,1080',
+                ] : []),
             ],
         },
     },
