@@ -1,0 +1,4142 @@
+{
+  "id": "20261202T071643690846Z",
+  "configurations": [
+    {
+      "optimize": true,
+      "lowVram": false,
+      "memoryFraction": null,
+      "baseline": {
+        "totalMiB": 8151,
+        "usedMiB": 895
+      },
+      "inputs": [
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\fig-explorer.png",
+          "mode": "synthetic"
+        },
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\food-donut.png",
+          "mode": "synthetic"
+        },
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\obj-stand-mixer.png",
+          "mode": "real"
+        }
+      ],
+      "qualities": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "seed": 42,
+      "steps": 50,
+      "outputs": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0",
+      "runs": [
+        {
+          "phase": "first",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T07:54:55.357121+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 125.15383299998939,
+            "stageSeconds": {
+              "preprocessing": 2.9894403000362217,
+              "encoding": 4.139725500019267,
+              "sampling": 107.26815030002035,
+              "decoding": 9.397276300005615,
+              "saving": 1.3558424001093954
+            },
+            "peakVramAllocatedMiB": 5103.7666015625,
+            "peakVramReservedMiB": 6974.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.17919921875,
+              "encoding": 5103.7666015625,
+              "sampling": 4276.212890625,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5690.0,
+              "encoding": 6974.0,
+              "sampling": 6974.0,
+              "decoding": 6974.0,
+              "saving": 6974.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 412.421875,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3028479516506195,
+              -0.4984751343727112,
+              -0.29840534925460815
+            ],
+            "bounds_max": [
+              0.3018733263015747,
+              0.4985858201980591,
+              0.2975139021873474
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "8810a97ede56bd627e3401f686574eb61ba1dccd17088eba016fb9bc47af7c0f"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\000-first-fig-explorer-low\\fig-explorer.ply",
+          "elapsedSeconds": 125.16862349980511
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T07:57:00.527315+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 72.64110180013813,
+            "stageSeconds": {
+              "preprocessing": 0.28459680010564625,
+              "encoding": 2.659892100142315,
+              "sampling": 69.00795960007235,
+              "decoding": 0.18874100013636053,
+              "saving": 0.4965211001690477
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6974.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6974.0,
+              "encoding": 6974.0,
+              "sampling": 6974.0,
+              "decoding": 6974.0,
+              "saving": 6974.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3028479516506195,
+              -0.4984751343727112,
+              -0.29840534925460815
+            ],
+            "bounds_max": [
+              0.3018733263015747,
+              0.4985858201980591,
+              0.2975139021873474
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "8810a97ede56bd627e3401f686574eb61ba1dccd17088eba016fb9bc47af7c0f"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\001-warm-fig-explorer-low\\fig-explorer.ply",
+          "elapsedSeconds": 72.64595229993574
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "medium",
+          "startedAt": "2026-12-02T07:58:13.175607+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 77.63431279989891,
+            "stageSeconds": {
+              "preprocessing": 0.2698812000453472,
+              "encoding": 2.6776556000113487,
+              "sampling": 73.44123549992219,
+              "decoding": 0.2834109999239445,
+              "saving": 0.9587989000137895
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6974.0,
+              "encoding": 6974.0,
+              "sampling": 6974.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.30325454473495483,
+              -0.49869078397750854,
+              -0.2987276017665863
+            ],
+            "bounds_max": [
+              0.30184340476989746,
+              0.4985664486885071,
+              0.29797476530075073
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "42722e6878590dd4e73fca0b2145c43751f5ea97a950f9f38c718279624dfb17"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\002-warm-fig-explorer-medium\\fig-explorer.ply",
+          "elapsedSeconds": 77.63885380001739
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "high",
+          "startedAt": "2026-12-02T07:59:30.816444+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 77.695265899878,
+            "stageSeconds": {
+              "preprocessing": 0.27494839997962117,
+              "encoding": 2.6500991000793874,
+              "sampling": 72.13933999999426,
+              "decoding": 0.6134015000425279,
+              "saving": 2.014669799944386
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.303241491317749,
+              -0.4990401268005371,
+              -0.2984723448753357
+            ],
+            "bounds_max": [
+              0.301866352558136,
+              0.49872589111328125,
+              0.29749131202697754
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "477f8ad1037be800fef912020da36bfdfed527dd5b24ad20bfced332953d434e"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\003-warm-fig-explorer-high\\fig-explorer.ply",
+          "elapsedSeconds": 77.70036649983376
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:00:48.517588+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 83.00336219999008,
+            "stageSeconds": {
+              "preprocessing": 0.3191428000573069,
+              "encoding": 2.4260781998746097,
+              "sampling": 75.53565130010247,
+              "decoding": 0.9943017000332475,
+              "saving": 3.724932099925354
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3032071590423584,
+              -0.49901098012924194,
+              -0.29829028248786926
+            ],
+            "bounds_max": [
+              0.30234211683273315,
+              0.49915945529937744,
+              0.2977232336997986
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "38a2958fda44ee1838d908a42067fa549c6d6c99361cf8808b1868c23cbb5020"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\004-warm-fig-explorer-ultra\\fig-explorer.ply",
+          "elapsedSeconds": 83.00881959986873
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:02:11.528533+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 77.61609309981577,
+            "stageSeconds": {
+              "preprocessing": 0.2944535999558866,
+              "encoding": 3.3599629001691937,
+              "sampling": 73.27477660006844,
+              "decoding": 0.19728259998373687,
+              "saving": 0.486070099985227
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.4979822337627411,
+              -0.17942267656326294,
+              -0.4980147182941437
+            ],
+            "bounds_max": [
+              0.4971795678138733,
+              0.18444669246673584,
+              0.4974212646484375
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "894b7807b7d949b459af202e7bc8d6fa23bf8048ced11236b397ce98ad270998"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\005-warm-food-donut-low\\food-donut.ply",
+          "elapsedSeconds": 77.62111690011807
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "medium",
+          "startedAt": "2026-12-02T08:03:29.152084+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 79.34027669997886,
+            "stageSeconds": {
+              "preprocessing": 0.27259130007587373,
+              "encoding": 3.2371239999774843,
+              "sampling": 74.13304009987041,
+              "decoding": 0.3581451999489218,
+              "saving": 1.3362199999392033
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.4982280731201172,
+              -0.17943698167800903,
+              -0.49779099225997925
+            ],
+            "bounds_max": [
+              0.49796539545059204,
+              0.18428903818130493,
+              0.49823641777038574
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "770aa253f8f5e5e2a2354aa85726ae4a7e6dc422ec0cac02569b2442f35b8098"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\006-warm-food-donut-medium\\food-donut.ply",
+          "elapsedSeconds": 79.34586640005
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "high",
+          "startedAt": "2026-12-02T08:04:48.500411+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 79.37749879993498,
+            "stageSeconds": {
+              "preprocessing": 0.30961179989390075,
+              "encoding": 3.427871099906042,
+              "sampling": 73.24340249993838,
+              "decoding": 0.5058095001149923,
+              "saving": 1.887701699975878
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.49828803539276123,
+              -0.17887061834335327,
+              -0.49763453006744385
+            ],
+            "bounds_max": [
+              0.4986669421195984,
+              0.18405792117118835,
+              0.4979046583175659
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "4a5c4c16ec4f20c7683d19ab934a6f2773f1491aa45d4a34a6af4668c97c5f41"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\007-warm-food-donut-high\\food-donut.ply",
+          "elapsedSeconds": 79.38181360019371
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:06:07.883906+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 77.59664939995855,
+            "stageSeconds": {
+              "preprocessing": 0.2767835999839008,
+              "encoding": 3.1895418998319656,
+              "sampling": 69.36242019990459,
+              "decoding": 1.0008793999440968,
+              "saving": 3.764177600154653
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.49810975790023804,
+              -0.17896312475204468,
+              -0.49736157059669495
+            ],
+            "bounds_max": [
+              0.4982733130455017,
+              0.18412494659423828,
+              0.4979584813117981
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "c66759395c175df4961d81ac80366b7e06cd58750d6a1fc4624a1c7530f1a429"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\008-warm-food-donut-ultra\\food-donut.ply",
+          "elapsedSeconds": 77.60165799991228
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:07:25.487918+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 73.80604710010812,
+            "stageSeconds": {
+              "preprocessing": 0.3047927999868989,
+              "encoding": 3.1927246002014726,
+              "sampling": 69.64016479998827,
+              "decoding": 0.18800850003026426,
+              "saving": 0.4775260998867452
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.31388136744499207,
+              -0.34753960371017456,
+              -0.2521023750305176
+            ],
+            "bounds_max": [
+              0.30926865339279175,
+              0.34720379114151,
+              0.25242501497268677
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "28ed82eb393118a20546dd4a9f2861d62d3a06ed2f3d0d024320468fa79b6326"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\009-warm-obj-stand-mixer-low\\obj-stand-mixer.ply",
+          "elapsedSeconds": 73.8102742000483
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "medium",
+          "startedAt": "2026-12-02T08:08:39.300205+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 72.8973457000684,
+            "stageSeconds": {
+              "preprocessing": 0.28050280013121665,
+              "encoding": 3.0787939000874758,
+              "sampling": 68.26209120010026,
+              "decoding": 0.29947330011054873,
+              "saving": 0.9707468000706285
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.31370651721954346,
+              -0.35773539543151855,
+              -0.2530197501182556
+            ],
+            "bounds_max": [
+              0.3100637197494507,
+              0.3454999029636383,
+              0.25369948148727417
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "c93317490d9ce7a016e77b64f23f6a605e26a0221b1fe0bc1446c89f11c1cfeb"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\010-warm-obj-stand-mixer-medium\\obj-stand-mixer.ply",
+          "elapsedSeconds": 72.90361299994402
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "high",
+          "startedAt": "2026-12-02T08:09:52.207067+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 75.78260229993612,
+            "stageSeconds": {
+              "preprocessing": 0.2996151999104768,
+              "encoding": 3.2873076000250876,
+              "sampling": 69.72508270014077,
+              "decoding": 0.47470690007321537,
+              "saving": 1.971693100174889
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.33434078097343445,
+              -0.3622745871543884,
+              -0.25306183099746704
+            ],
+            "bounds_max": [
+              0.30994361639022827,
+              0.34502747654914856,
+              0.2538747191429138
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "cc73aa58597000c9b5e8b06d371660a3e9ee32f287d52405cac2b73bd98d5eb5"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\011-warm-obj-stand-mixer-high\\obj-stand-mixer.ply",
+          "elapsedSeconds": 75.78735849983059
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:11:07.996099+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 78.46032089996152,
+            "stageSeconds": {
+              "preprocessing": 0.29513309989124537,
+              "encoding": 4.313581000082195,
+              "sampling": 69.15647180005908,
+              "decoding": 0.9275102999527007,
+              "saving": 3.7647693001199514
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 6980.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 6980.0,
+              "encoding": 6980.0,
+              "sampling": 6980.0,
+              "decoding": 6980.0,
+              "saving": 6980.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 0.0,
+              "encoding": 0.0,
+              "sampling": 0.0,
+              "decoding": 0.0,
+              "saving": 0.0
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3272767663002014,
+              -0.3624163269996643,
+              -0.2528572678565979
+            ],
+            "bounds_max": [
+              0.3105396628379822,
+              0.34955930709838867,
+              0.2545480728149414
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "a703b2203585ee39bd23bb1d320a9a4e54b05149d73c3357146333b7dfff99dd"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-0\\012-warm-obj-stand-mixer-ultra\\obj-stand-mixer.ply",
+          "elapsedSeconds": 78.46483529987745
+        }
+      ],
+      "load": {
+        "status": "succeeded",
+        "seconds": 98.16925959987566,
+        "peakAllocatedMiB": 3519.95263671875,
+        "peakReservedMiB": 3690.0
+      },
+      "processExit": 0,
+      "timeout": false,
+      "wddmSamples": 208,
+      "wddmMemorySamples": [
+        {
+          "time": "2026-12-02T07:53:25.806098+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:31.271238+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:36.668600+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:42.093382+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:47.501890+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:52.963192+00:00",
+          "sharedBytes": 0,
+          "dedicatedBytes": 270336
+        },
+        {
+          "time": "2026-12-02T07:53:58.401037+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T07:54:03.850637+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T07:54:09.274702+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T07:54:14.670395+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T07:54:20.092531+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1495896064
+        },
+        {
+          "time": "2026-12-02T07:54:25.521901+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1495896064
+        },
+        {
+          "time": "2026-12-02T07:54:30.989566+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T07:54:36.473834+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T07:54:41.953430+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T07:54:47.410243+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T07:54:52.789175+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 3827953664
+        },
+        {
+          "time": "2026-12-02T07:54:58.239343+00:00",
+          "sharedBytes": 67108864,
+          "dedicatedBytes": 4683599872
+        },
+        {
+          "time": "2026-12-02T07:55:03.651569+00:00",
+          "sharedBytes": 603979776,
+          "dedicatedBytes": 6924427264
+        },
+        {
+          "time": "2026-12-02T07:55:09.118196+00:00",
+          "sharedBytes": 603979776,
+          "dedicatedBytes": 6924427264
+        },
+        {
+          "time": "2026-12-02T07:55:14.569103+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:20.015257+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:25.465020+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:30.887213+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:36.330292+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:41.982947+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:47.471614+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:52.953790+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:55:58.605327+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:04.120505+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:09.551700+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:14.978281+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:20.524928+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:26.160661+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:31.605095+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:37.004359+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:42.407924+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:47.946082+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:53.353412+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6924689408
+        },
+        {
+          "time": "2026-12-02T07:56:58.781913+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:04.180268+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:09.614007+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:15.022715+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:20.509863+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:25.926449+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:31.353502+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:36.762759+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:42.167498+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:47.605140+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:53.070737+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:57:58.472613+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:03.871419+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:09.267588+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:14.662268+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:20.075935+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:25.569320+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:31.028071+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:36.451381+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:41.861779+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:47.275829+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:52.714449+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:58:58.115787+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:03.533316+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:08.949478+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:14.360694+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:19.749805+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:25.143129+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6926786560
+        },
+        {
+          "time": "2026-12-02T07:59:30.533719+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T07:59:35.933642+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T07:59:41.346830+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T07:59:46.739767+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T07:59:52.150009+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T07:59:57.565894+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T08:00:02.992907+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T08:00:08.394768+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6933078016
+        },
+        {
+          "time": "2026-12-02T08:00:13.884080+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:19.312617+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:24.755148+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:30.210926+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:35.626871+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:41.064062+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:46.528850+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:51.948422+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:00:57.394145+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:02.784999+00:00",
+          "sharedBytes": 805306368,
+          "dedicatedBytes": 6862843904
+        },
+        {
+          "time": "2026-12-02T08:01:08.216535+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:13.625100+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:19.024202+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:24.456291+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:29.889249+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:35.316370+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:40.699706+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:46.091325+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:51.495327+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:01:56.916515+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:02.319876+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:07.724522+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:13.114160+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:18.557919+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:23.961534+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:29.363130+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:34.775320+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:40.179566+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:45.636199+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:51.054083+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:02:56.459743+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:01.858939+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:07.248093+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:12.635120+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:18.029886+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:23.425014+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:28.830652+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:34.232626+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:39.645796+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:45.045765+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:50.432203+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:03:55.849343+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:01.266027+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:06.664409+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:12.069493+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:17.468326+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:22.880727+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:28.312236+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:33.730801+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:39.138415+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:44.555540+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:49.966772+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:04:55.364008+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:00.800467+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:06.193386+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:11.597341+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:16.976442+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:22.381341+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:27.800651+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:33.182407+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:38.573598+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:43.985840+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:49.382514+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:05:54.782278+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:00.194481+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:05.585546+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:10.979000+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:16.404985+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:21.804096+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:27.201985+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:32.597262+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:38.044754+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:43.448534+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:48.847406+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:54.246594+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:06:59.641919+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:05.034042+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:10.418993+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:15.803110+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:21.194705+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:26.623241+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:32.031432+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:37.424202+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:42.825334+00:00",
+          "sharedBytes": 738197504,
+          "dedicatedBytes": 6929821696
+        },
+        {
+          "time": "2026-12-02T08:07:48.291810+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:07:53.680644+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:07:59.074175+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:04.491548+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:09.885059+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:15.284206+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:20.672961+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:26.026632+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:31.418134+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:36.811974+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:42.201059+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:47.572932+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:52.959263+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:08:58.351440+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:03.766746+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:09.154943+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:14.556849+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:19.946482+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:30.833065+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:36.223470+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:41.675249+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:47.067767+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:52.524960+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:09:57.954126+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:03.360980+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:08.826290+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:14.490823+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:19.892001+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:25.280085+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:30.775438+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:36.226249+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:42.794170+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:48.300587+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:53.811417+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:10:59.255214+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:11:04.702395+00:00",
+          "sharedBytes": 805306368,
+          "dedicatedBytes": 6862843904
+        },
+        {
+          "time": "2026-12-02T08:11:10.097458+00:00",
+          "sharedBytes": 805306368,
+          "dedicatedBytes": 6862843904
+        },
+        {
+          "time": "2026-12-02T08:11:15.479126+00:00",
+          "sharedBytes": 805306368,
+          "dedicatedBytes": 6862843904
+        },
+        {
+          "time": "2026-12-02T08:11:20.994144+00:00",
+          "sharedBytes": 805306368,
+          "dedicatedBytes": 6862843904
+        },
+        {
+          "time": "2026-12-02T08:11:39.616564+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:11:45.017333+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:11:50.417614+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:11:55.797901+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:01.190274+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:06.577786+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:11.954305+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:17.329728+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:22.749792+00:00",
+          "sharedBytes": 671088640,
+          "dedicatedBytes": 6996799488
+        },
+        {
+          "time": "2026-12-02T08:12:28.173633+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1071112192
+        }
+      ],
+      "wddmPeakSharedMiB": 768.0,
+      "logDirectory": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\benchmark\\20261202T071643690846Z\\opt-1-offload-0-cap-0"
+    },
+    {
+      "optimize": true,
+      "lowVram": false,
+      "memoryFraction": 0.78,
+      "baseline": {
+        "totalMiB": 8151,
+        "usedMiB": 810
+      },
+      "inputs": [
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\fig-explorer.png",
+          "mode": "synthetic"
+        },
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\food-donut.png",
+          "mode": "synthetic"
+        },
+        {
+          "path": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\inputs\\obj-stand-mixer.png",
+          "mode": "real"
+        }
+      ],
+      "qualities": [
+        "low",
+        "medium",
+        "high",
+        "ultra"
+      ],
+      "seed": 42,
+      "steps": 50,
+      "outputs": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1",
+      "runs": [
+        {
+          "phase": "first",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:14:09.204152+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 102.38188150012866,
+            "stageSeconds": {
+              "preprocessing": 2.6928934000898153,
+              "encoding": 1.3347122000996023,
+              "sampling": 96.13541630003601,
+              "decoding": 1.6501920998562127,
+              "saving": 0.5638945000246167
+            },
+            "peakVramAllocatedMiB": 5103.7666015625,
+            "peakVramReservedMiB": 5946.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.17919921875,
+              "encoding": 5103.7666015625,
+              "sampling": 4276.212890625,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5690.0,
+              "encoding": 5946.0,
+              "sampling": 5916.0,
+              "decoding": 5918.0,
+              "saving": 5918.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 549.04296875,
+              "encoding": 321.04296875,
+              "sampling": 361.625,
+              "decoding": 357.625,
+              "saving": 345.734375
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.30286645889282227,
+              -0.4984741806983948,
+              -0.2984098792076111
+            ],
+            "bounds_max": [
+              0.30187469720840454,
+              0.4985741078853607,
+              0.29749321937561035
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "b7a527fabaebd8d913d236b687f3133f42405304522073a90485f8ea5f6c112e"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\000-first-fig-explorer-low\\fig-explorer.ply",
+          "elapsedSeconds": 102.39523399993777
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:15:51.601184+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 69.86714440002106,
+            "stageSeconds": {
+              "preprocessing": 0.2614901999477297,
+              "encoding": 0.6497905000578612,
+              "sampling": 68.27909050020389,
+              "decoding": 0.18815050018019974,
+              "saving": 0.4854836000595242
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5918.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5918.0,
+              "encoding": 5918.0,
+              "sampling": 5918.0,
+              "decoding": 5918.0,
+              "saving": 5918.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 357.625,
+              "encoding": 357.625,
+              "sampling": 399.03125,
+              "decoding": 398.171875,
+              "saving": 393.9921875
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.30286645889282227,
+              -0.4984741806983948,
+              -0.2984098792076111
+            ],
+            "bounds_max": [
+              0.30187469720840454,
+              0.4985741078853607,
+              0.29749321937561035
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "b7a527fabaebd8d913d236b687f3133f42405304522073a90485f8ea5f6c112e"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\001-warm-fig-explorer-low\\fig-explorer.ply",
+          "elapsedSeconds": 69.8715560999699
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "medium",
+          "startedAt": "2026-12-02T08:17:01.473896+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 70.44509900012054,
+            "stageSeconds": {
+              "preprocessing": 0.27921509998850524,
+              "encoding": 0.6492781001143157,
+              "sampling": 68.27291770000011,
+              "decoding": 0.2826926000416279,
+              "saving": 0.9582283000927418
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5918.0,
+              "encoding": 5918.0,
+              "sampling": 5918.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 390.69921875,
+              "encoding": 394.32421875,
+              "sampling": 379.5625,
+              "decoding": 375.5625,
+              "saving": 360.625
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.30306825041770935,
+              -0.4986104965209961,
+              -0.29859498143196106
+            ],
+            "bounds_max": [
+              0.3019208312034607,
+              0.49872422218322754,
+              0.29751056432724
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "1d97f4e25b871d3b4b3cb33aa987c4104ce82694ba001bc9770c4d0759019416"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\002-warm-fig-explorer-medium\\fig-explorer.ply",
+          "elapsedSeconds": 70.4496476999484
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "high",
+          "startedAt": "2026-12-02T08:18:11.925608+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 71.18463700008579,
+            "stageSeconds": {
+              "preprocessing": 0.2744342000223696,
+              "encoding": 0.6448682001791894,
+              "sampling": 67.8902676999569,
+              "decoding": 0.4889405001886189,
+              "saving": 1.8831268998328596
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 375.5625,
+              "encoding": 360.75,
+              "sampling": 412.0625,
+              "decoding": 393.26171875,
+              "saving": 426.9375
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3032902181148529,
+              -0.49889153242111206,
+              -0.29836153984069824
+            ],
+            "bounds_max": [
+              0.3017435669898987,
+              0.4987272322177887,
+              0.2974421977996826
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "c00920fc3908aadc97e49a5046d966eb0e748e839d5a655775b8c8688f048dc2"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\003-warm-fig-explorer-high\\fig-explorer.ply",
+          "elapsedSeconds": 71.1894551999867
+        },
+        {
+          "phase": "warm",
+          "input": "fig-explorer.png",
+          "mode": "synthetic",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:19:23.116472+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 74.16071039997041,
+            "stageSeconds": {
+              "preprocessing": 0.2680683999788016,
+              "encoding": 0.655551299918443,
+              "sampling": 68.3806431000121,
+              "decoding": 0.9514643000438809,
+              "saving": 3.9017054999712855
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 426.9375,
+              "encoding": 418.5,
+              "sampling": 493.984375,
+              "decoding": 499.3125,
+              "saving": 460.35546875
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3032057285308838,
+              -0.49909186363220215,
+              -0.29828840494155884
+            ],
+            "bounds_max": [
+              0.30228257179260254,
+              0.49901577830314636,
+              0.2978695034980774
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "6e7b29898f8464cab2aee4c548b04e77f9c846e1bdef211a0d1725a54d94ab35"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\004-warm-fig-explorer-ultra\\fig-explorer.ply",
+          "elapsedSeconds": 74.16650979989208
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:20:37.285546+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 70.20795670012012,
+            "stageSeconds": {
+              "preprocessing": 0.30728280008770525,
+              "encoding": 0.6891229001339525,
+              "sampling": 68.2386572000105,
+              "decoding": 0.1831015998031944,
+              "saving": 0.7869425001554191
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 382.2421875,
+              "encoding": 387.63671875,
+              "sampling": 418.0625,
+              "decoding": 411.421875,
+              "saving": 403.1875
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.49660027027130127,
+              -0.1793992519378662,
+              -0.49717292189598083
+            ],
+            "bounds_max": [
+              0.49758875370025635,
+              0.18445706367492676,
+              0.4977811574935913
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "0b0faea504f71381cd9c50a4d013b05d8fced96cb73301c71292db3114c38888"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\005-warm-food-donut-low\\food-donut.ply",
+          "elapsedSeconds": 70.21256720018573
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "medium",
+          "startedAt": "2026-12-02T08:21:47.499280+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 70.16399480006658,
+            "stageSeconds": {
+              "preprocessing": 0.2663238001987338,
+              "encoding": 0.6446568998508155,
+              "sampling": 67.9858545998577,
+              "decoding": 0.28086649999022484,
+              "saving": 0.9834793000482023
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 411.421875,
+              "encoding": 395.859375,
+              "sampling": 382.41796875,
+              "decoding": 404.890625,
+              "saving": 285.8828125
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.4981690049171448,
+              -0.1801500916481018,
+              -0.4971439838409424
+            ],
+            "bounds_max": [
+              0.49817848205566406,
+              0.18406420946121216,
+              0.49787628650665283
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "aa7541b0f54dee82032a2c5888ec4a86cfd5760336f002ade4f47e1b9bc77c47"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\006-warm-food-donut-medium\\food-donut.ply",
+          "elapsedSeconds": 70.16984990006313
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "high",
+          "startedAt": "2026-12-02T08:22:57.672375+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 72.29556550015695,
+            "stageSeconds": {
+              "preprocessing": 0.26957740006037056,
+              "encoding": 0.6831987001933157,
+              "sampling": 68.89156099990942,
+              "decoding": 0.499532800167799,
+              "saving": 1.9486390999518335
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 498.73046875,
+              "encoding": 479.8984375,
+              "sampling": 425.73046875,
+              "decoding": 426.77734375,
+              "saving": 425.73046875
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.4980335533618927,
+              -0.1789190173149109,
+              -0.49759581685066223
+            ],
+            "bounds_max": [
+              0.4977726936340332,
+              0.18440434336662292,
+              0.49796491861343384
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "c4b54b03c08f5243fa82f290f4d49a47f1ded47b8c428306e5e1d096683e33e3"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\007-warm-food-donut-high\\food-donut.ply",
+          "elapsedSeconds": 72.29985429998487
+        },
+        {
+          "phase": "warm",
+          "input": "food-donut.png",
+          "mode": "synthetic",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:24:09.974022+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 75.00665220012888,
+            "stageSeconds": {
+              "preprocessing": 0.26333580003120005,
+              "encoding": 0.6696729999966919,
+              "sampling": 68.91503509995528,
+              "decoding": 0.9745449000038207,
+              "saving": 4.181098399916664
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 419.23046875,
+              "encoding": 419.35546875,
+              "sampling": 471.80078125,
+              "decoding": 455.703125,
+              "saving": 471.67578125
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.497972697019577,
+              -0.1787204146385193,
+              -0.4972882866859436
+            ],
+            "bounds_max": [
+              0.49823981523513794,
+              0.18392318487167358,
+              0.49752771854400635
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "1e01167563b40f08dbba0c886124b056615010d1981654204fd740f6c0496fc7"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\008-warm-food-donut-ultra\\food-donut.ply",
+          "elapsedSeconds": 75.0117758999113
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "low",
+          "startedAt": "2026-12-02T08:25:24.986986+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 69.98662460013293,
+            "stageSeconds": {
+              "preprocessing": 0.35934070008806884,
+              "encoding": 0.6433548999484628,
+              "sampling": 68.31036120001227,
+              "decoding": 0.18309209984727204,
+              "saving": 0.48735249997116625
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3638.7470703125,
+              "saving": 3531.60986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 476.12890625,
+              "encoding": 476.31640625,
+              "sampling": 416.29296875,
+              "decoding": 398.58984375,
+              "saving": 416.29296875
+            }
+          },
+          "ply": {
+            "gaussian_count": 32768,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3137066662311554,
+              -0.3472788333892822,
+              -0.2521994113922119
+            ],
+            "bounds_max": [
+              0.3098399043083191,
+              0.3477834165096283,
+              0.252360463142395
+            ],
+            "file_size_bytes": 2228639,
+            "sha256": "a104613783c06c5c15126113e3a978a2e06b3dc855f25877d9ab2b7994487ae0"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\009-warm-obj-stand-mixer-low\\obj-stand-mixer.ply",
+          "elapsedSeconds": 69.99116649990901
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "medium",
+          "startedAt": "2026-12-02T08:26:34.981050+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 70.17106480011716,
+            "stageSeconds": {
+              "preprocessing": 0.2808342999778688,
+              "encoding": 0.660361000103876,
+              "sampling": 68.01165580004454,
+              "decoding": 0.27842679992318153,
+              "saving": 0.9368066999595612
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3650.7587890625,
+              "saving": 3534.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 380.60546875,
+              "encoding": 375.76171875,
+              "sampling": 475.49609375,
+              "decoding": 475.49609375,
+              "saving": 475.49609375
+            }
+          },
+          "ply": {
+            "gaussian_count": 65536,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.31400004029273987,
+              -0.34834378957748413,
+              -0.2523546814918518
+            ],
+            "bounds_max": [
+              0.30980050563812256,
+              0.34564208984375,
+              0.25310254096984863
+            ],
+            "file_size_bytes": 4456863,
+            "sha256": "b972f267518a0436ed448bd00b1b3a3156ba94a1794a70c88d6586ed2f3f9fc2"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\010-warm-obj-stand-mixer-medium\\obj-stand-mixer.ply",
+          "elapsedSeconds": 70.17673579999246
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "high",
+          "startedAt": "2026-12-02T08:27:45.159427+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 70.36527310009114,
+            "stageSeconds": {
+              "preprocessing": 0.2767942000646144,
+              "encoding": 0.6397427001502365,
+              "sampling": 67.04080210020766,
+              "decoding": 0.4761423000600189,
+              "saving": 1.844729300122708
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3674.4072265625,
+              "saving": 3539.10986328125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 475.49609375,
+              "encoding": 475.49609375,
+              "sampling": 488.62109375,
+              "decoding": 451.9609375,
+              "saving": 488.62109375
+            }
+          },
+          "ply": {
+            "gaussian_count": 131072,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.3244418203830719,
+              -0.35635679960250854,
+              -0.25302547216415405
+            ],
+            "bounds_max": [
+              0.31037628650665283,
+              0.3479727804660797,
+              0.25407910346984863
+            ],
+            "file_size_bytes": 8913312,
+            "sha256": "4d3518b9600d72ac0b9c0003c75fb79754f9b03f6c43e12b9d996be4f1e11b38"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\011-warm-obj-stand-mixer-high\\obj-stand-mixer.ply",
+          "elapsedSeconds": 70.36959269992076
+        },
+        {
+          "phase": "warm",
+          "input": "obj-stand-mixer.png",
+          "mode": "real",
+          "quality": "ultra",
+          "startedAt": "2026-12-02T08:28:55.531346+00:00",
+          "status": "succeeded",
+          "metrics": {
+            "totalSeconds": 72.54256530012935,
+            "stageSeconds": {
+              "preprocessing": 0.2767415000125766,
+              "encoding": 0.639768100110814,
+              "sampling": 67.01830650004558,
+              "decoding": 0.9221346999984235,
+              "saving": 3.682713800109923
+            },
+            "peakVramAllocatedMiB": 5103.767578125,
+            "peakVramReservedMiB": 5922.0,
+            "stagePeakVramAllocatedMiB": {
+              "preprocessing": 4697.21142578125,
+              "encoding": 5103.767578125,
+              "sampling": 4102.10205078125,
+              "decoding": 3737.9541015625,
+              "saving": 3549.46142578125
+            },
+            "stagePeakVramReservedMiB": {
+              "preprocessing": 5922.0,
+              "encoding": 5922.0,
+              "sampling": 5922.0,
+              "decoding": 5922.0,
+              "saving": 5922.0
+            },
+            "stageEndFreeVramMiB": {
+              "preprocessing": 480.18359375,
+              "encoding": 480.18359375,
+              "sampling": 488.62109375,
+              "decoding": 589.875,
+              "saving": 553.21484375
+            }
+          },
+          "ply": {
+            "gaussian_count": 262144,
+            "properties": [
+              "x",
+              "y",
+              "z",
+              "nx",
+              "ny",
+              "nz",
+              "f_dc_0",
+              "f_dc_1",
+              "f_dc_2",
+              "opacity",
+              "scale_0",
+              "scale_1",
+              "scale_2",
+              "rot_0",
+              "rot_1",
+              "rot_2",
+              "rot_3"
+            ],
+            "sh_degree": 0,
+            "bounds_min": [
+              -0.32688644528388977,
+              -0.36181455850601196,
+              -0.25292298197746277
+            ],
+            "bounds_max": [
+              0.31046104431152344,
+              0.35157060623168945,
+              0.2543852925300598
+            ],
+            "file_size_bytes": 17826208,
+            "sha256": "ed691c652b5941d0b9a7e38a98efbdab73aae84bfbb6ef1aacb55c8109ceb612"
+          },
+          "output": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\outputs\\20261202T071643690846Z\\opt-1-offload-0-cap-1\\012-warm-obj-stand-mixer-ultra\\obj-stand-mixer.ply",
+          "elapsedSeconds": 72.54672320000827
+        }
+      ],
+      "load": {
+        "status": "succeeded",
+        "seconds": 97.26805290021002,
+        "peakAllocatedMiB": 3519.95263671875,
+        "peakReservedMiB": 3690.0
+      },
+      "processExit": 0,
+      "timeout": false,
+      "wddmSamples": 195,
+      "wddmMemorySamples": [
+        {
+          "time": "2026-12-02T08:12:34.001135+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:12:39.400018+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:12:44.801616+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:12:50.201780+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:12:55.611383+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:13:01.138266+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:13:06.554290+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 107573248
+        },
+        {
+          "time": "2026-12-02T08:13:12.004166+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 923369472
+        },
+        {
+          "time": "2026-12-02T08:13:17.412800+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T08:13:22.850785+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T08:13:28.238482+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1032421376
+        },
+        {
+          "time": "2026-12-02T08:13:33.676309+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1495896064
+        },
+        {
+          "time": "2026-12-02T08:13:39.093830+00:00",
+          "sharedBytes": 62914560,
+          "dedicatedBytes": 1495896064
+        },
+        {
+          "time": "2026-12-02T08:13:44.490561+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T08:13:49.933887+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T08:13:55.379581+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T08:14:00.836706+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 2464792576
+        },
+        {
+          "time": "2026-12-02T08:14:06.287355+00:00",
+          "sharedBytes": 65011712,
+          "dedicatedBytes": 3827953664
+        },
+        {
+          "time": "2026-12-02T08:14:11.704054+00:00",
+          "sharedBytes": 67108864,
+          "dedicatedBytes": 4683599872
+        },
+        {
+          "time": "2026-12-02T08:14:17.142570+00:00",
+          "sharedBytes": 67108864,
+          "dedicatedBytes": 6350856192
+        },
+        {
+          "time": "2026-12-02T08:14:22.575345+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:27.995167+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:33.409054+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:38.823748+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:44.236375+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:49.650361+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:14:55.047022+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:00.457127+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:05.849466+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:11.244856+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:16.643377+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:22.038576+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:27.453238+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:32.835708+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:38.251723+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:43.628861+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:49.021413+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6351118336
+        },
+        {
+          "time": "2026-12-02T08:15:54.403089+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:15:59.788624+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:05.197246+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:10.589678+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:15.970034+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:21.364954+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:26.801021+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:32.203241+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:37.595795+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:42.988072+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:48.391405+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:53.779178+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:16:59.185035+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:04.618769+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:10.010018+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:15.401282+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:20.804218+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:26.200355+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:31.598382+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:36.979035+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:42.379788+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:47.770807+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:53.172236+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:17:58.572623+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:18:03.965194+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:18:09.367704+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6355312640
+        },
+        {
+          "time": "2026-12-02T08:18:14.774643+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:20.209148+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:25.612979+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:31.037932+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:36.445049+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:41.862308+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:47.258676+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:52.709281+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:18:58.119516+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:03.515366+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:08.916014+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:14.372311+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:19.763264+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:25.190029+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:30.587701+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:35.988420+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:41.392653+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:46.793062+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:52.184419+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:19:57.585766+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:02.987092+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:08.391998+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:13.789265+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:19.193407+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:24.621549+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:30.030252+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:35.464175+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:40.879045+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:46.300301+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:51.694769+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:20:57.099464+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:02.527020+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:07.931243+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:13.340494+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:18.721186+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:24.119209+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:29.512897+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:34.909561+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:40.297652+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:45.700844+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:51.097320+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:21:56.496440+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:01.907445+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:07.304945+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:12.720552+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:18.124267+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:23.571965+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:28.992227+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:34.521844+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:39.937213+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:45.330102+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:50.732212+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:22:56.138718+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:01.538910+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:06.954064+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:12.366897+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:17.751843+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:23.150289+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:28.590433+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:34.010961+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:39.400429+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:44.853940+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:50.247992+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:23:55.645066+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:01.034596+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:06.466462+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:11.873445+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:17.290508+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:22.680246+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:28.096127+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:33.514141+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:38.927012+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:44.338803+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:49.738410+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:24:55.155633+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:00.558845+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:05.969788+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:11.357869+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:16.757266+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:22.153810+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:27.563026+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:38.598076+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:43.996964+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:49.397758+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:25:54.806381+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:00.203632+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:05.595782+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:10.988870+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:16.407078+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:21.824214+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:27.249252+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:32.681751+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:38.075787+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:43.471273+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:48.872936+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:54.269867+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:26:59.673405+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:05.079705+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:10.477700+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:15.861305+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:21.259304+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:26.637281+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:32.038900+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:37.424819+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:42.802861+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:48.196148+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:53.579759+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:27:58.970658+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:04.350589+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:09.756368+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:15.141215+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:20.538001+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:25.920057+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:31.316209+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:36.698251+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:42.068660+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:47.485263+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:52.867284+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:28:58.250968+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:03.642618+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:09.026071+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:14.415963+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:19.799572+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:25.193874+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:30.574031+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:35.975206+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:41.347958+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:46.737994+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:52.123963+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:29:57.540571+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:30:02.927984+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        },
+        {
+          "time": "2026-12-02T08:30:08.303125+00:00",
+          "sharedBytes": 201326592,
+          "dedicatedBytes": 6359506944
+        }
+      ],
+      "wddmPeakSharedMiB": 192.0,
+      "logDirectory": "D:\\Side_project\\PocketVerse\\.data\\phase1\\ai\\benchmark\\20261202T071643690846Z\\opt-1-offload-0-cap-1"
+    }
+  ]
+}

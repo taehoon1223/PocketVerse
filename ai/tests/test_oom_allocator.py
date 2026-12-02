@@ -23,8 +23,11 @@ def test_real_allocator_oom_and_module_offload():
             assert next(module_fixture.parameters()).is_cuda
             temporary = torch.ones(8, device=device)
             intermediates.append(ref(temporary))
+            # A previous GPU test can leave reusable blocks below the new cap.
+            # A request larger than the entire reserved pool must reach the allocator limit.
+            request_bytes = torch.cuda.memory_reserved(device) + 64 * 1024**2
             torch.cuda.set_per_process_memory_fraction(0.0, device)
-            torch.empty(64 * 1024**2, dtype=torch.uint8, device=device)
+            torch.empty(request_bytes, dtype=torch.uint8, device=device)
 
     try:
         with pytest.raises(GenerationError) as caught:

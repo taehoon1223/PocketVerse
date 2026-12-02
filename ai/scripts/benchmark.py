@@ -81,8 +81,11 @@ def wddm_snapshot(pid: int) -> dict | None:
 def run_case(spec_path: Path):
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     folder = spec_path.parent
+    # The Windows venv launcher has a different PID from the CUDA process.
+    (folder / "pid.txt").write_text(str(os.getpid()), encoding="ascii")
     os.environ["ATTN_BACKEND"] = "sdpa"
     os.environ["TORCHINDUCTOR_CACHE_DIR"] = str(folder / "inductor")
+    os.environ["TRITON_CACHE_DIR"] = str(folder / "triton")
     fraction = spec["memoryFraction"]
     if fraction is not None:
         torch.cuda.set_per_process_memory_fraction(fraction)
@@ -110,8 +113,11 @@ def run_case(spec_path: Path):
     for number, (phase, entry, quality) in enumerate(jobs):
         image = Path(entry["path"])
         output = Path(spec["outputs"]) / f"{number:03}-{phase}-{image.stem}-{quality}"
-        row = {"phase": phase, "input": image.name, "mode": entry["mode"], "quality": quality}
-        print(f"{datetime.now(timezone.utc).isoformat()} {row}", flush=True)
+        row = {
+            "phase": phase, "input": image.name, "mode": entry["mode"], "quality": quality,
+            "startedAt": datetime.now(timezone.utc).isoformat(),
+        }
+        print(row, flush=True)
         started = perf_counter()
         try:
             result = runner.generate(
@@ -130,6 +136,7 @@ def run_case(spec_path: Path):
 
 def supervise_case(spec_path: Path, timeout: int) -> dict:
     folder = spec_path.parent
+    pid_path = folder / "pid.txt"
     samples = []
     deadline = perf_counter() + timeout
     timed_out = False
@@ -144,12 +151,18 @@ def supervise_case(spec_path: Path, timeout: int) -> dict:
                         if perf_counter() >= deadline:
                             timed_out = True
                             break
-                        sample = wddm_snapshot(child.pid)
-                        if sample is not None:
-                            samples.append(sample)
+                        if pid_path.is_file():
+                            pid_text = pid_path.read_text(encoding="ascii")
+                            if pid_text.isdigit():
+                                sample = wddm_snapshot(int(pid_text))
+                                if sample is not None:
+                                    samples.append(sample)
             finally:
                 if child.poll() is None:
-                    child.kill()
+                    subprocess.run(
+                        ["taskkill.exe", "/PID", str(child.pid), "/T", "/F"],
+                        stdout=log, stderr=subprocess.STDOUT, check=False,
+                    )
                     child.wait()
     write_json(folder / "wddm.json", samples)
     results = folder / "results.json"
@@ -159,6 +172,7 @@ def supervise_case(spec_path: Path, timeout: int) -> dict:
         "processExit": child.returncode,
         "timeout": timed_out,
         "wddmSamples": len(samples),
+        "wddmMemorySamples": samples,
         "wddmPeakSharedMiB": max(sample["sharedBytes"] for sample in samples) / MIB if samples else None,
         "logDirectory": str(folder),
     }
@@ -170,7 +184,10 @@ def main():
     parser = argparse.ArgumentParser(description="Measure native Windows Idol inference and WDDM memory.")
     parser.add_argument("--sdk-examples", type=Path, help="Path to the pinned SDK's demo/examples directory.")
     parser.add_argument("--prepare-only", action="store_true", help="Convert the SDK WebP examples to PNG and exit.")
-    parser.add_argument("--include-low-vram", action="store_true")
+    residency = parser.add_mutually_exclusive_group()
+    residency.add_argument("--include-low-vram", action="store_true")
+    residency.add_argument("--low-vram-only", action="store_true", help="Run only the offload matrix after the default run.")
+    parser.add_argument("--optimize-only", action="store_true", help="Retry only the optimized configurations.")
     parser.add_argument("--memory-fraction", type=float, help="Override the test cap inferred from available VRAM.")
     parser.add_argument("--timeout-seconds", type=int, default=1800, help="Deadline for an isolated configuration.")
     parser.add_argument("--case", type=Path, help=argparse.SUPPRESS)
@@ -199,7 +216,9 @@ def main():
     report_directory.mkdir(parents=True, exist_ok=True)
     report_path = report_directory / f"benchmark-{run_id}.json"
     report = {"id": run_id, "configurations": []}
-    settings = itertools.product((True, False), (False, True) if args.include_low_vram else (False,), (False, True))
+    low_vram_modes = (False, True) if args.include_low_vram else (args.low_vram_only,)
+    optimize_modes = (True,) if args.optimize_only else (True, False)
+    settings = itertools.product(optimize_modes, low_vram_modes, (False, True))
     for optimize, low_vram, capped in settings:
         label = f"opt-{int(optimize)}-offload-{int(low_vram)}-cap-{int(capped)}"
         folder = data / "benchmark" / run_id / label
