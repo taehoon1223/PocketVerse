@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PocketVerse Engine Sandbox</title>
+    <link rel="icon" href="data:,">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; color: #f0eef5; background: #14121a; font: 14px system-ui, sans-serif; }
+        canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+        aside { position: absolute; top: 12px; left: 12px; background: #1b1822ed; padding: 12px; display: grid; gap: 8px; }
+        aside[hidden] { display: none; }
+        p { margin: 0; }
+        button { cursor: pointer; }
+    </style>
+</head>
+<body>
+    <canvas id="world" aria-label="Gaussian splat scene"></canvas>
+    <aside id="controls">
+        <strong>PocketVerse Engine Sandbox</strong>
+        <p id="stats">Loading scene…</p>
+        <p id="selection">Translate · none selected</p>
+        <p>W Translate · E Rotate · R Scale · Ctrl+D Duplicate · Delete Remove</p>
+        <p>Left click Select · Right drag Orbit · Middle drag Pan · Wheel Zoom</p>
+        <div>
+            <button id="save">Save</button>
+            <button id="restore">Restore</button>
+            <button id="export">Download JSON</button>
+            <label><input id="snap" type="checkbox"> Snap</label>
+        </div>
+        <p id="status" role="status"></p>
+    </aside>
+    <script type="module" src="./main.ts"></script>
+</body>
+</html>
