@@ -1,20 +1,37 @@
 {
-  "device": {
-    "vendor": "Google Inc. (NVIDIA)",
-    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
-    "width": 1280,
-    "height": 720,
-    "dpr": 1,
-    "visibility": "visible"
-  },
   "browser": "Chrome 158.0.8127.38",
+  "flags": [
+    "--disable-frame-rate-limit",
+    "--disable-gpu-vsync"
+  ],
   "warmupMs": 2000,
   "measurementMs": 10000,
   "orbitDegPerSec": 36,
+  "devices": [
+    {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "width": 1280,
+      "height": 720,
+      "dpr": 1,
+      "visibility": "visible",
+      "timerQuerySupported": true
+    },
+    {
+      "vendor": "Google Inc. (NVIDIA)",
+      "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 (0x00002D05) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "width": 1920,
+      "height": 1080,
+      "dpr": 1,
+      "visibility": "visible",
+      "timerQuerySupported": true
+    }
+  ],
   "resourceRelease": {
     "baseline": {
-      "fps": 50,
+      "fps": 4682,
       "objectCount": 0,
       "gaussianCount": 0,
       "assetCount": 0,
@@ -25,45 +42,256 @@
         "index": 199488,
         "uniform": 2304,
         "storage": 0
-      }
+      },
+      "uniformPool": [
+        {
+          "size": 768,
+          "count": 3
+        }
+      ]
     },
-    "populated": {
-      "fps": 50,
-      "objectCount": 10,
-      "gaussianCount": 327680,
-      "assetCount": 10,
-      "gpuBytes": {
-        "total": 48778224,
-        "texture": 47818736,
-        "vertex": 755392,
-        "index": 201024,
-        "uniform": 3072,
-        "storage": 0
+    "rounds": [
+      {
+        "round": 1,
+        "populated": {
+          "fps": 3604,
+          "objectCount": 10,
+          "gaussianCount": 327680,
+          "assetCount": 10,
+          "gpuBytes": {
+            "total": 48778224,
+            "texture": 47818736,
+            "vertex": 755392,
+            "index": 201024,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        },
+        "released": {
+          "fps": 2416,
+          "objectCount": 0,
+          "gaussianCount": 0,
+          "assetCount": 0,
+          "gpuBytes": {
+            "total": 1385968,
+            "texture": 434160,
+            "vertex": 749248,
+            "index": 199488,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "populated": {
+          "fps": 3940,
+          "objectCount": 10,
+          "gaussianCount": 327680,
+          "assetCount": 10,
+          "gpuBytes": {
+            "total": 48778224,
+            "texture": 47818736,
+            "vertex": 755392,
+            "index": 201024,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        },
+        "released": {
+          "fps": 2355,
+          "objectCount": 0,
+          "gaussianCount": 0,
+          "assetCount": 0,
+          "gpuBytes": {
+            "total": 1385968,
+            "texture": 434160,
+            "vertex": 749248,
+            "index": 199488,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        }
+      },
+      {
+        "round": 3,
+        "populated": {
+          "fps": 3638,
+          "objectCount": 10,
+          "gaussianCount": 327680,
+          "assetCount": 10,
+          "gpuBytes": {
+            "total": 48778224,
+            "texture": 47818736,
+            "vertex": 755392,
+            "index": 201024,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        },
+        "released": {
+          "fps": 2401,
+          "objectCount": 0,
+          "gaussianCount": 0,
+          "assetCount": 0,
+          "gpuBytes": {
+            "total": 1385968,
+            "texture": 434160,
+            "vertex": 749248,
+            "index": 199488,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        }
+      },
+      {
+        "round": 4,
+        "populated": {
+          "fps": 2984,
+          "objectCount": 10,
+          "gaussianCount": 327680,
+          "assetCount": 10,
+          "gpuBytes": {
+            "total": 48778224,
+            "texture": 47818736,
+            "vertex": 755392,
+            "index": 201024,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        },
+        "released": {
+          "fps": 3226,
+          "objectCount": 0,
+          "gaussianCount": 0,
+          "assetCount": 0,
+          "gpuBytes": {
+            "total": 1385968,
+            "texture": 434160,
+            "vertex": 749248,
+            "index": 199488,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        }
+      },
+      {
+        "round": 5,
+        "populated": {
+          "fps": 2458,
+          "objectCount": 10,
+          "gaussianCount": 327680,
+          "assetCount": 10,
+          "gpuBytes": {
+            "total": 48778224,
+            "texture": 47818736,
+            "vertex": 755392,
+            "index": 201024,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        },
+        "released": {
+          "fps": 3480,
+          "objectCount": 0,
+          "gaussianCount": 0,
+          "assetCount": 0,
+          "gpuBytes": {
+            "total": 1385968,
+            "texture": 434160,
+            "vertex": 749248,
+            "index": 199488,
+            "uniform": 3072,
+            "storage": 0
+          },
+          "uniformPool": [
+            {
+              "size": 768,
+              "count": 4
+            }
+          ]
+        }
       }
-    },
-    "released": {
-      "fps": 60,
-      "objectCount": 0,
-      "gaussianCount": 0,
-      "assetCount": 0,
-      "gpuBytes": {
-        "total": 1385968,
-        "texture": 434160,
-        "vertex": 749248,
-        "index": 199488,
-        "uniform": 3072,
-        "storage": 0
+    ],
+    "allocations": [
+      {
+        "round": 1,
+        "size": 768,
+        "stack": [
+          "at UniformBuffer.startUpdate (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:14739:31)",
+          "at UniformBuffer.update (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:14776:8)",
+          "at _ForwardRenderer.setupViewUniformBuffers (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:56525:36)",
+          "at _ForwardRenderer.renderForwardLayer (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:58428:8)",
+          "at RenderPassForward.renderLayerRenderStep (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:58036:13)",
+          "at RenderPassForward.execute (http://127.0.0.1:4173/node_modules/.vite/deps/src-CFOyxIgF.js?v=5cef5d50:57983:66)"
+        ]
       }
-    }
+    ]
   },
   "measurements": [
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 1,
       "gaussiansPerObject": 32768,
-      "sampleMs": 10000.3,
+      "sampleMs": 10001.5,
       "gaussianCount": 32768,
       "stats": {
-        "fps": 59,
+        "fps": 3042,
         "objectCount": 1,
         "gaussianCount": 32768,
         "assetCount": 1,
@@ -76,19 +304,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399838,
-      "onePercentLowFps": 59.46481665014459,
-      "meanFrameMs": 16.667166666666667,
-      "p99FrameMs": 16.80000000000109
+      "frames": 30578,
+      "averageFps": 3057.3413987901813,
+      "onePercentLowFps": 428.45141416969284,
+      "meanFrameMs": 0.32708156190725957,
+      "p99FrameMs": 0.8000000000010914
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 3,
       "gaussiansPerObject": 32768,
-      "sampleMs": 10000.400000000001,
+      "sampleMs": 10000.1,
       "gaussianCount": 98304,
       "stats": {
-        "fps": 60,
+        "fps": 3202,
         "objectCount": 3,
         "gaussianCount": 98304,
         "assetCount": 3,
@@ -101,19 +331,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99760009599615,
-      "onePercentLowFps": 59.171597633133125,
-      "meanFrameMs": 16.667333333333335,
-      "p99FrameMs": 16.80000000000291
+      "frames": 31415,
+      "averageFps": 3141.468585314147,
+      "onePercentLowFps": 365.42923433875325,
+      "meanFrameMs": 0.3183224574247971,
+      "p99FrameMs": 1
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 5,
       "gaussiansPerObject": 32768,
-      "sampleMs": 10000.400000000001,
+      "sampleMs": 10000,
       "gaussianCount": 163840,
       "stats": {
-        "fps": 60,
+        "fps": 3789,
         "objectCount": 5,
         "gaussianCount": 163840,
         "assetCount": 5,
@@ -126,19 +358,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99760009599615,
-      "onePercentLowFps": 59.34718100889439,
-      "meanFrameMs": 16.667333333333335,
-      "p99FrameMs": 16.80000000000291
+      "frames": 36056,
+      "averageFps": 3605.6,
+      "onePercentLowFps": 339.12635039927744,
+      "meanFrameMs": 0.2773463501220324,
+      "p99FrameMs": 2
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 10,
       "gaussiansPerObject": 32768,
-      "sampleMs": 10000.300000000003,
+      "sampleMs": 10004.099999999999,
       "gaussianCount": 327680,
       "stats": {
-        "fps": 60,
+        "fps": 2088,
         "objectCount": 10,
         "gaussianCount": 327680,
         "assetCount": 10,
@@ -151,19 +385,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399836,
-      "onePercentLowFps": 59.34718100889866,
-      "meanFrameMs": 16.66716666666667,
-      "p99FrameMs": 16.80000000000291
+      "frames": 20167,
+      "averageFps": 2015.8734918683342,
+      "onePercentLowFps": 61.58161087738613,
+      "meanFrameMs": 0.4960628749938017,
+      "p99FrameMs": 14.5
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 1,
       "gaussiansPerObject": 65536,
-      "sampleMs": 10000.199999999997,
+      "sampleMs": 10000,
       "gaussianCount": 65536,
       "stats": {
-        "fps": 60,
+        "fps": 3636,
         "objectCount": 1,
         "gaussianCount": 65536,
         "assetCount": 1,
@@ -176,19 +412,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.998800023999536,
-      "onePercentLowFps": 59.405940594055124,
-      "meanFrameMs": 16.666999999999994,
-      "p99FrameMs": 16.80000000000291
+      "frames": 37860,
+      "averageFps": 3786,
+      "onePercentLowFps": 1009.0521831724982,
+      "meanFrameMs": 0.26413100898045433,
+      "p99FrameMs": 0.6999999999970896
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 3,
       "gaussiansPerObject": 65536,
-      "sampleMs": 10000.300000000003,
+      "sampleMs": 10000.100000000006,
       "gaussianCount": 196608,
       "stats": {
-        "fps": 60,
+        "fps": 3641,
         "objectCount": 3,
         "gaussianCount": 196608,
         "assetCount": 3,
@@ -201,19 +439,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399836,
-      "onePercentLowFps": 59.171597633131,
-      "meanFrameMs": 16.66716666666667,
-      "p99FrameMs": 16.80000000000291
+      "frames": 34498,
+      "averageFps": 3449.7655023449747,
+      "onePercentLowFps": 270.8218855483035,
+      "meanFrameMs": 0.2898747753492958,
+      "p99FrameMs": 2.7000000000116415
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 5,
       "gaussiansPerObject": 65536,
-      "sampleMs": 10000.199999999997,
+      "sampleMs": 10000.099999999991,
       "gaussianCount": 327680,
       "stats": {
-        "fps": 60,
+        "fps": 2525,
         "objectCount": 5,
         "gaussianCount": 327680,
         "assetCount": 5,
@@ -226,19 +466,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.998800023999536,
-      "onePercentLowFps": 59.0551181102413,
-      "meanFrameMs": 16.666999999999994,
-      "p99FrameMs": 16.80000000000291
+      "frames": 23918,
+      "averageFps": 2391.7760822391797,
+      "onePercentLowFps": 63.21445503872021,
+      "meanFrameMs": 0.4180993394096493,
+      "p99FrameMs": 6.2999999999883585
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 10,
       "gaussiansPerObject": 65536,
-      "sampleMs": 10000.300000000003,
+      "sampleMs": 10000.199999999997,
       "gaussianCount": 655360,
       "stats": {
-        "fps": 60,
+        "fps": 1204,
         "objectCount": 10,
         "gaussianCount": 655360,
         "assetCount": 10,
@@ -251,19 +493,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399836,
-      "onePercentLowFps": 59.347181008890125,
-      "meanFrameMs": 16.66716666666667,
-      "p99FrameMs": 16.80000000000291
+      "frames": 12537,
+      "averageFps": 1253.6749265014703,
+      "onePercentLowFps": 26.63960421159406,
+      "meanFrameMs": 0.7976549413735341,
+      "p99FrameMs": 18.80000000000291
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 1,
       "gaussiansPerObject": 131072,
-      "sampleMs": 10000.300000000003,
+      "sampleMs": 10000.100000000006,
       "gaussianCount": 131072,
       "stats": {
-        "fps": 60,
+        "fps": 3914,
         "objectCount": 1,
         "gaussianCount": 131072,
         "assetCount": 1,
@@ -276,19 +520,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399836,
-      "onePercentLowFps": 59.288537549400296,
-      "meanFrameMs": 16.66716666666667,
-      "p99FrameMs": 16.80000000000291
+      "frames": 40707,
+      "averageFps": 4070.6592934070636,
+      "onePercentLowFps": 791.3110938697126,
+      "meanFrameMs": 0.24566045151939483,
+      "p99FrameMs": 0.6000000000058208
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 3,
       "gaussiansPerObject": 131072,
-      "sampleMs": 10000.300000000003,
+      "sampleMs": 10000,
       "gaussianCount": 393216,
       "stats": {
-        "fps": 59,
+        "fps": 1838,
         "objectCount": 3,
         "gaussianCount": 393216,
         "assetCount": 3,
@@ -301,19 +547,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399836,
-      "onePercentLowFps": 59.347181008890125,
-      "meanFrameMs": 16.66716666666667,
-      "p99FrameMs": 16.80000000000291
+      "frames": 21322,
+      "averageFps": 2132.2,
+      "onePercentLowFps": 61.705256480491464,
+      "meanFrameMs": 0.4689991558015196,
+      "p99FrameMs": 8.400000000008731
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 5,
       "gaussiansPerObject": 131072,
       "sampleMs": 10000.299999999988,
       "gaussianCount": 655360,
       "stats": {
-        "fps": 60,
+        "fps": 1289,
         "objectCount": 5,
         "gaussianCount": 655360,
         "assetCount": 5,
@@ -326,19 +574,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399845,
-      "onePercentLowFps": 59.46481665010064,
-      "meanFrameMs": 16.66716666666665,
-      "p99FrameMs": 16.800000000017462
+      "frames": 14478,
+      "averageFps": 1447.7565673029826,
+      "onePercentLowFps": 36.01589667163282,
+      "meanFrameMs": 0.6907238568863094,
+      "p99FrameMs": 17.900000000023283
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 10,
       "gaussiansPerObject": 131072,
-      "sampleMs": 10000.399999999994,
+      "sampleMs": 10005.299999999988,
       "gaussianCount": 1310720,
       "stats": {
-        "fps": 59,
+        "fps": 665,
         "objectCount": 10,
         "gaussianCount": 1310720,
         "assetCount": 10,
@@ -351,19 +601,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.9976000959962,
-      "onePercentLowFps": 59.40594059400806,
-      "meanFrameMs": 16.667333333333325,
-      "p99FrameMs": 16.800000000017462
+      "frames": 6730,
+      "averageFps": 672.6434989455596,
+      "onePercentLowFps": 14.005025332619368,
+      "meanFrameMs": 1.4866716196136684,
+      "p99FrameMs": 45.90000000002328
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 1,
       "gaussiansPerObject": 262144,
-      "sampleMs": 10000.400000000023,
+      "sampleMs": 10000.100000000006,
       "gaussianCount": 262144,
       "stats": {
-        "fps": 60,
+        "fps": 3366,
         "objectCount": 1,
         "gaussianCount": 262144,
         "assetCount": 1,
@@ -376,19 +628,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99760009599602,
-      "onePercentLowFps": 59.28853754936619,
-      "meanFrameMs": 16.66733333333337,
-      "p99FrameMs": 16.800000000017462
+      "frames": 29993,
+      "averageFps": 2999.270007299925,
+      "onePercentLowFps": 143.96084265079134,
+      "meanFrameMs": 0.33341446337478764,
+      "p99FrameMs": 4.399999999994179
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 3,
       "gaussiansPerObject": 262144,
-      "sampleMs": 10000.300000000017,
+      "sampleMs": 10023,
       "gaussianCount": 786432,
       "stats": {
-        "fps": 60,
+        "fps": 1272,
         "objectCount": 3,
         "gaussianCount": 786432,
         "assetCount": 3,
@@ -401,19 +655,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.998200053998275,
-      "onePercentLowFps": 59.347181008864496,
-      "meanFrameMs": 16.667166666666695,
-      "p99FrameMs": 16.800000000017462
+      "frames": 10906,
+      "averageFps": 1088.0973760351192,
+      "onePercentLowFps": 31.545741324921135,
+      "meanFrameMs": 0.9190353933614525,
+      "p99FrameMs": 22.5
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 5,
       "gaussiansPerObject": 262144,
-      "sampleMs": 10000.299999999988,
+      "sampleMs": 10008.300000000017,
       "gaussianCount": 1310720,
       "stats": {
-        "fps": 59,
+        "fps": 1238,
         "objectCount": 5,
         "gaussianCount": 1310720,
         "assetCount": 5,
@@ -426,19 +682,21 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.99820005399845,
-      "onePercentLowFps": 59.52380952374765,
-      "meanFrameMs": 16.66716666666665,
-      "p99FrameMs": 16.800000000017462
+      "frames": 6853,
+      "averageFps": 684.7316727116481,
+      "onePercentLowFps": 15.549996619565995,
+      "meanFrameMs": 1.4604260907631719,
+      "p99FrameMs": 30.20000000001164
     },
     {
+      "width": 1280,
+      "height": 720,
       "objectCount": 10,
       "gaussiansPerObject": 262144,
-      "sampleMs": 10000.399999999994,
+      "sampleMs": 10595.800000000017,
       "gaussianCount": 2621440,
       "stats": {
-        "fps": 60,
+        "fps": 107,
         "objectCount": 10,
         "gaussianCount": 2621440,
         "assetCount": 10,
@@ -451,11 +709,443 @@
           "storage": 0
         }
       },
-      "frames": 600,
-      "averageFps": 59.9976000959962,
-      "onePercentLowFps": 59.52380952374765,
-      "meanFrameMs": 16.667333333333325,
-      "p99FrameMs": 16.800000000017462
+      "frames": 2557,
+      "averageFps": 241.3220332584605,
+      "onePercentLowFps": 2.7407368365572213,
+      "meanFrameMs": 4.143840438013304,
+      "p99FrameMs": 50.79999999998836
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 1,
+      "gaussiansPerObject": 32768,
+      "sampleMs": 10000.1,
+      "gaussianCount": 32768,
+      "stats": {
+        "fps": 3259,
+        "objectCount": 1,
+        "gaussianCount": 32768,
+        "assetCount": 1,
+        "gpuBytes": {
+          "total": 39290352,
+          "texture": 38330864,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 31842,
+      "averageFps": 3184.1681583184168,
+      "onePercentLowFps": 754.1371158391786,
+      "meanFrameMs": 0.3140537654669962,
+      "p99FrameMs": 0.8000000000001819
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 3,
+      "gaussiansPerObject": 32768,
+      "sampleMs": 10000,
+      "gaussianCount": 98304,
+      "stats": {
+        "fps": 3891,
+        "objectCount": 3,
+        "gaussianCount": 98304,
+        "assetCount": 3,
+        "gpuBytes": {
+          "total": 41398768,
+          "texture": 40439280,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 38041,
+      "averageFps": 3804.1,
+      "onePercentLowFps": 573.795180722868,
+      "meanFrameMs": 0.2628742672379801,
+      "p99FrameMs": 1.0999999999985448
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 5,
+      "gaussiansPerObject": 32768,
+      "sampleMs": 10000,
+      "gaussianCount": 163840,
+      "stats": {
+        "fps": 2965,
+        "objectCount": 5,
+        "gaussianCount": 163840,
+        "assetCount": 5,
+        "gpuBytes": {
+          "total": 43507184,
+          "texture": 42547696,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 28722,
+      "averageFps": 2872.2,
+      "onePercentLowFps": 238.62788963459715,
+      "meanFrameMs": 0.34816516955643756,
+      "p99FrameMs": 3.599999999998545
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 10,
+      "gaussiansPerObject": 32768,
+      "sampleMs": 10014.600000000006,
+      "gaussianCount": 327680,
+      "stats": {
+        "fps": 1557,
+        "objectCount": 10,
+        "gaussianCount": 327680,
+        "assetCount": 10,
+        "gpuBytes": {
+          "total": 48778224,
+          "texture": 47818736,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 15540,
+      "averageFps": 1551.7344676771904,
+      "onePercentLowFps": 47.26126999515327,
+      "meanFrameMs": 0.6444401544401548,
+      "p99FrameMs": 18.5
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 1,
+      "gaussiansPerObject": 65536,
+      "sampleMs": 10000.199999999997,
+      "gaussianCount": 65536,
+      "stats": {
+        "fps": 3693,
+        "objectCount": 1,
+        "gaussianCount": 65536,
+        "assetCount": 1,
+        "gpuBytes": {
+          "total": 40333360,
+          "texture": 39373872,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 36711,
+      "averageFps": 3671.026579468412,
+      "onePercentLowFps": 1066.6666666663518,
+      "meanFrameMs": 0.27240336683827726,
+      "p99FrameMs": 0.6999999999970896
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 3,
+      "gaussiansPerObject": 65536,
+      "sampleMs": 10000,
+      "gaussianCount": 196608,
+      "stats": {
+        "fps": 3083,
+        "objectCount": 3,
+        "gaussianCount": 196608,
+        "assetCount": 3,
+        "gpuBytes": {
+          "total": 44527792,
+          "texture": 43568304,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 30196,
+      "averageFps": 3019.6,
+      "onePercentLowFps": 181.08772561011494,
+      "meanFrameMs": 0.33116969134984764,
+      "p99FrameMs": 4.2999999999883585
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 5,
+      "gaussiansPerObject": 65536,
+      "sampleMs": 10000.300000000003,
+      "gaussianCount": 327680,
+      "stats": {
+        "fps": 2039,
+        "objectCount": 5,
+        "gaussianCount": 327680,
+        "assetCount": 5,
+        "gpuBytes": {
+          "total": 48722224,
+          "texture": 47762736,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 18205,
+      "averageFps": 1820.4453866384004,
+      "onePercentLowFps": 48.54755272582702,
+      "meanFrameMs": 0.5493161219445208,
+      "p99FrameMs": 17
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 10,
+      "gaussiansPerObject": 65536,
+      "sampleMs": 10064.800000000003,
+      "gaussianCount": 655360,
+      "stats": {
+        "fps": 1091,
+        "objectCount": 10,
+        "gaussianCount": 655360,
+        "assetCount": 10,
+        "gpuBytes": {
+          "total": 59208304,
+          "texture": 58248816,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 10120,
+      "averageFps": 1005.4844606946981,
+      "onePercentLowFps": 13.414169044832217,
+      "meanFrameMs": 0.9945454545454548,
+      "p99FrameMs": 12.80000000000291
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 1,
+      "gaussiansPerObject": 131072,
+      "sampleMs": 10000.199999999997,
+      "gaussianCount": 131072,
+      "stats": {
+        "fps": 3969,
+        "objectCount": 1,
+        "gaussianCount": 131072,
+        "assetCount": 1,
+        "gpuBytes": {
+          "total": 42441200,
+          "texture": 41481712,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 40403,
+      "averageFps": 4040.2191956160887,
+      "onePercentLowFps": 688.3072739628375,
+      "meanFrameMs": 0.24751132341657792,
+      "p99FrameMs": 0.7000000000116415
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 3,
+      "gaussiansPerObject": 131072,
+      "sampleMs": 10000.100000000006,
+      "gaussianCount": 393216,
+      "stats": {
+        "fps": 2078,
+        "objectCount": 3,
+        "gaussianCount": 393216,
+        "assetCount": 3,
+        "gpuBytes": {
+          "total": 50851312,
+          "texture": 49891824,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 19883,
+      "averageFps": 1988.280117198827,
+      "onePercentLowFps": 52.712439076074666,
+      "meanFrameMs": 0.5029472413619678,
+      "p99FrameMs": 17
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 5,
+      "gaussiansPerObject": 131072,
+      "sampleMs": 10033,
+      "gaussianCount": 655360,
+      "stats": {
+        "fps": 1059,
+        "objectCount": 5,
+        "gaussianCount": 655360,
+        "assetCount": 5,
+        "gpuBytes": {
+          "total": 59261424,
+          "texture": 58301936,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 11863,
+      "averageFps": 1182.39808631516,
+      "onePercentLowFps": 17.420582637973943,
+      "meanFrameMs": 0.8457388518924387,
+      "p99FrameMs": 16.39999999999418
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 10,
+      "gaussiansPerObject": 131072,
+      "sampleMs": 10061.100000000006,
+      "gaussianCount": 1310720,
+      "stats": {
+        "fps": 736,
+        "objectCount": 10,
+        "gaussianCount": 1310720,
+        "assetCount": 10,
+        "gpuBytes": {
+          "total": 86875376,
+          "texture": 85915888,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 5832,
+      "averageFps": 579.6582878611679,
+      "onePercentLowFps": 6.70142320055435,
+      "meanFrameMs": 1.7251543209876554,
+      "p99FrameMs": 2
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 1,
+      "gaussiansPerObject": 262144,
+      "sampleMs": 10000.200000000012,
+      "gaussianCount": 262144,
+      "stats": {
+        "fps": 3079,
+        "objectCount": 1,
+        "gaussianCount": 262144,
+        "assetCount": 1,
+        "gpuBytes": {
+          "total": 46624816,
+          "texture": 45665328,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 30431,
+      "averageFps": 3043.0391392172123,
+      "onePercentLowFps": 162.84036305391155,
+      "meanFrameMs": 0.3286188426275841,
+      "p99FrameMs": 5
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 3,
+      "gaussiansPerObject": 262144,
+      "sampleMs": 10071.200000000012,
+      "gaussianCount": 786432,
+      "stats": {
+        "fps": 1329,
+        "objectCount": 3,
+        "gaussianCount": 786432,
+        "assetCount": 3,
+        "gpuBytes": {
+          "total": 63402160,
+          "texture": 62442672,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 11435,
+      "averageFps": 1135.4158392247186,
+      "onePercentLowFps": 15.254012468497208,
+      "meanFrameMs": 0.8807345867949289,
+      "p99FrameMs": 8.60000000000582
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 5,
+      "gaussiansPerObject": 262144,
+      "sampleMs": 10098.399999999994,
+      "gaussianCount": 1310720,
+      "stats": {
+        "fps": 742,
+        "objectCount": 5,
+        "gaussianCount": 1310720,
+        "assetCount": 5,
+        "gpuBytes": {
+          "total": 91592464,
+          "texture": 90632976,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 6945,
+      "averageFps": 687.7327101322986,
+      "onePercentLowFps": 8.208640180121069,
+      "meanFrameMs": 1.45405327573794,
+      "p99FrameMs": 7.399999999994179
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "objectCount": 10,
+      "gaussiansPerObject": 262144,
+      "sampleMs": 10179.5,
+      "gaussianCount": 2621440,
+      "stats": {
+        "fps": 467,
+        "objectCount": 10,
+        "gaussianCount": 2621440,
+        "assetCount": 10,
+        "gpuBytes": {
+          "total": 172189264,
+          "texture": 171229776,
+          "vertex": 755392,
+          "index": 201024,
+          "uniform": 3072,
+          "storage": 0
+        }
+      },
+      "frames": 3763,
+      "averageFps": 369.66452183309593,
+      "onePercentLowFps": 4.141057495314069,
+      "meanFrameMs": 2.7051554610682964,
+      "p99FrameMs": 13.699999999982538
     }
   ],
   "consoleErrors": []
