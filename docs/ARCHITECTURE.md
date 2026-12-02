@@ -72,7 +72,8 @@ Idol `__call__`은 내부적으로 `preprocess → image_encoder → sample_flow
 ### D7. 엔진 API 계약 (Phase 1 구현 대상, 세부는 Worker가 제안 후 Coordinator 리뷰)
 
 ```ts
-interface PocketWorldOptions { canvas: HTMLCanvasElement; resolveAssetUrl(assetId: string): string | Promise<string>; }
+interface ResolvedAsset { url: string; normalization?: Normalization /* 없으면 엔진이 PLY에서 바닥 중앙 피벗 계산 */ }
+interface PocketWorldOptions { canvas: HTMLCanvasElement; resolveAsset(assetId: string): ResolvedAsset | Promise<ResolvedAsset>; }
 class PocketWorld {
   static create(opts: PocketWorldOptions): Promise<PocketWorld>;
   addObject(input: { assetId: string; normalization?: Normalization; name?: string; transform?: Partial<Transform> }): Promise<string /* instanceId */>;
@@ -89,6 +90,7 @@ class PocketWorld {
 }
 ```
 - `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
+- `resolveAsset`은 Phase 2 이후 API 응답(`GET /assets/{id}`, `GET /shared/{token}`의 `assets` 맵)이 URL과 `normalization`을 한 번에 주는 구조와 맞춘 단일 resolver다. (P1-ENGINE 리뷰, 2026-12-02 확정: `resolveAssetUrl` + `resolveNormalization` 두 개를 통합)
 
 ### D8. 렌더링 리소스 관리
 - `assetId`당 PlayCanvas `Asset` 1개, 참조 카운트로 공유. 0이 되면 unload/remove.

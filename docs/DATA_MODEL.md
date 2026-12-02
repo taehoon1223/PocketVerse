@@ -52,7 +52,7 @@
 | `normalization` | 원본 PLY 공간 → PocketVerse 오브젝트 로컬 공간 변환 `{ position, rotation(quat xyzw), scale }` |
 
 ### normalization 기본 규칙 `[검증 필요: Phase 1 엔진 검증으로 확정]`
-1. **축 보정**: Idol PLY는 y-up이므로 기본 축 보정은 identity로 가정한다. 단, PlayCanvas 예제는 일반 3DGS 장면(COLMAP 계열, y-down)에 180° 회전을 적용한다. Phase 1에서 **비대칭 테스트 픽스처**로 PlayCanvas가 Idol 형식 PLY를 정립(upright) 상태로 표시하는지 실측해 상수 `IDOL_AXIS_CORRECTION`을 확정한다.
+1. **축 보정**: `IDOL_AXIS_CORRECTION = [0, 0, 0, 1]` (identity). P1-ENGINE이 PlayCanvas 2.24.3에서 Idol 형식 비대칭 픽스처를 +Z/−Z 카메라로 렌더링하고 픽셀 중심으로 +Y 위, +X 오른쪽, +Z 정면을 확인했다 (`docs/benchmarks/PHASE1_ENGINE_BENCHMARK.md`, 2026-12-02). PlayCanvas 예제의 180° 회전은 y-down 3DGS 장면용이며 Idol PLY에는 적용하지 않는다. `[검증 필요: 실제 Idol 출력의 의미상 정면이 +Z인지 P1-INT에서 확인]`
 2. **피벗**: 오브젝트 로컬 원점 = AABB의 **바닥 중앙** (x, z 중앙, y 최소). 따라서 `normalization.position = -[cx, minY, cz]` (축 보정 후 좌표 기준).
 3. **스케일**: 기본 1.0 (Idol 출력은 약 1 m 크기). 환경에 맞는 초기 배치 스케일은 Instance의 `scale`로 처리하고 normalization에는 넣지 않는다.
 
