@@ -25,6 +25,8 @@ P4-GPU와 P4-WEB은 이 작업의 1단계(스택·마이그레이션)가 끝나�
 - 그 외 경로는 수정 금지
 
 ## 1단계: 로컬 Supabase와 마이그레이션
+> 2026-12-03 변경: CLI의 바인딩 문제로 계약 §0 v1.1에 따라 자체 호스팅 Compose를 쓴다. 아래의 CLI·`supabase db reset` 관련 문장은 `scripts/start-supabase.ps1`과 `-Reset`으로 읽는다. 세부 조건은 Coordinator 답장(msg_31bdbfa8fb1f)에 있다.
+
 1. **CLI 설치와 스택 시작:** Supabase CLI를 설치하고 버전을 고정한다. npm devDependency처럼 저장소에서 재현할 수 있는 방식을 쓰고, 확인한 설치 방법을 보고서에 적는다.
    - `supabase/` 프로젝트를 만들고 로컬 스택을 시작한다.
    - **바인딩 확인:** 열린 포트의 LISTEN 주소를 확인한다. 127.0.0.1이 아니면 설정으로 바꿀 수 있는지 CLI 소스·문서로 확인하고, 안 되면 `ask`한다(계약 §0).

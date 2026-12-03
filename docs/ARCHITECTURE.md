@@ -114,7 +114,8 @@ class PocketWorld {
 - **세부:** 레이아웃과 게시(staging → rename) 규칙은 `docs/phase2/P2-CONTRACT.md` §3이다.
 
 ### D10. Phase 4 인증·데이터 보안 모델 (2026-12-03)
-- **로컬 전용:** Supabase는 CLI 로컬 스택(Docker)만 쓴다. 공개 서비스 권한이 확인되기 전까지 클라우드 프로젝트는 만들지 않는다.
+- **로컬 전용:** Supabase는 Docker 로컬 스택만 쓴다. 공개 서비스 권한이 확인되기 전까지 클라우드 프로젝트는 만들지 않는다.
+  - Supabase CLI(2.122.1·3.5.0)는 Windows에서 포트를 0.0.0.0에 게시했다. 그래서 공식 self-hosting Compose를 127.0.0.1 게시로 고정해 쓴다(P4-CONTRACT §0 v1.1).
 - **웹의 접근 범위:** 웹은 Supabase Auth에만 직접 접근한다(공개 키). 데이터는 모두 backend API로 다룬다.
 - **DB:**
   - 테이블은 Data API에 노출하지 않는 `app` schema에 둔다.
