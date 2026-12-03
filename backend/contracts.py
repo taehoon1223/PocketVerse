@@ -1,0 +1,143 @@
+import json
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from jsonschema import Draft202012Validator
+from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
+
+from .config import REPO_ROOT
+
+SCHEMA_DIR = REPO_ROOT / "shared" / "schemas"
+JOB_SCHEMA = json.loads((SCHEMA_DIR / "generation-job.schema.json").read_text(encoding="utf-8"))
+ASSET_SCHEMA = json.loads((SCHEMA_DIR / "asset-metadata.schema.json").read_text(encoding="utf-8"))
+FORMAT_CHECKER = Draft202012Validator.FORMAT_CHECKER
+
+ASSET_VALIDATOR = Draft202012Validator(ASSET_SCHEMA, format_checker=FORMAT_CHECKER)
+
+
+def job_validator(definition: str) -> Draft202012Validator:
+    schema = {"$defs": JOB_SCHEMA["$defs"], "$ref": f"#/$defs/{definition}"}
+    return Draft202012Validator(schema, format_checker=FORMAT_CHECKER)
+
+
+def inline_schema(node: Any, definitions: dict) -> Any:
+    if isinstance(node, list):
+        return [inline_schema(item, definitions) for item in node]
+    if isinstance(node, dict):
+        if "$ref" in node:
+            return inline_schema(definitions[node["$ref"].removeprefix("#/$defs/")], definitions)
+        return {key: inline_schema(value, definitions) for key, value in node.items() if key != "$defs"}
+    return node
+
+
+Mode = Literal["real", "synthetic"]
+Quality = Literal["low", "medium", "high", "ultra"]
+Stage = Literal["preprocessing", "encoding", "sampling", "decoding", "saving"]
+Status = Literal["queued", "preprocessing", "encoding", "sampling", "decoding", "saving", "succeeded", "failed", "canceled"]
+Name = Annotated[str, Field(min_length=1, max_length=80)]
+Seed = Annotated[int, Field(ge=0, le=2147483647)]
+AssetMetadata = Annotated[dict[str, Any], WithJsonSchema(inline_schema(ASSET_SCHEMA, ASSET_SCHEMA["$defs"]))]
+WorkerStatus = Annotated[
+    dict[str, Any], WithJsonSchema(inline_schema(JOB_SCHEMA["$defs"]["workerStatus"], JOB_SCHEMA["$defs"]))
+]
+
+
+class GenerationFields(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Mode = "real"
+    quality: Quality = "medium"
+    seed: Seed | None = None
+    name: Name | None = None
+
+
+class GenerationParams(BaseModel):
+    mode: Mode
+    quality: Quality
+    seed: Seed
+    name: Name
+
+
+class JobAccepted(BaseModel):
+    jobId: str
+    status: Literal["queued"] = "queued"
+    position: int | None
+
+
+class JobError(BaseModel):
+    code: Literal["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "INTERNAL"]
+    message: str
+
+
+class JobDetails(BaseModel):
+    jobId: str
+    status: Status
+    stage: Stage | None
+    progress: float
+    position: int | None
+    params: GenerationParams
+    assetId: str | None
+    error: JobError | None
+    queuedAt: datetime | None
+    startedAt: datetime | None
+    finishedAt: datetime | None
+
+
+class AssetItem(BaseModel):
+    assetId: str
+    name: str
+    createdAt: str
+    quality: Quality
+    gaussianCount: int
+    fileSizeBytes: int
+    thumbnailUrl: str
+
+
+class AssetList(BaseModel):
+    items: list[AssetItem]
+
+
+class AssetUrls(BaseModel):
+    ply: str
+    preview: str
+    thumbnail: str
+
+
+class AssetDetails(BaseModel):
+    asset: AssetMetadata
+    urls: AssetUrls
+
+
+class RenameAsset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+
+
+class OfflineWorker(BaseModel):
+    state: Literal["offline"] = "offline"
+
+
+class QueueStatus(BaseModel):
+    queued: int
+    max: int
+
+
+class GpuStatus(BaseModel):
+    worker: OfflineWorker | WorkerStatus
+    queue: QueueStatus
+
+
+class Health(BaseModel):
+    status: Literal["ok", "degraded"]
+    redis: Literal["ok", "unavailable"]
+    storage: Literal["ok", "unavailable"]
+    gpuWorker: Literal["offline", "loading", "ready", "busy", "error", "unknown"]
+
+
+class ErrorDetails(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any]
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetails
