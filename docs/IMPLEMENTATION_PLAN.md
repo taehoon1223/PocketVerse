@@ -53,7 +53,7 @@
 | P2-BACKEND | Backend Engineer (Codex) | `docs/phase2/P2-BACKEND.md` | `backend/`, `infra/`, Redis·backend 실행 스크립트, `.env.example`, `backend/openapi.json` |
 | P2-GPU | AI Engineer (Codex) | `docs/phase2/P2-GPU.md` | `gpu_worker/`, 필요한 `ai/` 변경, `docs/benchmarks/PHASE2_GPU_WORKER.md` |
 | P2-WEB | Frontend Engineer (Codex) | `docs/phase2/P2-WEB.md` | `web/`, 엔진 미리보기 API |
-| P2-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase2`에서 실제 업로드 → 생성 → 미리보기 E2E |
+| P2-INT | Frontend Engineer (P2-WEB Worker 연속) | `docs/phase2/P2-INT.md` | 로컬 `integration/phase2`에서 실제 업로드 → 생성 → 미리보기 E2E, 실패 경로, `docs/benchmarks/PHASE2_INT_REPORT.md` |
 
 의존성: P2-BACKEND ∥ P2-GPU ∥ P2-WEB (계약으로만 연결) → P2-INT
 
