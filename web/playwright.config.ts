@@ -11,7 +11,7 @@ export const evidenceDir = resolve(
 
 export default defineConfig({
     testDir: './tests/browser',
-    testMatch: phase4E2E ? 'real-auth-share.spec.ts' : realE2E ? ['real.spec.ts', 'real-worlds.spec.ts'] :
+    testMatch: phase4E2E ? 'real-auth-share.spec.ts' : realE2E ? ['real.spec.ts', 'real-worlds.spec.ts', 'real-phase4.spec.ts'] :
         ['studio.spec.ts', 'worlds.spec.ts', 'auth-share.spec.ts'],
     outputDir: resolve(evidenceDir, 'playwright-results'),
     workers: 1,

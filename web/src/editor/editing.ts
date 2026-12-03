@@ -23,7 +23,9 @@ export function quaternionToEuler(rotation: QuatTuple): Vec3Tuple {
 }
 
 export function hasWorldChanges(saved: WorldDocument, current: WorldDocument): boolean {
-    const sameVector = (a: number[], b: number[]) => a.every((value, index) => value === b[index]);
+    // A stored transform can round at the last significant digits on its way through Postgres.
+    const sameVector = (a: number[], b: number[]) => a.every((value, index) =>
+        Math.abs(value - b[index]) <= 1e-12 * Math.max(1, Math.abs(value), Math.abs(b[index])));
     const a = saved.settings;
     const b = current.settings;
     return saved.name !== current.name || saved.environmentId !== current.environmentId ||

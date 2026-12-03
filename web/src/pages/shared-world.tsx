@@ -67,7 +67,13 @@ export function SharedWorldPage({ token }: { token: string }) {
                 } finally {
                     ply.releaseAll();
                 }
-                if (!signal.aborted) setState('ready');
+                signal.throwIfAborted();
+                if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
+                    const world = engine;
+                    window.__pocketverseReadWorldForTest = () => world.getWorldState();
+                    signal.addEventListener('abort', () => { delete window.__pocketverseReadWorldForTest; }, { once: true });
+                }
+                setState('ready');
             } catch (error) {
                 fail(isMissing(error) ? 'missing' : 'error');
             }
