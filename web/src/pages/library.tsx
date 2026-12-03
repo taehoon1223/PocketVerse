@@ -25,7 +25,8 @@ export function LibraryPage() {
             {data.items.map((item) => <li key={item.assetId} className="asset-card-item">
                 <Link className="panel asset-card" to={'/assets/' + item.assetId}>
                     <div className="asset-thumb">
-                        <AssetImage src={item.thumbnailUrl} alt="" />
+                        <AssetImage id={item.assetId} kind="thumbnail" src={item.thumbnailUrl}
+                            expiresAt={item.urlsExpireAt} alt="" />
                         <span>{qualities[item.quality].label}</span>
                     </div>
                     <div className="asset-card-label">

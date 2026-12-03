@@ -109,6 +109,7 @@ function mockAsset({ mock, job }: ReturnType<typeof mockSnapshots>[number]): Ass
             preview: mock.preview,
             thumbnail: mock.preview,
         },
+        urlsExpireAt: iso(Date.now() + 600_000),
     };
 }
 
@@ -119,7 +120,12 @@ function findMockAsset(id: string, jobs: MockJob[]) {
 }
 
 export const mockApi: Api = {
-    ...mockWorldApi((id) => mockSnapshots(readMockJobs()).some(({ mock, job }) => job.assetId === id && !mock.deleted)),
+    ...mockWorldApi((id) => {
+        const found = mockSnapshots(readMockJobs()).find(({ mock, job }) => job.assetId === id && !mock.deleted);
+        if (!found) return undefined;
+        const { asset, urls, urlsExpireAt } = mockAsset(found);
+        return { name: asset.name, normalization: asset.normalization, urls, urlsExpireAt };
+    }),
     async generate(input: GenerationInput, signal) {
         const scenario = scenarioForLocation();
         const preview = await makeMockThumbnail(input.image);
@@ -165,9 +171,9 @@ export const mockApi: Api = {
     async listAssets() {
         const items = mockSnapshots(readMockJobs())
             .filter(({ job, mock }) => job.status === 'succeeded' && !mock.deleted)
-            .reverse().slice(0, 50).map(mockAsset).map(({ asset, urls }) => ({
+            .reverse().slice(0, 50).map(mockAsset).map(({ asset, urls, urlsExpireAt }) => ({
                 assetId: asset.assetId, name: asset.name, createdAt: asset.createdAt, quality: asset.source.quality,
-                thumbnailUrl: urls.thumbnail, ...asset.ply,
+                thumbnailUrl: urls.thumbnail, urlsExpireAt, ...asset.ply,
             }));
         return { items };
     },

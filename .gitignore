@@ -46,3 +46,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+# Supabase CLI files from local development
+/supabase/.branches/
+/supabase/.temp/
+/supabase/.supabase.lock.lease

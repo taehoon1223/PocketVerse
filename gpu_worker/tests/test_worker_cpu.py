@@ -1,7 +1,7 @@
 import json
 import signal
 from hashlib import sha256
-from pathlib import Path
+from io import BytesIO
 from time import monotonic, sleep
 from types import SimpleNamespace
 from uuid import uuid4
@@ -17,6 +17,7 @@ from rq.timeouts import JobTimeoutException
 
 from gpu_worker import jobs, status, worker
 from gpu_worker.contracts import validator
+from gpu_worker.persistence import AssetWriteError
 from pocketverse_ai import GenerationError
 from pocketverse_ai.metadata import write_metadata
 from pocketverse_ai.ply import PlyInfo
@@ -34,7 +35,6 @@ class FakeRunner:
         validate_image(image)
         ply = out_dir / "fixture.ply"
         ply.write_bytes(b"test-only fake PLY")
-        assert not (out_dir.parents[1] / out_dir.name).exists()
         if self.error:
             raise self.error
         for stage, fraction in (("encoding", 0.2), ("sampling", 0.4), ("decoding", 0.6), ("saving", 0.8)):
@@ -61,6 +61,54 @@ class FakeRunner:
                                metadata=metadata)
 
 
+class FakePersistence:
+    def __init__(self, upload_key, input_bytes):
+        self.objects = {("uploads", upload_key): input_bytes}
+        self.rows = {}
+        self.events = []
+        self.fail_upload = None
+        self.fail_insert = None
+        self.lose_commit_response = False
+
+    def download(self, bucket, key):
+        self.events.append(("download", bucket, key))
+        try:
+            return self.objects[bucket, key]
+        except KeyError:
+            raise GenerationError("INPUT_INVALID", "Fixture upload is missing.") from None
+
+    def upload(self, bucket, key, path, content_type):
+        self.events.append(("upload", bucket, key))
+        self.objects[bucket, key] = path.read_bytes()
+        if path.name == self.fail_upload:
+            raise RuntimeError("fixture upload response lost")
+
+    def remove(self, bucket, keys):
+        self.events.append(("remove", bucket, *keys))
+        for key in keys:
+            self.objects.pop((bucket, key), None)
+
+    def insert(self, metadata):
+        self.events.append(("insert",))
+        if self.fail_insert:
+            raise self.fail_insert
+        files = self.files(metadata["ownerId"], metadata["assetId"])
+        assert set(files) == {*jobs.ASSET_FILES.values(), "meta.json"}
+        assert json.loads(files["meta.json"]) == metadata
+        self.rows[metadata["assetId"]] = metadata
+        if self.lose_commit_response:
+            raise AssetWriteError("fixture commit response lost", may_have_committed=True)
+
+    def delete(self, owner_id, asset_id):
+        self.events.append(("delete", owner_id, asset_id))
+        self.rows.pop(asset_id, None)
+
+    def files(self, owner_id, asset_id):
+        prefix = f"{owner_id}/{asset_id}/"
+        return {key.removeprefix(prefix): value for (bucket, key), value in self.objects.items()
+                if bucket == "assets" and key.startswith(prefix)}
+
+
 @pytest.fixture
 def fixture_job(monkeypatch, tmp_path):
     redis = FakeRedis()
@@ -69,10 +117,13 @@ def fixture_job(monkeypatch, tmp_path):
     updates = []
     now = 0.0
     request = {
-        "schemaVersion": 1, "jobId": str(uuid4()), "ownerId": "local", "inputPath": str(tmp_path / "original.png"),
+        "schemaVersion": 2, "jobId": str(uuid4()), "ownerId": str(uuid4()), "inputExt": "png",
         "mode": "synthetic", "quality": "medium", "seed": 17, "name": "테스트",
     }
-    Image.new("RGB", (256, 256)).save(request["inputPath"])
+    image = BytesIO()
+    Image.new("RGB", (256, 256)).save(image, format="PNG")
+    upload_key = f"{request['ownerId']}/{request['jobId']}/original.png"
+    persistence = FakePersistence(upload_key, image.getvalue())
 
     def advance(seconds):
         nonlocal now
@@ -108,25 +159,33 @@ def fixture_job(monkeypatch, tmp_path):
     monkeypatch.setattr(Job, "save_meta", observe_meta)
     monkeypatch.setattr(jobs, "perf_counter", lambda: now)
     monkeypatch.setattr(jobs, "sleep", advance)
-    monkeypatch.setattr(jobs, "runtime", (FakeRunner(advance), tmp_path))
+    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(FakeRunner(advance), tmp_path, persistence, persistence, False))
     return SimpleNamespace(enqueue=enqueue, updates=updates, request=request, advance=advance,
-                           assets=tmp_path / "storage" / "assets" / "local")
+                           persistence=persistence, staging=tmp_path / "gpu-staging", upload_key=upload_key)
 
 
 def test_atomic_publish_and_progress(fixture_job):
     fixture = fixture_job
     job = fixture.enqueue()
     assert job.is_finished, job.exc_info
-    asset = fixture.assets / job.return_value()["assetId"]
-    assert set(path.name for path in asset.iterdir()) == {*jobs.ASSET_FILES.values(), "meta.json"}
-    assert not list((fixture.assets / ".staging").iterdir())
-    metadata = json.loads((asset / "meta.json").read_text(encoding="utf-8"))
+    asset_id = job.return_value()["assetId"]
+    owner_id = fixture.request["ownerId"]
+    files = fixture.persistence.files(owner_id, asset_id)
+    assert set(files) == {*jobs.ASSET_FILES.values(), "meta.json"}
+    assert not list(fixture.staging.iterdir())
+    metadata = json.loads(files["meta.json"])
     validator("asset-metadata.schema.json").validate(metadata)
-    assert metadata["assetId"] == asset.name and metadata["ownerId"] is None
+    assert metadata["assetId"] == asset_id and metadata["ownerId"] == owner_id
+    assert fixture.persistence.rows == {asset_id: metadata}
+    assert fixture.persistence.events == [
+        ("download", "uploads", fixture.upload_key),
+        *(("upload", "assets", f"{owner_id}/{asset_id}/{filename}") for filename in jobs.CONTENT_TYPES),
+        ("insert",),
+    ]
     assert metadata["files"] == jobs.ASSET_FILES
     assert metadata["name"] == fixture.request["name"] and metadata["source"]["seed"] == fixture.request["seed"]
-    assert (asset / "model.ply").read_bytes() == b"test-only fake PLY"
-    with Image.open(asset / "thumb.webp") as thumb:
+    assert files["model.ply"] == b"test-only fake PLY"
+    with Image.open(BytesIO(files["thumb.webp"])) as thumb:
         assert thumb.size == (256, 256) and thumb.format == "WEBP"
     times, progress = zip(*fixture.updates, strict=True)
     assert list(dict.fromkeys(item["stage"] for item in progress)) == list(jobs.STAGE_PROGRESS)
@@ -134,7 +193,7 @@ def test_atomic_publish_and_progress(fixture_job):
     fractions = [item["progress"] for item in progress]
     assert fractions == sorted(fractions) and fractions.count(1.0) == 1
     assert [item["progress"] for item in progress if item["stage"] == "sampling"] == pytest.approx([0.02, 0.5, 0.98])
-    assert progress[-1]["assetId"] == asset.name
+    assert progress[-1]["assetId"] == asset_id
 
 
 def test_progress_waits_one_second_after_redis_write(monkeypatch):
@@ -157,21 +216,30 @@ def test_progress_waits_one_second_after_redis_write(monkeypatch):
 
 
 @pytest.mark.parametrize("override", [
-    {"inputPath": "relative.png"}, {"jobId": "invalid"}, {"seed": -1}, {"quality": "invalid"},
-    {"ownerId": "other"}, {"unknownField": 1},
+    {"inputPath": "relative.png"}, {"jobId": "invalid"}, {"jobId": str(uuid4())}, {"schemaVersion": 1},
+    {"seed": -1}, {"quality": "invalid"}, {"ownerId": "other"}, {"inputExt": "../original.png"},
+    {"inputExt": "jpeg"}, {"unknownField": 1},
 ])
 def test_invalid_request(fixture_job, override):
     job = fixture_job.enqueue(override)
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INPUT_INVALID"
-    assert not fixture_job.assets.exists()
+    assert not fixture_job.staging.exists()
+    assert not fixture_job.persistence.events
+
+
+@pytest.mark.parametrize("extension", ["png", "jpg"])
+def test_upload_key(fixture_job, extension):
+    request = {**fixture_job.request, "inputExt": extension}
+    assert jobs.validate_input(request, request["jobId"]) == (
+        f"{request['ownerId']}/{request['jobId']}/original.{extension}"
+    )
 
 
 def test_unreadable_input(fixture_job):
-    Path(fixture_job.request["inputPath"]).unlink()
+    del fixture_job.persistence.objects["uploads", fixture_job.upload_key]
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INPUT_INVALID"
-    assert list(fixture_job.assets.iterdir()) == [fixture_job.assets / ".staging"]
-    assert not list((fixture_job.assets / ".staging").iterdir())
+    assert not list(fixture_job.staging.iterdir())
 
 
 @pytest.mark.parametrize(("error", "code"), [
@@ -183,11 +251,31 @@ def test_unreadable_input(fixture_job):
 ])
 def test_failed_job_removes_staging(monkeypatch, tmp_path, fixture_job, error, code):
     runner = FakeRunner(fixture_job.advance, error=error, invalid_metadata=error is None)
-    monkeypatch.setattr(jobs, "runtime", (runner, tmp_path))
+    fake = fixture_job.persistence
+    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(runner, tmp_path, fake, fake, False))
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == code
-    assert list(fixture_job.assets.iterdir()) == [fixture_job.assets / ".staging"]
-    assert not list((fixture_job.assets / ".staging").iterdir())
+    assert not list(fixture_job.staging.iterdir())
+    assert set(fake.objects) == {("uploads", fixture_job.upload_key)} and not fake.rows
+
+
+@pytest.mark.parametrize("failure", ["upload", "insert", "commit"])
+def test_failed_publication_removes_objects_and_row(fixture_job, failure):
+    fake = fixture_job.persistence
+    if failure == "upload":
+        fake.fail_upload = "thumb.webp"
+    elif failure == "insert":
+        fake.fail_insert = AssetWriteError("fixture insertion rejected")
+    else:
+        fake.lose_commit_response = True
+    job = fixture_job.enqueue()
+    assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INTERNAL"
+    assert not list(fixture_job.staging.iterdir())
+    assert set(fake.objects) == {("uploads", fixture_job.upload_key)} and not fake.rows
+    assert sum(event[0] == "upload" for event in fake.events) == (3 if failure == "upload" else 5)
+    assert [event[0] for event in fake.events if event[0] in {"insert", "delete", "remove"}] == {
+        "upload": ["remove"], "insert": ["insert", "remove"], "commit": ["insert", "delete", "remove"],
+    }[failure]
 
 
 def test_rolls_back_asset_if_terminal_status_write_fails(monkeypatch, fixture_job):
@@ -195,15 +283,48 @@ def test_rolls_back_asset_if_terminal_status_write_fails(monkeypatch, fixture_jo
 
     def fail_success_write(job):
         if "assetId" in job.meta["pocketverse"]:
-            assert (fixture_job.assets / job.meta["pocketverse"]["assetId"]).is_dir()
+            assert job.meta["pocketverse"]["assetId"] in fixture_job.persistence.rows
+            assert not list(fixture_job.staging.iterdir())
             raise OSError("fixture status write failure")
         save_meta(job)
 
     monkeypatch.setattr(Job, "save_meta", fail_success_write)
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INTERNAL"
-    assert list(fixture_job.assets.iterdir()) == [fixture_job.assets / ".staging"]
-    assert not list((fixture_job.assets / ".staging").iterdir())
+    assert not fixture_job.persistence.rows
+    assert set(fixture_job.persistence.objects) == {("uploads", fixture_job.upload_key)}
+    assert [event[0] for event in fixture_job.persistence.events[-2:]] == ["delete", "remove"]
+
+
+def test_worker_failure_logs_exclude_credentials(fixture_job, monkeypatch, caplog):
+    key = "fixture-private-key"
+    dsn = "postgresql://fixture:fixture-password@127.0.0.1/fixture"
+    fake = fixture_job.persistence
+    fake.fail_insert = RuntimeError(f"{key} {dsn}")
+
+    def fail_rollback(owner_id, asset_id):
+        raise RuntimeError(f"{key} {dsn}")
+
+    monkeypatch.setattr(fake, "delete", fail_rollback)
+    caplog.set_level("INFO")
+    job = fixture_job.enqueue({"name": key})
+    assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INTERNAL"
+    diagnostic = f"{caplog.text}\n{job.meta}\n{job.latest_result().exc_string}"
+    assert "Could not roll back asset" in diagnostic
+    assert key not in diagnostic and dsn not in diagnostic
+
+
+@pytest.mark.parametrize(("value", "enabled"), [(None, True), ("0", False)])
+def test_release_cuda_cache_default_and_opt_out(monkeypatch, value, enabled):
+    name = "POCKETVERSE_GPU_RELEASE_CUDA_CACHE"
+    if value is None:
+        monkeypatch.delenv(name, raising=False)
+    else:
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_URL", "http://127.0.0.1:54321")
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY", "fixture-key")
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_DB_URL", "fixture-db-url")
+    assert worker.Settings.from_env().release_cuda_cache is enabled
 
 
 def test_worker_status_and_single_instance(monkeypatch):
@@ -265,7 +386,8 @@ def test_load_failure_leaves_status_with_ttl(monkeypatch, tmp_path):
         raise GenerationError("MODEL_UNAVAILABLE", "fixture missing model")
 
     monkeypatch.setattr(worker, "IdolRunner", fail)
-    settings = worker.Settings(tmp_path, "redis://fake", 0.78, True, False)
+    settings = worker.Settings(tmp_path, "redis://fake", 0.78, True, False,
+                               "http://127.0.0.1:54321", "fake-key", "fake-db-url")
     assert worker.run(settings) == 1
     state = json.loads(redis.get(status.STATUS_KEY))
     validator(jobs.SCHEMA, "workerStatus").validate(state)

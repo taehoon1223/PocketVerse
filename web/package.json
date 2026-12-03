@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.0",
     "@pocketverse/engine": "file:../engine",
+    "@supabase/supabase-js": "2.120.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.86.0",

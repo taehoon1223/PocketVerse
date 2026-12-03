@@ -27,6 +27,10 @@ it('compares the saved editing fields in document order and ignores camera-only 
     const camera = structuredClone(saved);
     camera.camera = { position: [2, 1, 1], target: [1, 0, 0], fovDeg: 55 };
     expect(hasWorldChanges(saved, camera)).toBe(false);
+    const rounded = structuredClone(saved);
+    saved.objects[0].rotation = [0, 0.27563735581699916, 0, 0.9612616959383189];
+    rounded.objects[0].rotation = [0, 0.275637355816999, 0, 0.961261695938319];
+    expect(hasWorldChanges(saved, rounded)).toBe(false);
     for (const edit of [
         (doc: WorldDocument) => { doc.name = '변경한 이름'; },
         (doc: WorldDocument) => { doc.environmentId = 'env.room'; },
@@ -36,6 +40,7 @@ it('compares the saved editing fields in document order and ignores camera-only 
         (doc: WorldDocument) => { doc.objects[0].visible = false; },
         (doc: WorldDocument) => { doc.objects[0].locked = true; },
         (doc: WorldDocument) => { doc.objects[0].position[0] = 0.1; },
+        (doc: WorldDocument) => { doc.objects[0].position[0] = 1e-6; },
         (doc: WorldDocument) => { doc.objects.reverse(); },
     ]) {
         const current = structuredClone(saved);

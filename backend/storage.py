@@ -1,55 +1,18 @@
 import json
 import math
-import shutil
-from datetime import datetime
-from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryFile
-from typing import Any, BinaryIO, Literal, Protocol
+from datetime import datetime, timedelta, timezone
+from typing import Any, Literal
+
+import httpx
+from psycopg.errors import ForeignKeyViolation
 
 from .contracts import ASSET_VALIDATOR
 from .errors import ApiError, not_found, uuid_id
 
 AssetKind = Literal["ply", "preview", "thumbnail"]
 ASSET_FILES = {"ply": "model.ply", "preview": "preview.png", "thumbnail": "thumb.webp"}
-Metadata = dict[str, Any]
-
-
-class AssetStore(Protocol):
-    def list(self, limit: int) -> list[Metadata]: ...
-    def get(self, asset_id: str) -> Metadata: ...
-    def rename(self, asset_id: str, name: str) -> Metadata: ...
-    def delete(self, asset_id: str) -> None: ...
-    def open_file(self, asset_id: str, kind: AssetKind) -> tuple[Metadata, BinaryIO]: ...
-    def check(self) -> None: ...
-
-
-def local_directory(data_dir: Path, category: str) -> Path:
-    location = data_dir / "storage" / category / "local"
-    if location.resolve() != location:
-        raise OSError("Storage directory traverses a link.")
-    return location
-
-
-def local_child(directory: Path, name: str) -> Path:
-    path = directory / name
-    if path.resolve() != path:
-        raise not_found()
-    return path
-
-
-def save_upload(path: Path, source: BinaryIO) -> None:
-    path.parent.mkdir(parents=True)
-    try:
-        with path.open("xb") as destination:
-            shutil.copyfileobj(source, destination, length=1024 * 1024)
-    except BaseException:
-        discard_upload(path)
-        raise
-
-
-def discard_upload(path: Path) -> None:
-    path.unlink(missing_ok=True)
-    path.parent.rmdir()
+PUBLISHED_FILES = (*ASSET_FILES.values(), "camera.json", "meta.json")
+URL_TTL = 600
 
 
 def read_json(data: bytes | bytearray) -> Any:
@@ -67,87 +30,91 @@ def finite_float(value: str) -> float:
     return number
 
 
-def write_json(path: Path, value: dict) -> None:
-    tmp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.stem}-", delete=False)
-    temporary = Path(tmp.name)
-    try:
-        with tmp:
-            json.dump(value, tmp, ensure_ascii=True, indent=2, allow_nan=False)
-            tmp.write("\n")
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
-
-
-class LocalAssetStore:
-    def __init__(self, data_dir: Path):
-        self.data_dir = data_dir
-
-    @property
-    def root(self) -> Path:
-        return local_directory(self.data_dir, "assets")
+class Storage:
+    def __init__(self, supabase_url: str, service_role_key: str):
+        self.url = supabase_url.rstrip("/") + "/storage/v1"
+        self.client = httpx.Client(
+            base_url=self.url, headers={"apikey": service_role_key, "Authorization": f"Bearer {service_role_key}"},
+            timeout=15, trust_env=False,
+        )
 
     def check(self) -> None:
-        for folder in (self.root, local_directory(self.data_dir, "uploads")):
-            folder.mkdir(parents=True, exist_ok=True)
-            with TemporaryFile(dir=folder) as probe:
-                probe.write(b"ok")
+        self.client.get("/bucket/assets").raise_for_status()
 
-    def _read(self, asset_id: str) -> tuple[Path, Metadata]:
-        uuid_id(asset_id)
-        folder = local_child(self.root, asset_id)
-        path = local_child(folder, "meta.json")
-        try:
-            metadata = read_json(path.read_bytes())
-        except (FileNotFoundError, NotADirectoryError, IsADirectoryError, ValueError):
-            raise not_found() from None
-        if not ASSET_VALIDATOR.is_valid(metadata) or metadata["assetId"] != asset_id:
+    def upload(self, path: str, data: bytes, media_type: str) -> None:
+        self.client.post(f"/object/uploads/{path}", content=data, headers={"Content-Type": media_type}).raise_for_status()
+
+    def sign(self, asset: dict, *kinds: AssetKind, ttl: int = URL_TTL) -> tuple[dict[str, str], datetime]:
+        prefix = f"{asset['owner_id']}/{asset['id']}"
+        paths = {kind: f"{prefix}/{ASSET_FILES[kind]}" for kind in kinds}
+        expires = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=ttl)
+        response = self.client.post("/object/sign/assets", json={"paths": list(paths.values()), "expiresIn": ttl})
+        signed = {entry["path"]: entry["signedURL"] for entry in response.raise_for_status().json()}
+        if any(not signed.get(path) for path in paths.values()):
             raise not_found()
-        return path, metadata
+        return {kind: self.url + signed[path] for kind, path in paths.items()}, expires
 
-    def list(self, limit: int) -> list[Metadata]:
-        root = self.root
-        if not root.exists():
-            return []
-        items = []
-        for folder in root.iterdir():
-            if folder.name.startswith(".") or not folder.is_dir():
-                continue
-            try:
-                items.append(self.get(folder.name))
-            except ApiError as exc:
-                if exc.code != "NOT_FOUND":
-                    raise
-        items.sort(key=lambda asset: datetime.fromisoformat(asset["createdAt"].upper()), reverse=True)
-        return items[:limit]
+    def delete_asset(self, asset: dict) -> None:
+        prefix = f"{asset['owner_id']}/{asset['id']}"
+        self.client.request(
+            "DELETE", "/object/assets", json={"prefixes": [f"{prefix}/{filename}" for filename in PUBLISHED_FILES]},
+        ).raise_for_status()
 
-    def get(self, asset_id: str) -> Metadata:
-        return self._read(asset_id)[1]
 
-    def rename(self, asset_id: str, name: str) -> Metadata:
-        path, metadata = self._read(asset_id)
-        metadata["name"] = name
-        write_json(path, metadata)
-        return metadata
+def asset_metadata(asset: dict) -> dict:
+    metadata = {
+        **asset["metadata"], "assetId": str(asset["id"]),
+        "ownerId": str(asset["owner_id"]), "name": asset["name"],
+    }
+    if not ASSET_VALIDATOR.is_valid(metadata):
+        raise not_found()
+    return metadata
 
-    def delete(self, asset_id: str) -> None:
-        path, _ = self._read(asset_id)
-        try:
-            # Unpublish the entire asset before removing its files.
-            removed = path.parent.rename(path.parent.with_name(f".deleting-{asset_id}"))
-        except FileNotFoundError:
-            raise not_found() from None
-        shutil.rmtree(removed)
 
-    def open_file(self, asset_id: str, kind: AssetKind) -> tuple[Metadata, BinaryIO]:
-        path, metadata = self._read(asset_id)
-        filename = ASSET_FILES[kind]
-        if metadata["files"].get(kind) != filename:
+class AssetStore:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def list(self, limit: int) -> list[dict]:
+        return self.conn.execute(
+            """select id, owner_id, name, created_at, quality, gaussian_count, file_size_bytes
+               from app.assets order by created_at desc, id limit %s""",
+            (limit,),
+        ).fetchall()
+
+    def get(self, asset_id: str) -> dict:
+        row = self.conn.execute("select * from app.assets where id = %s", (uuid_id(asset_id),)).fetchone()
+        if row is None:
             raise not_found()
-        file_path = local_child(path.parent, filename)
-        if not file_path.is_file():
+        return row
+
+    def rename(self, asset_id: str, name: str) -> dict:
+        row = self.conn.execute(
+            "update app.assets set name = %s where id = %s returning *", (name, uuid_id(asset_id)),
+        ).fetchone()
+        if row is None:
             raise not_found()
+        return row
+
+    def delete(self, asset_id: str) -> dict:
+        asset_id = uuid_id(asset_id)
         try:
-            return metadata, file_path.open("rb")
-        except FileNotFoundError:
-            raise not_found() from None
+            with self.conn.transaction():
+                row = self.conn.execute(
+                    "delete from app.assets where id = %s returning id, owner_id", (asset_id,),
+                ).fetchone()
+        except ForeignKeyViolation as exc:
+            if exc.diag.constraint_name != "world_objects_asset_id_fkey":
+                raise
+            worlds = self.conn.execute(
+                """select distinct w.id as "worldId", w.name
+                   from app.worlds w join app.world_objects o on w.id = o.world_id
+                   where o.asset_id = %s order by w.name, w.id""",
+                (asset_id,),
+            ).fetchall()
+            for world in worlds:
+                world["worldId"] = str(world["worldId"])
+            raise ApiError(409, "ASSET_IN_USE", "Asset is used by saved Worlds.", {"worlds": worlds}) from None
+        if row is None:
+            raise not_found()
+        return row

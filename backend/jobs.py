@@ -1,9 +1,8 @@
-from pathlib import Path
 from threading import Lock
 from uuid import uuid4
 
 from redis import Redis
-from redis.exceptions import RedisError, WatchError
+from redis.exceptions import WatchError
 from rq import Queue
 from rq.exceptions import InvalidJobOperation, NoSuchJobError
 from rq.job import Job, JobStatus
@@ -13,7 +12,7 @@ from starlette.datastructures import UploadFile
 from .config import Settings
 from .contracts import FORMAT_CHECKER, GenerationParams, JobAccepted, JobDetails, job_validator
 from .errors import ApiError, not_found, uuid_id
-from .storage import discard_upload, local_directory, read_json, save_upload
+from .storage import Storage, read_json
 from .uploads import image_extension
 
 QUEUE_NAME = "pocketverse-gpu"
@@ -29,32 +28,27 @@ INTERNAL_JOB_ERROR = {"code": "INTERNAL", "message": "Generation failed."}
 
 
 class GenerationQueue:
-    def __init__(self, settings: Settings, redis: Redis, data_dir: Path):
+    def __init__(self, settings: Settings, redis: Redis, storage: Storage):
         self.redis = redis
         self.queue = Queue(QUEUE_NAME, connection=redis, serializer=JSONSerializer)
         self.settings = settings
-        self.data_dir = data_dir
+        self.storage = storage
         self.enqueue_lock = Lock()
 
-    def submit(self, upload: UploadFile, params: GenerationParams) -> JobAccepted:
+    def submit(self, owner_id: str, upload: UploadFile, params: GenerationParams) -> JobAccepted:
         extension = image_extension(upload)
         job_id = str(uuid4())
-        path = local_directory(self.data_dir, "uploads") / job_id / f"original.{extension}"
+        path = f"{owner_id}/{job_id}/original.{extension}"
         request = {
-            "schemaVersion": 1, "jobId": job_id, "ownerId": "local",
-            "inputPath": str(path), **params.model_dump(),
+            "schemaVersion": 2, "jobId": job_id, "ownerId": owner_id,
+            "inputExt": extension, **params.model_dump(),
         }
         REQUEST_VALIDATOR.validate(request)
-        save_upload(path, upload.file)
         with self.enqueue_lock:
-            try:
-                full = self.queue.count >= self.settings.queue_max
-            except RedisError:
-                discard_upload(path)
-                raise
-            if full:
-                discard_upload(path)
+            if self.queue.count >= self.settings.queue_max:
                 raise ApiError(503, "QUEUE_FULL", "The generation queue is full.")
+            media_type = "image/png" if extension == "png" else "image/jpeg"
+            self.storage.upload(path, upload.file.read(), media_type)
             # Retain the file if an enqueue acknowledgement is lost after Redis commits.
             job = self.queue.enqueue(
                 GENERATOR, kwargs=request, job_id=job_id,
@@ -62,17 +56,17 @@ class GenerationQueue:
             )
         return JobAccepted(jobId=job_id, position=job.get_position())
 
-    def _fetch(self, job_id: str) -> Job:
+    def _fetch(self, owner_id: str, job_id: str) -> Job:
         try:
             job = Job.fetch(job_id, connection=self.redis, serializer=JSONSerializer)
         except NoSuchJobError:
             raise not_found() from None
-        if job.origin != QUEUE_NAME:
+        if job.origin != QUEUE_NAME or job.kwargs.get("ownerId") != owner_id:
             raise not_found()
         return job
 
-    def get(self, job_id: str) -> JobDetails:
-        job = self._fetch(uuid_id(job_id))
+    def get(self, owner_id: str, job_id: str) -> JobDetails:
+        job = self._fetch(owner_id, uuid_id(job_id))
         status = job.get_status(refresh=False)
         meta = job.meta.get("pocketverse")
         meta = meta if isinstance(meta, dict) else {}
@@ -116,7 +110,7 @@ class GenerationQueue:
             queuedAt=job.enqueued_at, startedAt=job.started_at, finishedAt=job.ended_at,
         )
 
-    def cancel(self, job_id: str) -> None:
+    def cancel(self, owner_id: str, job_id: str) -> None:
         job_id = uuid_id(job_id)
         # RQ can pop a job before marking it started. Watch both keys and require
         # membership in the waiting list so cancellation cannot win after that pop.
@@ -124,7 +118,7 @@ class GenerationQueue:
             while True:
                 try:
                     pipe.watch(Job.key_for(job_id), self.queue.key)
-                    job = self._fetch(job_id)
+                    job = self._fetch(owner_id, job_id)
                     if job.get_status(refresh=False) != JobStatus.QUEUED or pipe.lpos(self.queue.key, job_id) is None:
                         raise ApiError(409, "JOB_NOT_CANCELABLE", "Only a waiting job can be canceled.")
                     pipe.multi()

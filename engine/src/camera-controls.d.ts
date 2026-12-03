@@ -3,6 +3,7 @@ declare module 'playcanvas/scripts/esm/camera-controls.mjs' {
 
     export class CameraControls extends Script {
         enableFly: boolean;
+        enablePan: boolean;
         leftButton: 'orbit' | 'pan' | 'look' | 'none';
         rightButton: 'orbit' | 'pan' | 'look' | 'none';
         focusDamping: number;

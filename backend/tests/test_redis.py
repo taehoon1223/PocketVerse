@@ -1,7 +1,7 @@
 import os
 import sys
+from dataclasses import replace
 from datetime import datetime, timezone
-from pathlib import Path
 from types import ModuleType
 from uuid import uuid4
 
@@ -14,9 +14,9 @@ from rq.serializers import JSONSerializer
 from rq.timeouts import get_default_death_penalty_class
 
 from backend.app import create_app
-from backend.config import Settings
 from backend.contracts import job_validator
 from backend.jobs import GENERATOR, QUEUE_NAME
+from backend.tests.supabase_fixtures import headers
 
 
 @pytest.fixture
@@ -35,8 +35,11 @@ def docker_redis():
 
 
 @pytest.mark.redis
-def test_docker_redis_consumes_contract_job(docker_redis, tmp_path, monkeypatch, image_bytes):
-    client = TestClient(create_app(Settings(data_dir=tmp_path), redis=docker_redis))
+@pytest.mark.supabase
+def test_docker_redis_consumes_contract_job(
+    docker_redis, monkeypatch, image_bytes, test_settings, auth_headers, fixture_cleanup, supabase, supabase_http,
+):
+    client = TestClient(create_app(replace(test_settings, queue_max=5), redis=docker_redis), headers=auth_headers[0])
     generation_url = "/api/v1/generations"
     image = image_bytes()
     asset_id = str(uuid4())
@@ -44,7 +47,9 @@ def test_docker_redis_consumes_contract_job(docker_redis, tmp_path, monkeypatch,
 
     def fake_generate(**request):
         job_validator("request").validate(request)
-        assert Path(request["inputPath"]).read_bytes() == image
+        path = f"/storage/v1/object/uploads/{request['ownerId']}/{request['jobId']}/original.{request['inputExt']}"
+        stored = supabase_http.get(path, headers=headers(supabase["service"]))
+        assert stored.status_code == 200 and stored.content == image
         job = get_current_job()
         assert job.get_status() == JobStatus.STARTED
         detail = client.get(f"{generation_url}/{job.id}").json()

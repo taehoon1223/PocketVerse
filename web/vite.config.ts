@@ -28,8 +28,23 @@ const mockPlyPlugin: Plugin = {
     configurePreviewServer(server) { server.middlewares.use(serveMockPly); },
 };
 
+function isPublicSupabaseKey(key: string) {
+    if (/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key)) return true;
+    const parts = key.split('.');
+    if (parts.length !== 3) return false;
+    try {
+        return JSON.parse(Buffer.from(parts[1], 'base64url').toString()).role === 'anon';
+    } catch {
+        return false;
+    }
+}
+
 export default defineConfig(({ mode }) => {
-    const mock = (process.env.VITE_API_MODE ?? loadEnv(mode, process.cwd()).VITE_API_MODE) === 'mock';
+    const env = loadEnv(mode, process.cwd());
+    const mock = env.VITE_API_MODE === 'mock';
+    if (env.VITE_SUPABASE_ANON_KEY && !isPublicSupabaseKey(env.VITE_SUPABASE_ANON_KEY)) {
+        throw new Error('VITE_SUPABASE_ANON_KEY에는 anon 또는 publishable 공개 키를 사용해 주세요.');
+    }
     return {
         plugins: [react(), tailwindcss(), ...(mock ? [mockPlyPlugin] : [])],
         server: {

@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $venv = Join-Path $root '.venv'
 $python = Join-Path $venv 'Scripts/python.exe'
 $data = if ($env:POCKETVERSE_DATA_DIR) { $env:POCKETVERSE_DATA_DIR } else { 'D:/Side_project/PocketVerse/.data' }
-$logs = Join-Path $data 'phase2/gpu'
+$logs = Join-Path $data 'phase4/gpu'
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
 $log = Join-Path $logs 'setup-install.log'
 

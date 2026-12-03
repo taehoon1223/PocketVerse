@@ -9,6 +9,8 @@ afterEach(() => {
 
 it('sends World API operations to /api/v1 and keeps structured validation errors', async () => {
     vi.stubEnv('VITE_API_MODE', '');
+    const auth = await import('../../src/auth');
+    vi.spyOn(auth, 'authorization').mockResolvedValue({ token: 'fixture-access-token', epoch: 1 });
     const record = { world: { worldId: 'id', name: '테스트', environmentId: 'env.room' } } as WorldRecord;
     const fetchRequest = vi.fn()
         .mockResolvedValueOnce(Response.json({ items: [] }))
@@ -26,7 +28,7 @@ it('sends World API operations to /api/v1 and keeps structured validation errors
     expect(await api.createWorld(input)).toEqual(record);
     expect(await api.getWorld('id', signal)).toEqual(record);
     expect(await api.renameWorld('id', '새 이름')).toEqual(record);
-    const error: unknown = await api.saveWorld('id', record.world).catch((cause: unknown) => cause);
+    const error: unknown = await api.saveWorld('id', record.world, 7).catch((cause: unknown) => cause);
     expect(missingAssetIds(error)).toEqual(['asset']);
     expect(messageForError(error)).toBe('입력값을 확인한 뒤 다시 시도해 주세요.');
     await expect(api.deleteWorld('id')).resolves.toBeUndefined();
@@ -36,7 +38,32 @@ it('sends World API operations to /api/v1 and keeps structured validation errors
         ['/api/v1/worlds/id', 'PUT', record.world], ['/api/v1/worlds/id', 'DELETE', undefined],
     ]);
     expect(fetchRequest.mock.calls[0][1].signal).toBe(signal);
-    expect(fetchRequest.mock.calls[4][1].headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(Object.fromEntries(fetchRequest.mock.calls[4][1].headers)).toEqual({
+        authorization: 'Bearer fixture-access-token', 'content-type': 'application/json', 'if-match': '"7"',
+    });
+});
+
+it('preserves conflict details and uses authenticated share management endpoints', async () => {
+    const auth = await import('../../src/auth');
+    vi.spyOn(auth, 'authorization').mockResolvedValue({ token: 'fixture-access-token', epoch: 1 });
+    const share = { token: 'fixture-token', url: '/s/fixture-token' };
+    const fetchRequest = vi.fn()
+        .mockResolvedValueOnce(Response.json({ error: { code: 'WORLD_CONFLICT', details: { revision: 8 } } }, { status: 409 }))
+        .mockResolvedValueOnce(Response.json(share))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchRequest);
+    const { api } = await import('../../src/api');
+    await expect(api.saveWorld('id', {} as WorldRecord['world'], 7)).rejects.toMatchObject({
+        code: 'WORLD_CONFLICT', details: { revision: 8 }, message: '다른 곳에서 먼저 저장됐어요',
+    });
+    await expect(api.createShare('id')).resolves.toEqual(share);
+    await expect(api.revokeShare('id')).resolves.toBeUndefined();
+    for (const [index, method] of ['POST', 'DELETE'].entries()) {
+        const [path, options] = fetchRequest.mock.calls[index + 1];
+        expect(path).toBe('/api/v1/worlds/id/share');
+        expect(options.method).toBe(method);
+        expect(options.headers.get('Authorization')).toBe('Bearer fixture-access-token');
+    }
 });
 
 it('persists Mock worlds, simulates retry and enforces saved Asset references', async () => {
@@ -55,7 +82,7 @@ it('persists Mock worlds, simulates retry and enforces saved Asset references', 
     const { api, isMock } = await import('../../src/api');
     const { assetUsage, messageForError } = await import('../../src/errors');
     expect(isMock).toBe(true);
-    const { world } = await api.createWorld({ name: '가상 전시', environmentId: 'env.gallery' });
+    const { world, revision } = await api.createWorld({ name: '가상 전시', environmentId: 'env.gallery' });
     const { worldId } = world;
     expect(world.camera).toEqual({ position: [0, 2, 5.2], target: [0, 0.9, 0], fovDeg: 55 });
     expect(world.settings.grid).toEqual({ visible: true, size: 0.1 });
@@ -63,8 +90,14 @@ it('persists Mock worlds, simulates retry and enforces saved Asset references', 
         instanceId: 'cc105185-ab37-4589-afae-b5a6ac2293ea', assetId, name: 'MOCK 소품',
         position: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], visible: true, locked: false,
     });
-    await expect(api.saveWorld(worldId, world)).rejects.toMatchObject({ code: 'INTERNAL' });
-    await expect(api.saveWorld(worldId, world)).resolves.toMatchObject({ world });
+    await expect(api.saveWorld(worldId, world, revision)).rejects.toMatchObject({ code: 'INTERNAL' });
+    await expect(api.saveWorld(worldId, world, revision)).resolves.toMatchObject({ world, revision: revision + 1 });
+    await expect(api.saveWorld(worldId, world, revision)).rejects.toMatchObject({ code: 'WORLD_CONFLICT' });
+    const share = await api.createShare(worldId);
+    await expect(api.createShare(worldId)).resolves.toEqual(share);
+    await expect(api.getSharedWorld(share.token)).resolves.toMatchObject({ world, assets: { [assetId]: { name: 'MOCK 소품' } } });
+    await api.revokeShare(worldId);
+    await expect(api.getSharedWorld(share.token)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const conflict: unknown = await api.deleteAsset(assetId).catch((error: unknown) => error);
     expect(assetUsage(conflict)).toEqual([{ worldId, name: world.name }]);
     expect(messageForError(conflict)).toBe('월드에서 사용 중인 오브젝트는 삭제할 수 없어요.');
@@ -72,15 +105,16 @@ it('persists Mock worlds, simulates retry and enforces saved Asset references', 
     expect((await api.listWorlds()).items).toMatchObject([{ worldId, objectCount: 1, name: '새 전시장' }]);
     vi.resetModules();
     const { api: restored } = await import('../../src/api');
-    expect((await restored.getWorld(worldId)).world).toEqual({ ...world, name: '새 전시장' });
+    const latest = await restored.getWorld(worldId);
+    expect(latest.world).toEqual({ ...world, name: '새 전시장' });
     world.objects[0].position[0] = Infinity;
-    await expect(restored.saveWorld(worldId, world)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    await expect(restored.saveWorld(worldId, world, latest.revision)).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     world.objects[0].position[0] = 0;
     await restored.deleteWorld(worldId);
     await restored.deleteAsset(assetId);
-    await expect(restored.saveWorld(worldId, world)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    const empty = (await restored.createWorld({ name: '새 월드', environmentId: 'env.room' })).world;
-    await expect(restored.saveWorld(empty.worldId, { ...empty, objects: world.objects }))
+    await expect(restored.saveWorld(worldId, world, latest.revision)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const empty = await restored.createWorld({ name: '새 월드', environmentId: 'env.room' });
+    await expect(restored.saveWorld(empty.world.worldId, { ...empty.world, objects: world.objects }, empty.revision))
         .rejects.toMatchObject({ code: 'VALIDATION_ERROR', details: { missingAssetIds: [assetId] } });
-    await expect(restored.listWorlds()).resolves.toMatchObject({ items: [{ worldId: empty.worldId, objectCount: 0 }] });
+    await expect(restored.listWorlds()).resolves.toMatchObject({ items: [{ worldId: empty.world.worldId, objectCount: 0 }] });
 });

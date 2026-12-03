@@ -130,27 +130,65 @@
   - 방의 기본 배치 지점에서 오브젝트가 겹친다.
   - 웹 엔진 청크 크기 경고(2.2 MB)와 Starlette 경고가 남아 있다.
 
-## Phase 4 — 사용자 서비스 (진행 중, 2026-12-03 시작)
+## Phase 4 — 사용자 서비스 (완료, 2026-12-03)
 
-공통 계약: `docs/phase4/P4-CONTRACT.md`(로컬 Supabase 스택, `app` schema, RLS, 서명 URL, 공유), `shared/schemas/generation-job.schema.json`(요청 v2)
+공통 계약: `docs/phase4/P4-CONTRACT.md` v1.2(로컬 Supabase 스택, `app` schema, RLS, 서명 URL, 공유), `shared/schemas/generation-job.schema.json`(요청 v2)
 
 | Task | 담당 | 명세 | 산출물 |
 |---|---|---|---|
 | P4-BACKEND | Backend Engineer (Codex) | `docs/phase4/P4-BACKEND.md` | `supabase/`(마이그레이션·RLS·버킷), 인증·소유권·공유 API, RLS·격리 테스트 |
 | P4-GPU | AI Engineer (Codex) | `docs/phase4/P4-GPU.md` | 요청 v2, Storage·DB 게시, VRAM 반납 측정, `docs/benchmarks/PHASE4_GPU_WORKER.md` |
 | P4-WEB | Frontend Engineer (Codex) | `docs/phase4/P4-WEB.md` | 로그인·세션, 업로드 권리 확인, 공유 대화상자, 읽기 전용 뷰어 |
-| P4-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase4`에서 두 사용자·익명 사용자 실서비스 E2E |
+| P4-INT | Frontend Engineer (P4-WEB Worker 연속) | `docs/phase4/P4-INT.md` | 로컬 `integration/phase4`에서 두 사용자·익명 사용자 실서비스 E2E, `docs/benchmarks/PHASE4_INT_REPORT.md` |
 
 의존성: P4-BACKEND 1단계(스택·마이그레이션) → P4-GPU·P4-WEB 실스택 검증. 코드 작업은 셋이 병렬로 한다. → P4-INT
 
 ### Phase 4 종료 기준
-- [ ] 로컬 Supabase 스택(Auth·DB·Storage)이 127.0.0.1에만 열리고, 마이그레이션으로 처음부터 재현됨
-- [ ] 가입·로그인·로그아웃 동작, 토큰이 없거나 틀리거나 만료되면 `401`
-- [ ] 사용자 B가 사용자 A의 Asset·World·Job·파일에 API·Data API·Storage 어느 경로로도 접근 불가 (RLS 테스트 포함 자동 테스트)
-- [ ] 로그인 없이 공유 링크로 읽기 전용 월드 열람, 참조 Asset만 접근 가능, 폐기 후 404
-- [ ] 로그인 사용자 기준으로 생성 → 미리보기 → 월드 편집·저장·복원 실서비스 E2E 통과
-- [ ] Service Role Key·DB 접속 문자열·JWT 비밀값이 프론트엔드 번들과 Git에 없음
-- [ ] GPU 작업기가 자유 경로를 받지 않음(입력 경로 문제 해소), VRAM 반납 측정과 결정
+근거 보고서는 `docs/benchmarks/PHASE4_GPU_WORKER.md`(GPU 작업기)와 `PHASE4_INT_REPORT.md`(통합)다. 원본은 `.data/phase4/`에 있다.
+
+- [x] 로컬 Supabase 스택(Auth·DB·Storage)이 127.0.0.1에만 열리고, 마이그레이션으로 처음부터 재현됨
+  - Supabase CLI(2.122.1, 3.5.0)는 Windows에서 0.0.0.0에 게시해서 쓰지 않았다. 대신 버전을 고정한 self-hosting Compose를 127.0.0.1에 게시한다(계약 §0 v1.1).
+  - P4-INT가 `scripts/start-supabase.ps1 -Reset`으로 처음부터 다시 만들었다. 마이그레이션 1개가 적용됐다.
+  - 54321·54322·6379·8000·5173이 모두 127.0.0.1에만 열려 있었다. 서비스를 끈 뒤 남은 54321·54322·6379는 Coordinator가 `netstat`으로 다시 확인했다.
+- [x] 가입·로그인·로그아웃 동작, 토큰이 없거나 틀리거나 만료되면 `401`
+  - 실서비스 E2E에서 가입, 새로고침 뒤 세션 유지, 로그아웃, 보호 경로 복귀, 토큰 변조 뒤 재로그인을 확인했다.
+  - API에 토큰 없음, 서명 위조, 만료 토큰으로 호출하면 모두 `401 UNAUTHORIZED`였다.
+- [x] 사용자 B가 사용자 A의 Asset·World·Job·파일에 API·Data API·Storage 어느 경로로도 접근 불가 (RLS 테스트 포함 자동 테스트)
+  - B가 A의 Asset·World·Job·공유를 호출한 13건이 모두 `404`였다.
+  - B가 A의 Asset을 참조하는 World 저장은 `422`로 거부됐다.
+  - B의 직접 Storage 읽기·서명·업로드 4건은 거부됐다. 목록은 0개였다.
+  - Data API와 GraphQL 경로는 `404`였다(게이트웨이에 없음).
+  - RLS 테스트 19개를 포함한 backend 105개가 통과했다.
+- [x] 로그인 없이 공유 링크로 읽기 전용 월드 열람, 참조 Asset만 접근 가능, 폐기 후 404
+  - 익명 응답에는 참조 Asset 2개만 있었다. 소유자 필드와 이메일은 0건이었다.
+  - 익명의 World `PUT`과 Asset `GET`은 `401`이었다. 폐기한 뒤에는 화면과 API 모두 `404`였다.
+  - 알려진 제약(계약 v1.2, ARCHITECTURE D10): 서명 URL 경로에 소유자 UUID가 들어간다. 폐기 전에 발급된 서명 URL은 만료(600초)까지 유효하다.
+- [x] 로그인 사용자 기준으로 생성 → 미리보기 → 월드 편집·저장·복원 실서비스 E2E 통과
+  - 실제 Idol 생성 4건(작업당 약 68.8초)을 했다. 웹 업로드는 생성 클릭부터 첫 픽셀까지 70.97초였다. 내려받은 PLY의 SHA-256이 Asset 응답과 일치했다.
+  - 월드에 3개를 배치·변환·저장했다. 문서, API 응답, DB 행이 순서까지 일치했다. 새로고침 뒤 변환 오차는 0이었다.
+  - 두 탭 저장 충돌은 `409 WORLD_CONFLICT` 안내 뒤 최신본으로 복구됐다. `If-Match`가 없으면 `422`였다.
+  - 첫 실행에서 정수와 실수가 섞인 변환 배열 저장이 `500`이 되는 버그를 찾았다. 수정(`8a8142f`)한 뒤 처음부터 다시 실행했다.
+- [x] Service Role Key·DB 접속 문자열·JWT 비밀값이 프론트엔드 번들과 Git에 없음
+  - `-Reset` 전후 두 벌의 비밀값을 모두 값으로 대조했다. `origin/main..integration/phase4` 변경, 추적 파일, `web/dist`, `.data/phase4` 로그에서 모두 0건이었다(Coordinator 재검사).
+  - 번들에는 공개 키만 들어 있다. 공개 키 자리에 비공개 키를 넣으면 빌드가 거부한다.
+- [x] GPU 작업기가 자유 경로를 받지 않음(입력 경로 문제 해소), VRAM 반납 측정과 결정
+  - 요청 v2는 `ownerId`(uuid)와 `inputExt`만 받는다. 작업기가 Storage 키를 직접 계산한다. `inputPath`는 스키마에서 거부된다.
+  - 작업이 끝날 때 쓰지 않는 CUDA 캐시를 반납하는 것을 기본값으로 정했다. 세 번째 작업 뒤 전용 VRAM이 7,395에서 5,249 MiB로 2,146 MiB 줄었다. 다음 작업 시간은 늘지 않았다.
+  - P4-INT 실행에서는 작업기 대기 중 4,574 MiB였다(1회 표본).
+- 테스트:
+  - backend 105, gpu_worker·ai CPU 59, web Vitest 47, engine Vitest 20이 통과했다.
+  - 실제 스택 GPU 4와 Phase 1 GPU 4가 통과했다.
+  - headed Chrome은 web Mock 14, engine 14, 실서비스 E2E 1개 시나리오(§3-1~7)가 통과했다.
+
+### Phase 5로 넘기는 사항
+- **(공개 서비스 전 필수) 공유 링크 재검토:** 서명 URL 경로의 소유자 UUID와 폐기 뒤 기존 서명의 유효 기간이 남아 있다. 공유 파일을 backend를 거쳐 내려주거나 Storage 경로에서 소유자 접두사를 빼는 방안을 검토한다(ARCHITECTURE D10).
+- **업로드 원본 보관 정책:** Phase 4에서도 정하지 못했다. 지금은 `uploads`의 원본이 생성 뒤와 Asset 삭제 뒤에도 남는다. 보관 기간과 삭제 시점을 정한다.
+- **Storage·DB 보상 정리:** 둘 사이에 공동 트랜잭션이 없다. 저장소 장애가 계속되거나 작업기가 강제 종료되면 게시 파일이 남을 수 있다. 남은 파일을 정리하는 작업을 검토한다.
+- **테스트 안정성:**
+  - 2초 서명 URL 만료 테스트가 한 번 `200`을 받아 실패했다(104/105). 재실행에서는 통과했다.
+  - 그 실패 출력의 로컬 로그에 DB 접속 문자열이 찍혔다. 로그는 가렸다. 테스트 실패 출력에 접속 문자열이 나오지 않게 한다.
+- **VRAM·FPS 재측정:** 캐시 반납 기본값에서 에디터 FPS와 VRAM을 다시 잰다(Phase 5 계획과 함께).
+- **화면 다듬기:** Phase 3에서 넘긴 항목(환경 형상, 그리드, 기본 배치 겹침)과 웹 청크 크기 경고(2.2 MB), Starlette 경고가 남아 있다.
 
 ## Phase 5 — 최적화·통합 테스트
 GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 안정성, 오류 처리, 브라우저 호환성, UI 완성도, README·Windows 실행 스크립트.

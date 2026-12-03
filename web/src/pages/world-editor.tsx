@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useBlocker } from 'react-router';
 import type { GizmoMode, WorldDocument, WorldStats } from '@pocketverse/engine';
 import { api } from '../api';
+import { setDirtyEditor, useAuth } from '../auth';
 import { ErrorText, Loading, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
 import type { WorldRecord } from '../contracts';
@@ -11,9 +12,10 @@ import { hasWorldChanges, shortcutCommand } from '../editor/editing';
 import { createEditorEngine, type EditorEngine, type HistoryState, type LoadFailure } from '../editor/engine';
 import { ObjectInspector, WorldInspector } from '../editor/inspector';
 import { EditorLibrary, objectLimit } from '../editor/library-panel';
+import { ShareDialog } from '../editor/share-dialog';
 import { EditorStatus, EditorToolbar } from '../editor/toolbar';
 import { environmentName } from '../environments';
-import { messageForError, missingAssetIds } from '../errors';
+import { ApiError, messageForError, missingAssetIds } from '../errors';
 
 export function WorldEditorPage({ id }: { id: string }) {
     const load = useCallback((signal: AbortSignal) => api.getWorld(id, signal), [id]);
@@ -43,6 +45,11 @@ function Editor({ record }: { record: WorldRecord }) {
     const [actionError, setActionError] = useState('');
     const [saveError, setSaveError] = useState<unknown>(null);
     const [saving, setSaving] = useState(false);
+    const [revision, setRevision] = useState(record.revision);
+    const [share, setShare] = useState(record.share);
+    const [reloadPrompt, setReloadPrompt] = useState(false);
+    const [reloading, setReloading] = useState(false);
+    const [reloadError, setReloadError] = useState('');
     const [editing, setEditing] = useState(false);
     const host = useRef<HTMLDivElement>(null);
     const engine = useRef<EditorEngine | null>(null);
@@ -91,7 +98,9 @@ function Editor({ record }: { record: WorldRecord }) {
 
     const current = { ...scene, name };
     const dirty = hasWorldChanges(saved, current);
-    const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+    const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+        dirty && Boolean(useAuth.getState().user) && currentLocation.pathname !== nextLocation.pathname);
+    useEffect(() => setDirtyEditor(() => dirty), [dirty]);
     useEffect(() => {
         if (!dirty) return;
         function beforeUnload(event: BeforeUnloadEvent) {
@@ -108,10 +117,11 @@ function Editor({ record }: { record: WorldRecord }) {
     }
 
     const busy = editing || history.busy;
-    const disabled = !ready || busy;
+    const disabled = !ready || busy || reloading;
     const selected = scene.objects.find((object) => object.instanceId === selectedId);
     const full = scene.objects.length >= objectLimit;
-    const canSave = !disabled && Boolean(name.trim()) && !saving;
+    const hasConflict = saveError instanceof ApiError && saveError.code === 'WORLD_CONFLICT';
+    const canSave = !disabled && Boolean(name.trim()) && !saving && !hasConflict;
     const saveStatus = saving ? '저장 중' : saveError ? '저장 실패' : dirty ? '저장하지 않은 변경' : '저장됨';
     const toolState = {
         undo: !disabled && history.canUndo, redo: !disabled && history.canRedo,
@@ -150,8 +160,10 @@ function Editor({ record }: { record: WorldRecord }) {
         const submittedName = currentName.current;
         try {
             const snapshot: WorldDocument = { ...instance.read(), name: submittedName.trim() };
-            const updated = await api.saveWorld(snapshot.worldId, snapshot);
+            const updated = await api.saveWorld(snapshot.worldId, snapshot, revision);
             setSaved(updated.world);
+            setRevision(updated.revision);
+            setShare(updated.share);
             if (currentName.current === submittedName) changeName(updated.world.name);
         } catch (error) {
             setSaveError(error);
@@ -188,10 +200,32 @@ function Editor({ record }: { record: WorldRecord }) {
         setAttempt((value) => value + 1);
     }
 
+    async function reloadLatest() {
+        if (reloading) return;
+        setReloading(true);
+        setReloadError('');
+        try {
+            const latest = await api.getWorld(saved.worldId);
+            setSaved(latest.world);
+            setScene(latest.world);
+            setRevision(latest.revision);
+            setShare(latest.share);
+            changeName(latest.world.name);
+            setActionError('');
+            setSaveError(null);
+            setReloadPrompt(false);
+            reloadScene(latest.world);
+        } catch (error) {
+            setReloadError(messageForError(error));
+        } finally {
+            setReloading(false);
+        }
+    }
+
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             const command = shortcutCommand(event);
-            if (!command || blocker.state === 'blocked' || !ready) return;
+            if (!command || blocker.state === 'blocked' || reloadPrompt || !ready) return;
             event.preventDefault();
             switch (command) {
                 case 'save': void save(); return;
@@ -208,7 +242,8 @@ function Editor({ record }: { record: WorldRecord }) {
     return <section className="world-editor" aria-label="월드 에디터">
         <EditorToolbar name={name} onName={changeName} mode={mode} onMode={changeMode} snap={scene.settings.snap.enabled}
             onSnap={() => run((instance) => instance.setSnap({ ...scene.settings.snap, enabled: !scene.settings.snap.enabled }))}
-            toolState={toolState} run={tool} pending={disabled} save={() => void save()} saveDisabled={!canSave} saveStatus={saveStatus} />
+            toolState={toolState} run={tool} pending={disabled} save={() => void save()} saveDisabled={!canSave} saveStatus={saveStatus}
+            share={<ShareDialog worldId={saved.worldId} share={share} onShare={setShare} dirty={dirty} disabled={saving || reloading} />} />
         <div className="editor-body">
             <EditorLibrary objects={scene.objects} activeId={selectedId} disabled={disabled}
                 add={(asset) => { if (!full) run((instance) => instance.add(asset)); }}
@@ -254,7 +289,11 @@ function Editor({ record }: { record: WorldRecord }) {
                             <p>다음 오브젝트의 원본을 찾을 수 없어요. 해당 오브젝트를 제거한 뒤 다시 저장해 주세요.</p>
                             <ul>{absentAssets.map((id) => <li key={id}>{id}</li>)}</ul>
                         </div>}
-                        <Button size="sm" variant="secondary" disabled={!canSave} onClick={() => void save()}>다시 시도</Button>
+                        {hasConflict ? <Button size="sm" variant="secondary" onClick={() => {
+                            setReloadError('');
+                            setReloadPrompt(true);
+                        }}>최신으로 다시 불러오기</Button> :
+                            <Button size="sm" variant="secondary" disabled={!canSave} onClick={() => void save()}>다시 시도</Button>}
                     </>}
                 </div>}
             </section>
@@ -271,6 +310,22 @@ function Editor({ record }: { record: WorldRecord }) {
             </aside>
         </div>
         <EditorStatus objectCount={scene.objects.length} stats={ready ? stats : undefined} selection={selected?.name} />
+        <AlertDialog.Root open={reloadPrompt} onOpenChange={(open) => { if (!reloading) setReloadPrompt(open); }}>
+            <AlertDialog.Portal>
+                <AlertDialog.Overlay className="dialog-overlay" />
+                <AlertDialog.Content className="panel dialog-content">
+                    <AlertDialog.Title>최신 월드를 불러올까요?</AlertDialog.Title>
+                    <AlertDialog.Description>다시 불러오면 저장하지 않은 변경이 사라져요.</AlertDialog.Description>
+                    {reloadError && <ErrorText>{reloadError}</ErrorText>}
+                    <div className="asset-actions">
+                        <AlertDialog.Cancel asChild><Button variant="secondary" disabled={reloading}>계속 편집</Button></AlertDialog.Cancel>
+                        <Button variant="destructive" disabled={reloading} onClick={() => void reloadLatest()}>
+                            {reloading ? '불러오는 중…' : '변경 버리고 불러오기'}
+                        </Button>
+                    </div>
+                </AlertDialog.Content>
+            </AlertDialog.Portal>
+        </AlertDialog.Root>
         <AlertDialog.Root open={blocker.state === 'blocked'} onOpenChange={(open) => { if (!open) blocker.reset?.(); }}>
             <AlertDialog.Portal>
                 <AlertDialog.Overlay className="dialog-overlay" />

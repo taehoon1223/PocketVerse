@@ -1,6 +1,6 @@
 import logging
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from time import perf_counter
 
@@ -18,6 +18,7 @@ from pocketverse_ai.config import DEFAULT_DATA_DIR, phase_data_dir
 
 from . import jobs
 from .contracts import validator
+from .persistence import PostgresAssets, SupabaseStorage
 from .status import WorkerStatus
 
 QUEUE_NAME = "pocketverse-gpu"
@@ -27,10 +28,14 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class Settings:
     data: Path
-    redis_url: str
+    redis_url: str = field(repr=False)
     memory_fraction: float
     optimize: bool
     low_vram: bool
+    supabase_url: str = field(repr=False)
+    service_role_key: str = field(repr=False)
+    db_url: str = field(repr=False)
+    release_cuda_cache: bool = True
 
     @classmethod
     def from_env(cls):
@@ -40,7 +45,16 @@ class Settings:
                 raise ValueError(f"{name} must be 0 or 1.")
             return value == "1"
 
-        fraction = float(os.getenv("POCKETVERSE_GPU_MEMORY_FRACTION", "0.78"))
+        def required(name: str) -> str:
+            value = os.getenv(name)
+            if not value:
+                raise ValueError(f"{name} must be set.")
+            return value
+
+        try:
+            fraction = float(os.getenv("POCKETVERSE_GPU_MEMORY_FRACTION", "0.78"))
+        except ValueError:
+            raise ValueError("POCKETVERSE_GPU_MEMORY_FRACTION must be in (0, 1].") from None
         if not 0 < fraction <= 1:
             raise ValueError("POCKETVERSE_GPU_MEMORY_FRACTION must be in (0, 1].")
         return cls(
@@ -49,6 +63,10 @@ class Settings:
             memory_fraction=fraction,
             optimize=flag("POCKETVERSE_GPU_OPTIMIZE", "1"),
             low_vram=flag("POCKETVERSE_GPU_LOW_VRAM", "0"),
+            supabase_url=required("POCKETVERSE_SUPABASE_URL"),
+            service_role_key=required("POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY"),
+            db_url=required("POCKETVERSE_SUPABASE_DB_URL"),
+            release_cuda_cache=flag("POCKETVERSE_GPU_RELEASE_CUDA_CACHE", "1"),
         )
 
 
@@ -56,7 +74,7 @@ class GPUWorker(SimpleWorker):
     def __init__(self, queue, connection, status: WorkerStatus):
         # On Windows a pending Ctrl+C is delivered once the blocking Redis dequeue returns.
         super().__init__([queue], connection=connection, serializer=JSONSerializer,
-                         name=f"pocketverse-gpu-{os.getpid()}", worker_ttl=20)
+                         name=f"pocketverse-gpu-{os.getpid()}", worker_ttl=20, log_job_description=False)
         self.status = status
 
     def execute_job(self, job, queue):
@@ -70,6 +88,8 @@ class GPUWorker(SimpleWorker):
 
 
 def run(settings: Settings) -> int:
+    storage = SupabaseStorage(settings.supabase_url, settings.service_role_key)
+    assets = PostgresAssets(settings.db_url)
     with Redis.from_url(settings.redis_url) as queue_redis, Redis.from_url(
         settings.redis_url, socket_timeout=3, socket_connect_timeout=3, retry=Retry(NoBackoff(), 0),
     ) as status_redis:
@@ -94,7 +114,7 @@ def run(settings: Settings) -> int:
                 keep_status = True
                 return 1
 
-            jobs.runtime = (runner, settings.data)
+            jobs.runtime = jobs.Runtime(runner, settings.data, storage, assets, settings.release_cuda_cache)
             queue = Queue(QUEUE_NAME, connection=queue_redis, serializer=JSONSerializer)
             status.update(state="ready", modelLoaded=True, device=device)
             GPUWorker(queue, queue_redis, status).work()

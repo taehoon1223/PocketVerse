@@ -10,6 +10,8 @@ export const errorMessages = {
     INPUT_INVALID: 'GPU 작업기가 사진을 읽지 못했어요. 다른 사진으로 시도해 주세요.',
     INTERNAL: '처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
     NOT_FOUND: '요청한 항목을 찾을 수 없어요.',
+    UNAUTHORIZED: '다시 로그인해 주세요',
+    WORLD_CONFLICT: '다른 곳에서 먼저 저장됐어요',
     JOB_NOT_CANCELABLE: '이미 시작됐거나 끝난 작업이라 취소할 수 없어요.',
     ASSET_IN_USE: '월드에서 사용 중인 오브젝트는 삭제할 수 없어요.',
     NETWORK: '서버에 연결하지 못했어요. 서버를 확인하고 다시 시도해 주세요.',
