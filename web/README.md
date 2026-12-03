@@ -37,3 +37,24 @@ npm run build --prefix 'web'
 ```
 
 브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase2/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
+
+## 실서비스 E2E
+
+Compose Redis, 백엔드, GPU 작업기, 실제 API 모드의 Vite를 켠 상태에서 실행합니다. GPU 작업은 프로젝트의 공용 GPU 잠금 아래에서 진행합니다. 실서비스 테스트는 Vite를 따로 띄우지 않으며, 기본 데이터 경로의 `phase1/ai/inputs/obj-stand-mixer.png`를 읽습니다.
+
+```powershell
+$env:POCKETVERSE_E2E_REAL = '1'
+npm run test:browser --prefix 'web' -- -g 'real-invalid'
+npm run test:browser --prefix 'web' -- -g 'real-success'
+```
+
+`real-success`는 첫 작업이 실행 중일 때 두 번째 작업을 올려 대기 취소도 검증합니다. 나머지 사례는 서비스 상태를 바꿔 하나씩 실행합니다.
+
+| 테스트 선택 | 실행 전 서비스 상태 |
+| --- | --- |
+| `-g real-timeout` | 백엔드만 `POCKETVERSE_JOB_TIMEOUT_S=5`로 재시작 |
+| `-g real-recovery` | 같은 GPU 작업기를 유지하고 백엔드 기본 타임아웃 복원 |
+| `-g real-offline` | GPU 작업기 터미널에서 Ctrl+C로 정상 종료 |
+| `-g real-resume` | GPU 작업기 재시작. 바로 앞 테스트가 남긴 대기 작업을 이어서 확인 |
+
+스크린샷과 JSON 증거는 `POCKETVERSE_DATA_DIR/phase2/int/`에 저장합니다. `POCKETVERSE_E2E_EVIDENCE_DIR`로 검증 출력 경로를 바꿀 수 있습니다.

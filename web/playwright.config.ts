@@ -1,10 +1,15 @@
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-export const evidenceDir = resolve(process.env.POCKETVERSE_DATA_DIR ?? 'D:/Side_project/PocketVerse/.data', 'phase2/web');
+const realE2E = process.env.POCKETVERSE_E2E_REAL === '1';
+export const dataDir = resolve(process.env.POCKETVERSE_DATA_DIR ?? 'D:/Side_project/PocketVerse/.data');
+export const evidenceDir = resolve(
+    process.env.POCKETVERSE_E2E_EVIDENCE_DIR ?? resolve(dataDir, realE2E ? 'phase2/int' : 'phase2/web'),
+);
 
 export default defineConfig({
     testDir: './tests/browser',
+    testMatch: realE2E ? 'real.spec.ts' : 'studio.spec.ts',
     outputDir: resolve(evidenceDir, 'playwright-results'),
     workers: 1,
     timeout: 90_000,
@@ -24,7 +29,7 @@ export default defineConfig({
             ],
         },
     },
-    webServer: {
+    webServer: realE2E ? undefined : {
         command: 'npm run dev',
         url: 'http://127.0.0.1:5173',
         reuseExistingServer: false,
