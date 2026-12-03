@@ -1,0 +1,30 @@
+[
+  {
+    "name": "idol-fixture-32768.ply",
+    "count": 32768,
+    "bytes": 2228639,
+    "sha256": "3db3a4af288180e0c671f640ec5c1300251143364b8ae5b10775afdd3d2db3c0",
+    "header": "ply\nformat binary_little_endian 1.0\nelement vertex 32768\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n"
+  },
+  {
+    "name": "idol-fixture-65536.ply",
+    "count": 65536,
+    "bytes": 4456863,
+    "sha256": "6d5a462f274eb59d4cc69a01bc4079611c9a906e3b8059090c4438e3a79ce043",
+    "header": "ply\nformat binary_little_endian 1.0\nelement vertex 65536\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n"
+  },
+  {
+    "name": "idol-fixture-131072.ply",
+    "count": 131072,
+    "bytes": 8913312,
+    "sha256": "c314c666279494cf3a31f9a458e8a637952454756d845e5e473d61ddfb296bf1",
+    "header": "ply\nformat binary_little_endian 1.0\nelement vertex 131072\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n"
+  },
+  {
+    "name": "idol-fixture-262144.ply",
+    "count": 262144,
+    "bytes": 17826208,
+    "sha256": "b80481a9182ecda1c232c80bbccbee3fac5032f979925f10da702fd4fb9d3c11",
+    "header": "ply\nformat binary_little_endian 1.0\nelement vertex 262144\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n"
+  }
+]
