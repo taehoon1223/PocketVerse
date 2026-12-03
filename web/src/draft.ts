@@ -17,9 +17,11 @@ export const useDraft = create<{
     edit: (fields: Partial<Draft>) => void;
     submitted: (id: string, draft: Draft) => void;
     retry: (job: Job) => void;
+    reset: () => void;
 }>((set) => ({
     draft: defaults,
     lastSubmission: null,
+    reset: () => set({ draft: defaults, lastSubmission: null }),
     edit: (fields) => set(({ draft }) => ({ draft: { ...draft, ...fields } })),
     submitted: (id, draft) => set({ lastSubmission: { id, draft }, draft: defaults }),
     retry: (job) => set(({ lastSubmission }) => ({

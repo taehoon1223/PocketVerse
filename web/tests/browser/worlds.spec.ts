@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
-import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
+import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
+
+test.use({ storageState: mockSession });
 
 const screenshotDir = join(evidenceDir, 'screenshots');
 const mockAssetId = '4a372159-093e-4b96-a7f0-a99f2a07add1';

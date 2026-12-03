@@ -27,6 +27,7 @@ export function CreatePage() {
     const [busy, setBusy] = useState(false);
     const [photoError, setPhotoError] = useState('');
     const [formError, setFormError] = useState('');
+    const [hasRights, setHasRights] = useState(false);
     const seedError = Number.isNaN(parseSeed(seed));
 
     useEffect(() => {
@@ -46,6 +47,7 @@ export function CreatePage() {
         setPhotoError('');
         setFormError('');
         setValidating(true);
+        setHasRights(false);
         edit({ photo: null });
         try {
             const result = await validateImage(file);
@@ -64,7 +66,7 @@ export function CreatePage() {
 
     async function submit(event: FormEvent) {
         event.preventDefault();
-        if (!photo || seedError || upload.current) return;
+        if (!photo || !hasRights || seedError || upload.current) return;
         const controller = new AbortController();
         upload.current = controller;
         setBusy(true);
@@ -131,7 +133,7 @@ export function CreatePage() {
                     <div><strong title={photo.file.name}>{photo.file.name}</strong><p>{photo.width} × {photo.height} px</p></div>
                     <Button type="button" variant="outline" disabled={busy} onClick={() => fileInput.current?.click()}>사진 변경</Button>
                     <Button type="button" aria-label="사진 제거" size="icon" variant="ghost" disabled={busy}
-                        onClick={() => { edit({ photo: null }); setPreview(''); setFormError(''); }}><X /></Button>
+                        onClick={() => { edit({ photo: null }); setHasRights(false); setPreview(''); setFormError(''); }}><X /></Button>
                 </div> : <p className="file-hint">JPG 또는 PNG <span>·</span> 20 MB 이하 <span>·</span> 256–8,192 px</p>}
                 {photoError && <ErrorText>{photoError}</ErrorText>}
             </section>
@@ -169,7 +171,12 @@ export function CreatePage() {
                 </div>
                 {seedError && <p id="seed-error" className="field-error">시드는 0~2,147,483,647 사이의 정수여야 해요.</p>}
                 {formError && <ErrorText>{formError}</ErrorText>}
-                <Button className="generate-button" size="lg" type="submit" disabled={!photo || busy || validating || seedError}>
+                <label className="upload-rights">
+                    <input type="checkbox" checked={hasRights} disabled={!photo || busy}
+                        onChange={(event) => setHasRights(event.target.checked)} />
+                    이 사진을 사용할 권리가 있어요
+                </label>
+                <Button className="generate-button" size="lg" type="submit" disabled={!photo || !hasRights || busy || validating || seedError}>
                     {busy ? <LoaderCircle className="animate-spin" /> : <Sparkles />} {busy ? '사진 업로드 중…' : '3D 오브젝트 만들기'}
                 </Button>
             </section>

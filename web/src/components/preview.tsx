@@ -1,24 +1,31 @@
 import { LoaderCircle, Mouse, Orbit, Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { Normalization, PocketWorld } from '@pocketverse/engine';
+import type { PocketWorld } from '@pocketverse/engine';
+import { createPlyResolver, loadOwnedPly } from '../asset-files';
+import type { AssetDetail } from '../contracts';
 import { ErrorText } from './common';
 import { Button } from './ui/button';
 
-export function Preview({ id, url, normalization }: { id: string; url: string; normalization?: Normalization }) {
+export function Preview({ detail }: { detail: AssetDetail }) {
+    const { asset: { assetId: id, normalization }, urls, urlsExpireAt } = detail;
     const host = useRef<HTMLDivElement>(null);
     const controller = useRef<PocketWorld | null>(null);
     const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
     const [rotating, setRotating] = useState(false);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
-        let stopped = false;
+        const lifetime = new AbortController();
+        const { signal } = lifetime;
+        const ply = createPlyResolver(signal, async () => ({ urls, urlsExpireAt, normalization }),
+            (assetId) => loadOwnedPly(assetId, signal));
         let world: PocketWorld | undefined;
         const canvas = document.createElement('canvas');
         canvas.setAttribute('aria-label', '3D 오브젝트 보기');
         host.current!.append(canvas);
 
         function showError() {
-            if (stopped) return;
+            if (signal.aborted) return;
+            lifetime.abort();
             controller.current = null;
             world?.destroy();
             setState('error');
@@ -28,15 +35,16 @@ export function Preview({ id, url, normalization }: { id: string; url: string; n
         async function load() {
             try {
                 const { PocketWorld } = await import('@pocketverse/engine');
-                if (stopped) return;
-                world = await PocketWorld.create({ canvas, preview: true, resolveAsset: () => ({ url, normalization }) });
-                if (stopped) {
+                if (signal.aborted) return;
+                world = await PocketWorld.create({ canvas, preview: true, resolveAsset: ply.resolveAsset });
+                if (signal.aborted) {
                     world.destroy();
                     return;
                 }
                 world.on('autoRotateChanged', setRotating);
                 await world.addObject({ assetId: id });
-                if (stopped) return;
+                if (signal.aborted) return;
+                ply.release(id);
                 if (!world.frameObjects() || !world.getStats().gaussianCount) throw new Error('Empty PLY');
                 controller.current = world;
                 world.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -47,13 +55,13 @@ export function Preview({ id, url, normalization }: { id: string; url: string; n
         }
         void load();
         return () => {
-            stopped = true;
+            lifetime.abort();
             controller.current = null;
             canvas.removeEventListener('webglcontextlost', showError);
             world?.destroy();
             canvas.remove();
         };
-    }, [id, url, normalization, attempt]);
+    }, [id, urls, urlsExpireAt, normalization, attempt]);
 
     return <section className="viewport panel" aria-label="360° 미리보기">
         <div className="viewport-canvas" ref={host} />

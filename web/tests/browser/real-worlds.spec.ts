@@ -261,7 +261,7 @@ test('real-worlds: real assets, editing, restore, recovery, WebGL release and re
             const worldId = randomUUID();
             const missing = { ...gallery.objects[4], name: listed('없는 원본'), assetId: randomUUID() };
             const now = new Date().toISOString();
-            const prepared: WorldRecord = { createdAt: now, updatedAt: now, world: {
+            const prepared: Pick<WorldRecord, 'createdAt' | 'updatedAt' | 'world'> = { createdAt: now, updatedAt: now, world: {
                 ...gallery, worldId, name: listed('불러오기 복구'), objects: [gallery.objects[0], missing],
             } };
             const path = join(worldDirectory, worldId + '.json');

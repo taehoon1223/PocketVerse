@@ -49,10 +49,17 @@ export interface AssetSummary {
     quality: Quality;
     gaussianCount: number;
     fileSizeBytes: number;
-    thumbnailUrl: string;
+    thumbnailUrl?: string;
+    urls?: AssetFiles['urls'];
+    urlsExpireAt?: string;
 }
 
-export interface AssetDetail {
+export interface AssetFiles {
+    urls: { ply: string; preview: string; thumbnail: string };
+    urlsExpireAt: string;
+}
+
+export interface AssetDetail extends AssetFiles {
     asset: {
         assetId: string;
         name: string;
@@ -62,14 +69,24 @@ export interface AssetDetail {
         normalization?: Normalization;
         metrics?: { totalSeconds?: number };
     };
-    urls: { ply: string; preview: string; thumbnail: string };
 }
 
 export type WorldInput = Pick<WorldDocument, 'name' | 'environmentId'>;
+export type WorldShare = { token: string; url: string };
 export interface WorldRecord {
     world: WorldDocument;
     createdAt: string;
     updatedAt: string;
+    revision: number;
+    share: WorldShare | null;
+}
+export interface SharedAsset extends AssetFiles {
+    name: string;
+    normalization?: Normalization;
+}
+export interface SharedWorld {
+    world: WorldDocument;
+    assets: Record<string, SharedAsset>;
 }
 export interface WorldSummary extends WorldInput {
     worldId: string;
@@ -90,7 +107,10 @@ export interface Api {
     listWorlds(signal?: AbortSignal): Promise<{ items: WorldSummary[] }>;
     createWorld(input: WorldInput): Promise<WorldRecord>;
     getWorld(id: string, signal?: AbortSignal): Promise<WorldRecord>;
-    saveWorld(id: string, world: WorldDocument): Promise<WorldRecord>;
+    saveWorld(id: string, world: WorldDocument, revision: number): Promise<WorldRecord>;
     renameWorld(id: string, name: string): Promise<WorldRecord>;
     deleteWorld(id: string): Promise<void>;
+    createShare(id: string): Promise<WorldShare>;
+    revokeShare(id: string): Promise<void>;
+    getSharedWorld(token: string, signal?: AbortSignal): Promise<SharedWorld>;
 }
