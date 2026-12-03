@@ -113,6 +113,18 @@ class PocketWorld {
 - **교체 대비:** backend는 저장소 접근을 인터페이스로 분리한다. Phase 4에서는 Supabase Storage와 DB 구현으로 바꾼다.
 - **세부:** 레이아웃과 게시(staging → rename) 규칙은 `docs/phase2/P2-CONTRACT.md` §3이다.
 
+### D10. Phase 4 인증·데이터 보안 모델 (2026-12-03)
+- **로컬 전용:** Supabase는 CLI 로컬 스택(Docker)만 쓴다. 공개 서비스 권한이 확인되기 전까지 클라우드 프로젝트는 만들지 않는다.
+- **웹의 접근 범위:** 웹은 Supabase Auth에만 직접 접근한다(공개 키). 데이터는 모두 backend API로 다룬다.
+- **DB:**
+  - 테이블은 Data API에 노출하지 않는 `app` schema에 둔다.
+  - backend는 사용자 요청마다 `authenticated` 역할과 JWT claims로 트랜잭션을 열어 RLS가 실제로 적용되게 한다.
+  - 서비스 역할은 GPU 작업기 결과 저장, 공유 링크 조회(토큰 검증 후), 테스트 준비에만 쓴다.
+- **Storage:**
+  - private 버킷에 사용자용 정책을 두지 않는다. 브라우저는 backend가 권한 확인 뒤 발급한 600초 서명 URL로만 파일을 읽는다.
+  - 파일 경로는 DB에 저장하지 않고 `{owner_id}/{asset_id}/…`로 계산한다.
+- **세부:** `docs/phase4/P4-CONTRACT.md`에 있다.
+
 ### D8. 렌더링 리소스 관리
 - `assetId`당 PlayCanvas `Asset` 1개, 참조 카운트로 공유. 0이 되면 unload/remove.
 - `destroy()` 및 오브젝트 삭제 후 GPU 메모리가 회수되는지 측정한다.

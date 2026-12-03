@@ -18,15 +18,15 @@
       }
     },
     "request": {
-      "description": "RQ job kwargs for gpu_worker.jobs.generate",
+      "description": "RQ job kwargs for gpu_worker.jobs.generate (v2, Phase 4). The worker derives the upload key as uploads/{ownerId}/{jobId}/original.{inputExt}; no free-form path is accepted.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["schemaVersion", "jobId", "ownerId", "inputPath", "mode", "quality", "seed", "name"],
+      "required": ["schemaVersion", "jobId", "ownerId", "inputExt", "mode", "quality", "seed", "name"],
       "properties": {
-        "schemaVersion": { "const": 1 },
+        "schemaVersion": { "const": 2 },
         "jobId": { "$ref": "#/$defs/uuid" },
-        "ownerId": { "const": "local", "description": "Phase 2-3 local single user. Phase 4 replaces with a user UUID." },
-        "inputPath": { "type": "string", "minLength": 1, "description": "Absolute path of the stored upload" },
+        "ownerId": { "$ref": "#/$defs/uuid", "description": "Supabase auth user id (auth.users.id) of the requester" },
+        "inputExt": { "enum": ["png", "jpg"] },
         "mode": { "enum": ["real", "synthetic"] },
         "quality": { "enum": ["low", "medium", "high", "ultra"] },
         "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },

@@ -119,6 +119,13 @@ World Root
 
 ## 5. 데이터베이스 (Phase 4, Supabase PostgreSQL 초안)
 
+> 2026-12-03: Phase 4 구현 스키마는 `docs/phase4/P4-CONTRACT.md` §2가 우선한다. 아래 초안과 다른 점은 다음과 같다.
+> - 테이블은 `app` schema에 둔다.
+> - Asset은 `metadata jsonb` 하나로 저장하고, 경로 열은 두지 않는다.
+> - `generation_jobs` 테이블은 만들지 않는다. 작업 상태는 Redis에 두고 job의 `ownerId`로 소유자를 확인한다.
+> - World에 `revision`을 둔다.
+> - `world_objects`의 기본 키는 `(world_id, instance_id)`다.
+
 ```
 profiles      (id uuid PK = auth.users.id, display_name, created_at)
 assets        (id uuid PK, owner_id uuid FK profiles, name, status, source jsonb,

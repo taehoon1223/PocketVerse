@@ -130,9 +130,27 @@
   - 방의 기본 배치 지점에서 오브젝트가 겹친다.
   - 웹 엔진 청크 크기 경고(2.2 MB)와 Starlette 경고가 남아 있다.
 
-## Phase 4 — 사용자 서비스
-Supabase Auth/DB/Storage, 마이그레이션·RLS, 사용자별 데이터, 공유 링크, 읽기 전용 뷰어.
-종료 기준: 타 사용자 데이터 접근 차단 테스트, 공유 링크로 참조 Asset만 접근 가능.
+## Phase 4 — 사용자 서비스 (진행 중, 2026-12-03 시작)
+
+공통 계약: `docs/phase4/P4-CONTRACT.md`(로컬 Supabase 스택, `app` schema, RLS, 서명 URL, 공유), `shared/schemas/generation-job.schema.json`(요청 v2)
+
+| Task | 담당 | 명세 | 산출물 |
+|---|---|---|---|
+| P4-BACKEND | Backend Engineer (Codex) | `docs/phase4/P4-BACKEND.md` | `supabase/`(마이그레이션·RLS·버킷), 인증·소유권·공유 API, RLS·격리 테스트 |
+| P4-GPU | AI Engineer (Codex) | `docs/phase4/P4-GPU.md` | 요청 v2, Storage·DB 게시, VRAM 반납 측정, `docs/benchmarks/PHASE4_GPU_WORKER.md` |
+| P4-WEB | Frontend Engineer (Codex) | `docs/phase4/P4-WEB.md` | 로그인·세션, 업로드 권리 확인, 공유 대화상자, 읽기 전용 뷰어 |
+| P4-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase4`에서 두 사용자·익명 사용자 실서비스 E2E |
+
+의존성: P4-BACKEND 1단계(스택·마이그레이션) → P4-GPU·P4-WEB 실스택 검증. 코드 작업은 셋이 병렬로 한다. → P4-INT
+
+### Phase 4 종료 기준
+- [ ] 로컬 Supabase 스택(Auth·DB·Storage)이 127.0.0.1에만 열리고, 마이그레이션으로 처음부터 재현됨
+- [ ] 가입·로그인·로그아웃 동작, 토큰이 없거나 틀리거나 만료되면 `401`
+- [ ] 사용자 B가 사용자 A의 Asset·World·Job·파일에 API·Data API·Storage 어느 경로로도 접근 불가 (RLS 테스트 포함 자동 테스트)
+- [ ] 로그인 없이 공유 링크로 읽기 전용 월드 열람, 참조 Asset만 접근 가능, 폐기 후 404
+- [ ] 로그인 사용자 기준으로 생성 → 미리보기 → 월드 편집·저장·복원 실서비스 E2E 통과
+- [ ] Service Role Key·DB 접속 문자열·JWT 비밀값이 프론트엔드 번들과 Git에 없음
+- [ ] GPU 작업기가 자유 경로를 받지 않음(입력 경로 문제 해소), VRAM 반납 측정과 결정
 
 ## Phase 5 — 최적화·통합 테스트
 GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 안정성, 오류 처리, 브라우저 호환성, UI 완성도, README·Windows 실행 스크립트.

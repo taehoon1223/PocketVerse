@@ -25,6 +25,10 @@
 | `MODEL_UNAVAILABLE` | (작업 오류) | 모델 로드 실패 / 접근 권한 없음 |
 | `JOB_TIMEOUT` | (작업 오류) | 작업 시간 초과 |
 | `INTERNAL` | 500 | 기타 |
+| `UNAUTHORIZED` | 401 | 토큰 없음·잘못됨·만료 (Phase 4) |
+| `WORLD_CONFLICT` | 409 | `If-Match`의 revision이 현재와 다름. `details.revision` (Phase 4) |
+
+Phase 4의 인증·소유권·공유·서명 URL 규칙은 `docs/phase4/P4-CONTRACT.md` §1·§4가 우선한다.
 
 ## 생성 작업
 ### `POST /generations` (multipart/form-data)
