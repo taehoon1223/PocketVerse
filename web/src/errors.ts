@@ -18,7 +18,7 @@ export const errorMessages = {
 export type ErrorCode = keyof typeof errorMessages;
 
 export class ApiError extends Error {
-    constructor(readonly code: string) {
+    constructor(readonly code: string, readonly details?: unknown) {
         super(messageForCode(code));
     }
 }
@@ -29,4 +29,17 @@ export function messageForCode(code: string): string {
 
 export function messageForError(error: unknown): string {
     return messageForCode(error instanceof ApiError ? error.code : 'INTERNAL');
+}
+
+export function missingAssetIds(error: unknown): string[] {
+    if (!(error instanceof ApiError) || error.code !== 'VALIDATION_ERROR') return [];
+    const ids = (error.details as { missingAssetIds?: unknown } | null)?.missingAssetIds;
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : [];
+}
+
+export function assetUsage(error: unknown): { worldId: string; name: string }[] {
+    if (!(error instanceof ApiError) || error.code !== 'ASSET_IN_USE') return [];
+    const worlds = (error.details as { worlds?: unknown } | null)?.worlds;
+    return Array.isArray(worlds) ? worlds.filter((world) =>
+        typeof world?.worldId === 'string' && typeof world?.name === 'string') : [];
 }

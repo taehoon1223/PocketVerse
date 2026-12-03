@@ -1,4 +1,4 @@
-import type { Normalization } from '@pocketverse/engine';
+import type { Normalization, WorldDocument } from '@pocketverse/engine';
 
 export type InputMode = 'real' | 'synthetic';
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
@@ -65,6 +65,19 @@ export interface AssetDetail {
     urls: { ply: string; preview: string; thumbnail: string };
 }
 
+export type WorldInput = Pick<WorldDocument, 'name' | 'environmentId'>;
+export interface WorldRecord {
+    world: WorldDocument;
+    createdAt: string;
+    updatedAt: string;
+}
+export interface WorldSummary extends WorldInput {
+    worldId: string;
+    objectCount: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
 export interface Api {
     generate(input: GenerationInput, signal?: AbortSignal): Promise<{ jobId: string; status: 'queued'; position: number }>;
     getJob(id: string, signal?: AbortSignal): Promise<Job>;
@@ -74,4 +87,10 @@ export interface Api {
     getAsset(id: string, signal?: AbortSignal): Promise<AssetDetail>;
     renameAsset(id: string, name: string): Promise<AssetDetail>;
     deleteAsset(id: string): Promise<void>;
+    listWorlds(signal?: AbortSignal): Promise<{ items: WorldSummary[] }>;
+    createWorld(input: WorldInput): Promise<WorldRecord>;
+    getWorld(id: string, signal?: AbortSignal): Promise<WorldRecord>;
+    saveWorld(id: string, world: WorldDocument): Promise<WorldRecord>;
+    renameWorld(id: string, name: string): Promise<WorldRecord>;
+    deleteWorld(id: string): Promise<void>;
 }

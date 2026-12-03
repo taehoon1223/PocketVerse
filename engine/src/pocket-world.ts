@@ -5,6 +5,9 @@ import {
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { AssetPool } from './asset-pool.js';
+import { mountEnvironment } from './environment-scene.js';
+import { defaultPlacement, requireEnvironment } from './environments.js';
+import { History, type HistoryState } from './history.js';
 import { frameDistance, orbitPosition } from './preview-camera.js';
 import { applySnap } from './snap.js';
 import {
@@ -47,6 +50,17 @@ export interface WorldEvents {
     objectError: { instanceId: string; assetId: string; error: unknown };
     autoRotateChanged: boolean;
     stats: WorldStats;
+    historyChanged: HistoryState;
+    worldChanged: { reason: 'add' | 'remove' | 'transform' | 'update' | 'environment' | 'settings' | 'load' | 'undo' | 'redo' };
+}
+
+type AssetFailure = { instanceId: string; assetId: string; error: unknown };
+
+export class WorldLoadError extends Error {
+    constructor(readonly failures: AssetFailure[]) {
+        super(`Could not load ${failures.length} world instance(s)`);
+        this.name = 'WorldLoadError';
+    }
 }
 
 interface LoadedAsset {
@@ -62,11 +76,14 @@ interface Instance {
     count: number;
     splat: Entity;
     bounds: BoundingBox;
+    normalizationOverride?: Normalization;
 }
 
 type CameraState = WorldDocument['camera'];
+type ObjectPatch = Partial<Pick<ObjectInstance, 'name' | 'visible' | 'locked'>>;
 type Listener<K extends keyof WorldEvents> = (event: WorldEvents[K]) => void;
 const gridColor = new Color(0.25, 0.24, 0.29);
+const transformKeys = ['position', 'rotation', 'scale'] as const;
 
 function tuple(v: Vec3): Vec3Tuple {
     return [v.x, v.y, v.z];
@@ -100,8 +117,11 @@ export class PocketWorld {
     private readonly listeners: { [K in keyof WorldEvents]: Set<Listener<K>> } = {
         selectionChanged: new Set(), transformChanged: new Set(), objectLoaded: new Set(),
         objectError: new Set(), autoRotateChanged: new Set(), stats: new Set(),
+        historyChanged: new Set(), worldChanged: new Set(),
     };
-    private document = createWorldDocument(crypto.randomUUID());
+    private readonly history = new History((state) => this.emit('historyChanged', state));
+    private document = createWorldDocument(crypto.randomUUID(), 'env.desk', 'PocketVerse');
+    private disposeEnvironment?: () => void;
     private picker?: Picker;
     private selecting = false;
     private selected: string | null = null;
@@ -110,6 +130,7 @@ export class PocketWorld {
     private pointer?: { id: number; x: number; y: number };
     private drag?: { instanceId: string; before: Transform };
     private cameraOverride?: CameraState;
+    private lastCamera?: CameraState;
     private autoRotate = false;
     private gridLines: Vec3[] = [];
     private gridSize = 0;
@@ -117,6 +138,7 @@ export class PocketWorld {
     private pendingAdds = 0;
     private worldRevision = 0;
     private loadingWorld = false;
+    private replayingHistory = false;
     private destroyed = false;
 
     static async create(options: PocketWorldOptions): Promise<PocketWorld> {
@@ -170,7 +192,8 @@ export class PocketWorld {
             ({ asset }) => this.disposeAsset(asset),
         );
         this.applySettings();
-        this.setCamera(this.document.camera);
+        this.replaceEnvironment(this.document.environmentId, this.document.settings.background);
+        this.applyCamera(this.document.camera);
         canvas.addEventListener('pointerdown', this.pointerDown);
         canvas.addEventListener('wheel', this.stopAutoRotate, { passive: true });
         canvas.addEventListener('pointerup', this.pointerUp);
@@ -182,6 +205,12 @@ export class PocketWorld {
 
     private ensureAlive(): void {
         if (this.destroyed) throw new Error('PocketWorld has been destroyed');
+    }
+
+    private assertEditable(): void {
+        this.ensureAlive();
+        this.history.assertIdle();
+        if (this.loadingWorld) throw new Error('A world document is loading');
     }
 
     private async loadAsset(id: string): Promise<LoadedAsset> {
@@ -254,15 +283,23 @@ export class PocketWorld {
             writeTransform(splat, normalization ?? loaded.normalizationOverride ?? loaded.normalization);
             splat.addComponent('gsplat', { asset: loaded.asset, unified: true });
             const { aabb } = loaded.asset.resource as GSplatResourceBase;
-            return { data, entity, splat, bounds: aabb, count: loaded.count };
+            return { data, entity, splat, bounds: aabb, count: loaded.count, normalizationOverride: loaded.normalizationOverride ?? normalization };
         } catch (error) {
             entity.destroy();
             throw error;
         }
     }
 
-    private insert(instance: Instance): void {
-        this.instances.set(instance.data.instanceId, instance);
+    private insert(instance: Instance, index = this.instances.size): void {
+        const entry = [instance.data.instanceId, instance] as const;
+        if (index === this.instances.size) {
+            this.instances.set(...entry);
+        } else {
+            const entries = [...this.instances];
+            entries.splice(index, 0, [...entry]);
+            this.instances.clear();
+            for (const [id, value] of entries) this.instances.set(id, value);
+        }
         this.root.addChild(instance.entity);
         instance.entity.enabled = instance.data.visible;
     }
@@ -274,18 +311,17 @@ export class PocketWorld {
     }
 
     async addObject(input: AddObjectInput): Promise<string> {
-        this.ensureAlive();
-        if (this.loadingWorld) throw new Error('A world document is loading');
+        this.assertEditable();
         if (this.instances.size + this.pendingAdds >= MAX_OBJECTS) throw new Error('World is full');
-        const data: ObjectInstance = structuredClone({
+        const transform = structuredClone(input.transform);
+        const data: ObjectInstance = {
             ...identityTransform(),
-            ...input.transform,
             assetId: input.assetId,
             instanceId: crypto.randomUUID(),
             name: input.name ?? input.assetId,
             visible: true,
             locked: false,
-        });
+        };
         const normalization = input.normalization && structuredClone(input.normalization);
         const revision = this.worldRevision;
         this.pendingAdds++;
@@ -293,13 +329,20 @@ export class PocketWorld {
         try {
             const loaded = await this.acquireAsset(data);
             try {
-                this.ensureAlive();
+                this.assertEditable();
                 if (revision !== this.worldRevision) throw new Error('The running world was replaced');
+                if (this.instances.size >= MAX_OBJECTS) throw new Error('World is full');
+                const placement = this.options.preview ? identityTransform() : defaultPlacement(
+                    this.document.environmentId,
+                    [...this.instances.values()].map(({ entity }) => tuple(entity.getLocalPosition())),
+                );
+                data.position = transform?.position ?? placement.position;
+                data.rotation = transform?.rotation ?? data.rotation;
+                data.scale = transform?.scale ?? placement.scale;
                 if (normalization) {
                     const active = Array.from(this.instances.values()).some(({ data: obj }) => obj.assetId === data.assetId);
                     const previous = loaded.normalizationOverride ?? (active ? loaded.normalization : undefined);
-                    const keys = ['position', 'rotation', 'scale'] as const;
-                    if (previous && keys.some((key) => previous[key].some((value, i) => value !== normalization[key][i]))) {
+                    if (previous && transformKeys.some((key) => previous[key].some((value, i) => value !== normalization[key][i]))) {
                         throw new Error(`Normalization must be consistent for asset ${data.assetId}`);
                     }
                 }
@@ -309,10 +352,20 @@ export class PocketWorld {
                 this.assets.release(data.assetId);
                 throw error;
             }
+            this.completeDrag();
+            const index = this.instances.size;
             this.insert(instance);
+            const { instanceId } = data;
+            const snapshot = structuredClone(data);
+            const { normalizationOverride } = instance;
+            this.history.record({
+                undo: () => this.deleteInstance(instanceId),
+                redo: () => this.restoreInstance(snapshot, index, normalizationOverride),
+            });
         } finally {
             this.pendingAdds--;
         }
+        this.emit('worldChanged', { reason: 'add' });
         this.emit('objectLoaded', { instanceId: data.instanceId, assetId: data.assetId });
         return data.instanceId;
     }
@@ -323,16 +376,51 @@ export class PocketWorld {
     }
 
     removeObject(id: string): void {
+        this.assertEditable();
         const instance = this.instances.get(id);
         if (!instance) return;
-        if (this.selected === id) this.select(null);
+        if (instance.data.locked) throw new Error(`Instance ${id} is locked`);
+        this.completeDrag();
+        const index = [...this.instances.keys()].indexOf(id);
+        const data = { ...instance.data, ...readTransform(instance.entity) };
+        const { normalizationOverride } = instance;
+        this.deleteInstance(id);
+        this.history.record({
+            undo: () => this.restoreInstance(data, index, normalizationOverride),
+            redo: () => this.deleteInstance(id),
+        });
+        this.emit('worldChanged', { reason: 'remove' });
+    }
+
+    private deleteInstance(id: string): void {
+        const instance = this.requireInstance(id);
         this.instances.delete(id);
+        if (this.selected === id) this.select(null);
         this.releaseInstance(instance);
     }
 
-    duplicateObject(id: string): Promise<string> {
+    private async restoreInstance(data: ObjectInstance, index: number, normalization?: Normalization): Promise<void> {
+        const loaded = await this.acquireAsset(data);
+        let instance: Instance;
+        try {
+            this.ensureAlive();
+            instance = this.makeInstance(structuredClone(data), loaded, normalization);
+            if (normalization) loaded.normalizationOverride = normalization;
+        } catch (error) {
+            this.assets.release(data.assetId);
+            throw error;
+        }
+        this.insert(instance, index);
+        this.emit('objectLoaded', { instanceId: data.instanceId, assetId: data.assetId });
+    }
+
+    async duplicateObject(id: string): Promise<string> {
+        this.assertEditable();
         const { data, entity } = this.requireInstance(id);
-        return this.addObject({ assetId: data.assetId, name: data.name, transform: readTransform(entity) });
+        const transform = readTransform(entity);
+        const snap = this.document.settings.snap;
+        transform.position[0] += snap.enabled ? snap.translate : 0.1;
+        return this.addObject({ assetId: data.assetId, name: data.name, transform });
     }
 
     select(id: string | null): void {
@@ -347,10 +435,85 @@ export class PocketWorld {
     }
 
     setTransform(id: string, transform: Partial<Transform>): void {
-        const { entity } = this.requireInstance(id);
+        this.assertEditable();
+        const { data, entity } = this.requireInstance(id);
+        if (data.locked) throw new Error(`Instance ${id} is locked`);
+        this.completeDrag();
         const before = readTransform(entity);
         writeTransform(entity, transform);
-        this.emitTransform(id, before);
+        this.recordTransform(id, before, readTransform(entity));
+    }
+
+    updateObject(id: string, patch: ObjectPatch): void {
+        this.assertEditable();
+        const { name, visible, locked } = this.requireInstance(id).data;
+        const before = { name, visible, locked };
+        const after = { name: patch.name ?? name, visible: patch.visible ?? visible, locked: patch.locked ?? locked };
+        if (after.name === name && after.visible === visible && after.locked === locked) return;
+        this.completeDrag();
+        this.applyObjectPatch(id, after);
+        this.history.record({
+            undo: () => this.applyObjectPatch(id, before),
+            redo: () => this.applyObjectPatch(id, after),
+        });
+        this.emit('worldChanged', { reason: 'update' });
+    }
+
+    private applyObjectPatch(id: string, values: Required<ObjectPatch>): void {
+        const { data, entity } = this.requireInstance(id);
+        Object.assign(data, values);
+        entity.enabled = values.visible;
+        if (this.selected !== id) return;
+        if (!values.visible) this.select(null);
+        else if (values.locked) this.detachGizmo();
+        else this.attachGizmo();
+    }
+
+    setEnvironment(environmentId: string): void {
+        this.assertEditable();
+        const { background } = requireEnvironment(environmentId);
+        const before = this.document.environmentId;
+        const previousBackground = this.document.settings.background;
+        if (before === environmentId && previousBackground === background) return;
+        this.completeDrag();
+        this.replaceEnvironment(environmentId, background);
+        this.history.record({
+            undo: () => this.replaceEnvironment(before, previousBackground),
+            redo: () => this.replaceEnvironment(environmentId, background),
+        });
+        this.emit('worldChanged', { reason: 'environment' });
+    }
+
+    private replaceEnvironment(id: string, background: string): void {
+        if (!this.options.preview && (!this.disposeEnvironment || this.document.environmentId !== id)) {
+            const dispose = mountEnvironment(this.app, id);
+            this.disposeEnvironment?.();
+            this.disposeEnvironment = dispose;
+            this.selectionRevision++;
+        }
+        this.document.environmentId = id;
+        this.document.settings.background = background;
+        this.camera.camera!.clearColor = new Color().fromString(background);
+    }
+
+    undo(): Promise<boolean> {
+        return this.replay('undo');
+    }
+
+    redo(): Promise<boolean> {
+        return this.replay('redo');
+    }
+
+    private async replay(direction: 'undo' | 'redo'): Promise<boolean> {
+        this.assertEditable();
+        this.detachGizmo();
+        this.replayingHistory = true;
+        try {
+            return await this.history.replay(direction, () => this.emit('worldChanged', { reason: direction }));
+        } finally {
+            this.replayingHistory = false;
+            if (!this.destroyed) this.attachGizmo();
+        }
     }
 
     setGizmoMode(mode: GizmoMode): void {
@@ -361,6 +524,14 @@ export class PocketWorld {
     }
 
     setSnap(settings: SnapSettings): void {
+        const previous = this.document.settings.snap;
+        if (settings.enabled === previous.enabled && settings.translate === previous.translate &&
+            settings.rotateDeg === previous.rotateDeg && settings.scale === previous.scale) return;
+        this.applySnapSettings(settings);
+        this.emit('worldChanged', { reason: 'settings' });
+    }
+
+    private applySnapSettings(settings: SnapSettings): void {
         this.document.settings.snap = { ...settings };
         const { translate, rotate, scale } = this.gizmos;
         applySnap(settings, translate, rotate, scale);
@@ -369,7 +540,7 @@ export class PocketWorld {
     }
 
     private attachGizmo(): void {
-        if (!this.selected) return;
+        if (!this.selected || this.replayingHistory || this.loadingWorld) return;
         const { data, entity } = this.requireInstance(this.selected);
         if (data.locked) return;
         this.gizmos[this.mode].attach([entity]);
@@ -382,18 +553,30 @@ export class PocketWorld {
         this.gizmos[this.mode].enabled = false;
     }
 
+    private completeDrag(): void {
+        if (!this.drag) return;
+        this.detachGizmo();
+        this.attachGizmo();
+    }
+
     private finishDrag(): void {
         if (!this.drag) return;
         const { instanceId, before } = this.drag;
         this.drag = undefined;
-        this.emitTransform(instanceId, before);
+        const after = readTransform(this.requireInstance(instanceId).entity);
+        if (transformKeys.some((key) => after[key].some((value, index) => value !== before[key][index]))) {
+            this.recordTransform(instanceId, before, after);
+        }
     }
 
-    private emitTransform(instanceId: string, before: Transform): void {
-        const after = readTransform(this.requireInstance(instanceId).entity);
-        const keys = ['position', 'rotation', 'scale'] as const;
-        if (keys.some((key) => after[key].some((value, index) => value !== before[key][index]))) {
-            this.emit('transformChanged', { instanceId, before, after });
+    private recordTransform(instanceId: string, before: Transform, after: Transform): void {
+        this.history.record({
+            undo: () => writeTransform(this.requireInstance(instanceId).entity, before),
+            redo: () => writeTransform(this.requireInstance(instanceId).entity, after),
+        });
+        if (transformKeys.some((key) => after[key].some((value, index) => value !== before[key][index]))) {
+            this.emit('transformChanged', structuredClone({ instanceId, before, after }));
+            this.emit('worldChanged', { reason: 'transform' });
         }
     }
 
@@ -441,13 +624,34 @@ export class PocketWorld {
 
     setCamera(camera: CameraState): void {
         this.ensureAlive();
+        const before = this.readCamera();
+        this.applyCamera(camera);
+        if (this.cameraChanged(before, camera)) this.emit('worldChanged', { reason: 'settings' });
+    }
+
+    private applyCamera(camera: CameraState): void {
         this.cameraOverride = structuredClone(camera);
+        this.lastCamera = this.cameraOverride;
         const target = new Vec3(...camera.target);
         const position = new Vec3(...camera.position);
         this.camera.setPosition(position);
         this.camera.lookAt(target);
         this.camera.camera!.fov = camera.fovDeg;
         this.controls.reset(target, position);
+    }
+
+    private readCamera(): CameraState {
+        return this.cameraOverride ?? {
+            position: tuple(this.camera.getPosition()),
+            target: tuple(this.controls.focusPoint),
+            fovDeg: this.camera.camera!.fov,
+        };
+    }
+
+    private cameraChanged(before: CameraState, after: CameraState): boolean {
+        return before.fovDeg !== after.fovDeg ||
+            (['position', 'target'] as const).some((key) =>
+                before[key].some((value, i) => Math.abs(after[key][i] - value) > 1e-6));
     }
 
     /** Frames all visible instances from +Z. Returns false for an empty or hidden scene. */
@@ -462,6 +666,19 @@ export class PocketWorld {
             else combined = transformed;
         }
         if (!combined) return false;
+        this.frameBounds(combined);
+        return true;
+    }
+
+    focusObject(id: string): void {
+        this.ensureAlive();
+        const { bounds, splat } = this.requireInstance(id);
+        const transformed = new BoundingBox();
+        transformed.setFromTransformedAabb(bounds, splat.getWorldTransform());
+        this.frameBounds(transformed);
+    }
+
+    private frameBounds(combined: BoundingBox): void {
         const { canvas } = this.options;
         const camera = this.camera.camera!;
         const aspect = canvas.clientWidth && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : 1;
@@ -470,7 +687,6 @@ export class PocketWorld {
         camera.nearClip = Math.min(0.01, distance / 100);
         camera.farClip = Math.max(100, distance + combined.halfExtents.length() * 2);
         this.setCamera({ target: [x, y, z], position: [x, y, z + distance], fovDeg: camera.fov });
-        return true;
     }
 
     /** Orbits the current focus once per 16 seconds, until pointer or wheel input. */
@@ -485,59 +701,80 @@ export class PocketWorld {
         this.ensureAlive();
         return {
             ...structuredClone(this.document),
-            camera: this.cameraOverride ? structuredClone(this.cameraOverride) : {
-                position: tuple(this.camera.getPosition()),
-                target: tuple(this.controls.focusPoint),
-                fovDeg: this.camera.camera!.fov,
-            },
-            objects: Array.from(this.instances.values(), ({ data, entity }) => ({ ...data, ...readTransform(entity) })),
+            camera: structuredClone(this.readCamera()),
+            objects: Array.from(this.instances.values(), ({ data, entity }) => ({
+                ...data, ...(this.drag?.instanceId === data.instanceId ? structuredClone(this.drag.before) : readTransform(entity)),
+            })),
         };
     }
 
     async loadWorldState(document: WorldDocument): Promise<void> {
-        this.ensureAlive();
-        if (this.loadingWorld) throw new Error('A world document is already loading');
+        this.assertEditable();
         const next = structuredClone(document);
         if (next.schemaVersion !== 1 || next.objects.length > MAX_OBJECTS ||
             new Set(next.objects.map(({ instanceId }) => instanceId)).size !== next.objects.length) {
             throw new Error('Invalid world document version, size, or instance IDs');
         }
+        this.detachGizmo();
         this.loadingWorld = true;
         const prepared: Instance[] = [];
-        const acquired: { data: ObjectInstance; loaded: LoadedAsset }[] = [];
+        const acquired: string[] = [];
         try {
             const results = await Promise.allSettled(next.objects.map(async (data) => {
                 const loaded = await this.acquireAsset(data);
-                return { data, loaded };
+                acquired.push(data.assetId);
+                this.ensureAlive();
+                return this.makeInstance(data, loaded);
             }));
-            for (const result of results) if (result.status === 'fulfilled') acquired.push(result.value);
-            const failed = results.find((result) => result.status === 'rejected');
-            if (failed) throw failed.reason;
+            const failures: AssetFailure[] = [];
+            for (const [i, result] of results.entries()) {
+                if (result.status === 'fulfilled') prepared.push(result.value);
+                else {
+                    const { instanceId, assetId } = next.objects[i];
+                    failures.push({ instanceId, assetId, error: result.reason });
+                }
+            }
+            if (failures.length) throw new WorldLoadError(failures);
             this.ensureAlive();
-            for (const { data, loaded } of acquired) prepared.push(this.makeInstance(data, loaded));
             this.worldRevision++;
             this.select(null);
-            for (const id of this.instances.keys()) this.removeObject(id);
+            for (const instance of this.instances.values()) this.releaseInstance(instance);
+            this.instances.clear();
+            this.replaceEnvironment(next.environmentId, next.settings.background);
             this.document = { ...next, objects: [] };
             this.applySettings();
-            this.setCamera(next.camera);
+            this.applyCamera(next.camera);
             for (const instance of prepared) this.insert(instance);
             prepared.length = 0;
             acquired.length = 0;
-            for (const { assetId, instanceId } of next.objects) this.emit('objectLoaded', { assetId, instanceId });
         } finally {
             for (const { entity } of prepared) entity.destroy();
-            for (const { data } of acquired) this.assets.release(data.assetId);
+            for (const id of acquired) this.assets.release(id);
             this.loadingWorld = false;
+            if (!this.destroyed) this.attachGizmo();
         }
+        this.history.clear();
+        this.emit('worldChanged', { reason: 'load' });
+        for (const { assetId, instanceId } of next.objects) this.emit('objectLoaded', { assetId, instanceId });
+    }
+
+    setGrid(grid: WorldDocument['settings']['grid']): void {
+        const previous = this.document.settings.grid;
+        if (grid.visible === previous.visible && grid.size === previous.size) return;
+        this.applyGrid(grid);
+        this.emit('worldChanged', { reason: 'settings' });
     }
 
     private applySettings(): void {
         const { settings } = this.document;
-        this.setSnap(settings.snap);
-        this.camera.camera!.clearColor = new Color().fromString(settings.background);
-        if (settings.grid.size !== this.gridSize) {
-            this.gridSize = settings.grid.size;
+        this.applySnapSettings(settings.snap);
+        this.applyGrid(settings.grid);
+    }
+
+    private applyGrid(grid: WorldDocument['settings']['grid']): void {
+        this.document.settings.grid = { ...grid };
+        if (grid.size !== this.gridSize) {
+            this.gridSize = grid.size;
             this.gridLines = [];
             const edge = 40 * this.gridSize;
             for (let i = -40; i <= 40; i++) {
@@ -578,6 +815,11 @@ export class PocketWorld {
             this.camera.lookAt(target);
             this.controls.reset(target, position);
         }
+        const camera = this.readCamera();
+        if (this.lastCamera && this.cameraChanged(this.lastCamera, camera)) {
+            this.lastCamera = camera;
+            this.emit('worldChanged', { reason: 'settings' });
+        }
         if (!this.options.preview && this.document.settings.grid.visible) {
             this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
         }
@@ -612,6 +854,7 @@ export class PocketWorld {
         this.instances.clear();
         this.picker?.destroy();
         this.picker = undefined;
+        this.disposeEnvironment?.();
         if (this.options.preview) {
             // AppBase may defer disposal until the current frame has finished.
             const releaseContext = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');

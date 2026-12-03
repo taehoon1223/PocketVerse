@@ -11,10 +11,11 @@ npm run fixtures
 npm run dev
 ```
 
-Sandbox 주소는 `http://127.0.0.1:5173/sandbox/`다. 기본 장면에서 32,768 Gaussian 픽스처 5개가 하나의 Asset을 공유한다.
+Sandbox 주소는 `http://127.0.0.1:5173/sandbox/`다. 기본 책상 장면에서 32,768 Gaussian 픽스처 5개가 하나의 Asset을 공유한다.
 
 - 좌클릭으로 선택하고 우클릭 드래그로 회전한다. 가운데 버튼 드래그로 이동하고 휠로 확대·축소한다.
 - W/E/R로 이동·회전·크기 Gizmo를 바꾼다. Ctrl+D로 선택을 복제하고 Delete로 삭제한다. Snap 체크박스가 현재 월드의 스냅 설정을 적용한다.
+- Environment에서 환경을 바꾼다. Object 목록에는 숨긴 인스턴스도 표시되며 Visible과 Locked에서 표시와 잠금을 편집한다. Ctrl+Z로 실행을 취소하고 Ctrl+Shift+Z 또는 Ctrl+Y로 다시 실행한다.
 - Save와 Restore는 localStorage를 사용한다. 저장된 월드는 새로고침 시 복원된다. Download JSON은 월드 문서를 내려받는다.
 
 외부 PLY는 `ply` 파라미터를 반복해 전달한다. 각 URL 값은 URL 인코딩한다. 다른 출처의 PLY는 해당 서버에서 CORS 읽기를 허용해야 한다.
@@ -32,7 +33,7 @@ http://127.0.0.1:5173/sandbox/?ply=%2Fdata%2Fphase1%2Fintegration%2Ffirst.ply&pl
 `npm run build`로 `dist/`에 ESM과 타입 선언을 생성한다. 앱은 패키지의 `PocketWorld`를 가져온다.
 
 ```ts
-import { PocketWorld } from '@pocketverse/engine';
+import { createWorldDocument, PocketWorld } from '@pocketverse/engine';
 
 const world = await PocketWorld.create({
     canvas,
@@ -41,14 +42,11 @@ const world = await PocketWorld.create({
         return { url: asset.plyUrl, normalization: asset.normalization };
     },
 });
-const unsubscribe = world.on('transformChanged', ({ instanceId, before, after }) => {
-    history.record(instanceId, before, after);
-});
+await world.loadWorldState(createWorldDocument(crypto.randomUUID(), 'env.desk', 'My Desk'));
 const instanceId = await world.addObject({ assetId, name: 'Desk ornament' });
 world.select(instanceId);
 const document = world.getWorldState();
 await world.loadWorldState(document);
-unsubscribe();
 world.destroy();
 ```
 
@@ -63,6 +61,11 @@ npm run test:browser
 $env:POCKETVERSE_ENGINE_INTEGRATION = '1'
 npm run test:int
 npm run benchmark:int
+npm run fixtures -- phase3
+npm run test:phase3
+npm run benchmark:phase3
 ```
 
 브라우저 검증은 설치된 headed Chrome에서 실행한다. 통합 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)
+
+Phase 3 실행은 같은 GPU 잠금 아래에서 환경별 편집과 1080p 성능을 검증하고, 새 로그와 증거를 `phase3/engine/`에 기록한다. Sandbox에 `?phase1`을 붙이면 초기 그리드 장면을 연다. [Phase 3 엔진 보고서](../docs/benchmarks/PHASE3_ENGINE.md)

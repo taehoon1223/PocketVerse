@@ -24,6 +24,14 @@
         <p>W Translate · E Rotate · R Scale · Ctrl+D Duplicate · Delete Remove</p>
         <p>Left click Select · Right drag Orbit · Middle drag Pan · Wheel Zoom</p>
         <div>
+            <label>Environment <select id="environment"></select></label>
+            <button id="undo" disabled title="Ctrl+Z">Undo</button>
+            <button id="redo" disabled title="Ctrl+Shift+Z or Ctrl+Y">Redo</button>
+            <label>Object <select id="object"><option value="">None</option></select></label>
+            <label><input id="visible" type="checkbox" disabled> Visible</label>
+            <label><input id="locked" type="checkbox" disabled> Locked</label>
+        </div>
+        <div>
             <button id="save">Save</button>
             <button id="restore">Restore</button>
             <button id="export">Download JSON</button>

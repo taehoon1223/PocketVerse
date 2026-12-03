@@ -460,6 +460,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -661,6 +671,534 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/worlds": {
+      "get": {
+        "summary": "List Worlds",
+        "operationId": "list_worlds_api_v1_worlds_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldList"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create World",
+        "operationId": "create_world_api_v1_worlds_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldRecord"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{worldId}": {
+      "get": {
+        "summary": "Get World",
+        "operationId": "get_world_api_v1_worlds__worldId__get",
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldRecord"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "put": {
+        "summary": "Replace World",
+        "operationId": "replace_world_api_v1_worlds__worldId__put",
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldRecord"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://pocketverse.local/schemas/world.schema.json",
+                "title": "PocketVerse World Document",
+                "description": "Save/restore unit of a world. Owned by the Coordinator; see docs/DATA_MODEL.md section 4.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "schemaVersion",
+                  "worldId",
+                  "name",
+                  "environmentId",
+                  "camera",
+                  "settings",
+                  "objects"
+                ],
+                "properties": {
+                  "schemaVersion": {
+                    "const": 1
+                  },
+                  "worldId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "environmentId": {
+                    "type": "string",
+                    "pattern": "^env\\.[a-z0-9-]+$"
+                  },
+                  "camera": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "position",
+                      "target",
+                      "fovDeg"
+                    ],
+                    "properties": {
+                      "position": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "target": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "fovDeg": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "maximum": 179
+                      }
+                    }
+                  },
+                  "settings": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "grid",
+                      "snap",
+                      "background"
+                    ],
+                    "properties": {
+                      "grid": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "visible",
+                          "size"
+                        ],
+                        "properties": {
+                          "visible": {
+                            "type": "boolean"
+                          },
+                          "size": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        }
+                      },
+                      "snap": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "enabled",
+                          "translate",
+                          "rotateDeg",
+                          "scale"
+                        ],
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "translate": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "rotateDeg": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "scale": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          }
+                        }
+                      },
+                      "background": {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      }
+                    }
+                  },
+                  "objects": {
+                    "type": "array",
+                    "maxItems": 64,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "instanceId",
+                        "assetId",
+                        "name",
+                        "position",
+                        "rotation",
+                        "scale",
+                        "visible",
+                        "locked"
+                      ],
+                      "properties": {
+                        "instanceId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "assetId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "position": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        "rotation": {
+                          "description": "Quaternion [x, y, z, w] (PlayCanvas Quat order).",
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 4,
+                          "maxItems": 4
+                        },
+                        "scale": {
+                          "type": "array",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 3,
+                          "maxItems": 3
+                        },
+                        "visible": {
+                          "type": "boolean"
+                        },
+                        "locked": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename World",
+        "operationId": "rename_world_api_v1_worlds__worldId__patch",
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameWorld"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldRecord"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete World",
+        "operationId": "delete_world_api_v1_worlds__worldId__delete",
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           }
         }
       }
@@ -1052,6 +1590,28 @@
           "thumbnail"
         ],
         "title": "AssetUrls"
+      },
+      "CreateWorld": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "environmentId": {
+            "type": "string",
+            "pattern": "^env\\.[a-z0-9-]+$",
+            "title": "Environmentid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "environmentId"
+        ],
+        "title": "CreateWorld"
       },
       "ErrorDetails": {
         "properties": {
@@ -1542,6 +2102,22 @@
         ],
         "title": "RenameAsset"
       },
+      "RenameWorld": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RenameWorld"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1581,6 +2157,277 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorldItem": {
+        "properties": {
+          "worldId": {
+            "type": "string",
+            "title": "Worldid"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "environmentId": {
+            "type": "string",
+            "pattern": "^env\\.[a-z0-9-]+$",
+            "title": "Environmentid"
+          },
+          "objectCount": {
+            "type": "integer",
+            "title": "Objectcount"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worldId",
+          "name",
+          "environmentId",
+          "objectCount",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "WorldItem"
+      },
+      "WorldList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorldItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "WorldList"
+      },
+      "WorldRecord": {
+        "properties": {
+          "world": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://pocketverse.local/schemas/world.schema.json",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "worldId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              "environmentId": {
+                "type": "string",
+                "pattern": "^env\\.[a-z0-9-]+$"
+              },
+              "camera": {
+                "properties": {
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "target": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "fovDeg": {
+                    "type": "number",
+                    "maximum": 179.0,
+                    "exclusiveMinimum": 0.0
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "position",
+                  "target",
+                  "fovDeg"
+                ]
+              },
+              "settings": {
+                "properties": {
+                  "grid": {
+                    "properties": {
+                      "visible": {
+                        "type": "boolean"
+                      },
+                      "size": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "visible",
+                      "size"
+                    ]
+                  },
+                  "snap": {
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "translate": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      },
+                      "rotateDeg": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      },
+                      "scale": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "enabled",
+                      "translate",
+                      "rotateDeg",
+                      "scale"
+                    ]
+                  },
+                  "background": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "grid",
+                  "snap",
+                  "background"
+                ]
+              },
+              "objects": {
+                "items": {
+                  "properties": {
+                    "instanceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "assetId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "minLength": 1
+                    },
+                    "position": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 3,
+                      "minItems": 3
+                    },
+                    "rotation": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 4,
+                      "minItems": 4,
+                      "description": "Quaternion [x, y, z, w] (PlayCanvas Quat order)."
+                    },
+                    "scale": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 3,
+                      "minItems": 3
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "locked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "instanceId",
+                    "assetId",
+                    "name",
+                    "position",
+                    "rotation",
+                    "scale",
+                    "visible",
+                    "locked"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 64
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "schemaVersion",
+              "worldId",
+              "name",
+              "environmentId",
+              "camera",
+              "settings",
+              "objects"
+            ],
+            "title": "PocketVerse World Document",
+            "description": "Save/restore unit of a world. Owned by the Coordinator; see docs/DATA_MODEL.md section 4."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updatedat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "world",
+          "createdAt",
+          "updatedAt"
+        ],
+        "title": "WorldRecord"
       }
     }
   }

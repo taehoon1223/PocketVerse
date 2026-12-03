@@ -1,3 +1,5 @@
+import { requireEnvironment } from './environments.js';
+
 export type Vec3Tuple = [number, number, number];
 export type QuatTuple = [number, number, number, number];
 
@@ -56,17 +58,18 @@ export function defaultIdolNormalization(centers: Float32Array): Normalization {
     };
 }
 
-export function createWorldDocument(worldId: string): WorldDocument {
+export function createWorldDocument(worldId: string, environmentId: string, name: string): WorldDocument {
+    const environment = requireEnvironment(environmentId);
     return {
         schemaVersion: 1,
         worldId,
-        name: 'PocketVerse',
-        environmentId: 'env.desk',
-        camera: { position: [2.5, 1.8, 3], target: [0, 0.6, 0], fovDeg: 55 },
+        name,
+        environmentId,
+        camera: structuredClone(environment.camera),
         settings: {
             grid: { visible: true, size: 0.1 },
             snap: { enabled: false, translate: 0.1, rotateDeg: 15, scale: 0.1 },
-            background: '#14121a',
+            background: environment.background,
         },
         objects: [],
     };

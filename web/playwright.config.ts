@@ -4,12 +4,12 @@ import { defineConfig } from '@playwright/test';
 const realE2E = process.env.POCKETVERSE_E2E_REAL === '1';
 export const dataDir = resolve(process.env.POCKETVERSE_DATA_DIR ?? 'D:/Side_project/PocketVerse/.data');
 export const evidenceDir = resolve(
-    process.env.POCKETVERSE_E2E_EVIDENCE_DIR ?? resolve(dataDir, realE2E ? 'phase2/int' : 'phase2/web'),
+    process.env.POCKETVERSE_E2E_EVIDENCE_DIR ?? resolve(dataDir, realE2E ? 'phase2/int' : 'phase3/web'),
 );
 
 export default defineConfig({
     testDir: './tests/browser',
-    testMatch: realE2E ? 'real.spec.ts' : 'studio.spec.ts',
+    testMatch: realE2E ? ['real.spec.ts', 'real-worlds.spec.ts'] : ['studio.spec.ts', 'worlds.spec.ts'],
     outputDir: resolve(evidenceDir, 'playwright-results'),
     workers: 1,
     timeout: 90_000,
@@ -33,6 +33,6 @@ export default defineConfig({
         command: 'npm run dev',
         url: 'http://127.0.0.1:5173',
         reuseExistingServer: false,
-        env: { VITE_API_MODE: 'mock' },
+        env: { VITE_API_MODE: 'mock', VITE_WORLD_EDITOR_TEST: '1' },
     },
 });
