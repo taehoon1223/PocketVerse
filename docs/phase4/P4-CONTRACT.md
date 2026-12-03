@@ -1,6 +1,6 @@
 # Phase 4 공통 계약 (Supabase · Backend · GPU Worker · Web)
 
-상태: v1 (2026-12-03, Coordinator). P4-BACKEND, P4-GPU, P4-WEB가 함께 따르는 정본이다. 변경은 Coordinator만 한다.
+상태: v1.1 (2026-12-03, Coordinator. §0 실행 방식 변경). P4-BACKEND, P4-GPU, P4-WEB가 함께 따르는 정본이다. 변경은 Coordinator만 한다.
 
 기계 검증용 정본:
 - `shared/schemas/generation-job.schema.json` (요청 v2)
@@ -11,8 +11,14 @@
 Phase 2·3 계약의 오류 형식, 환경 카탈로그, World 문서 형식, 엔진 API는 유지한다. 이 문서가 바꾸는 것은 저장소·인증·소유권·공유다.
 
 ## 0. 범위와 원칙
-- **Supabase는 로컬 스택만 쓴다.** Supabase CLI가 Docker로 띄우는 Auth·Postgres·Storage다.
+- **Supabase는 로컬 스택만 쓴다.** Docker로 띄우는 Auth·Postgres·Storage다.
   - 클라우드 프로젝트는 만들지 않는다. 모델 라이선스 검토 전 로컬 연구·개발 제한(`docs/LICENSE_REVIEW.md`)을 지키기 위해서다.
+  - **실행 방식 (v1.1, 2026-12-03):** Supabase CLI 대신 공식 self-hosting Compose 구성을 쓴다.
+    - 바꾼 이유: Windows Docker Desktop에서 CLI 2.122.1과 3.5.0(실험 Docker 런타임) 모두 54321·54322를 0.0.0.0에 게시했다. 설정으로 바꿀 방법도 없었다(근거: `.data/phase4/backend/initial-bindings.log`, `supabase-v3-bindings.log`).
+    - Compose 구성은 `supabase/`에 둔다. 이미지 버전과 출처 커밋을 고정하고, 필요한 서비스만 넣는다.
+    - 모든 호스트 게시는 127.0.0.1이다. 비밀값은 이 PC에서 새로 생성한다.
+    - 초기화는 `scripts/start-supabase.ps1 -Reset`이다. 프로젝트 전용 볼륨만 지우고 `supabase/migrations/`를 순서대로 적용한다.
+    - 마이그레이션 파일은 Supabase CLI 형식을 유지한다.
 - **모든 포트는 127.0.0.1에만 열려야 한다.**
   - Supabase CLI가 0.0.0.0에 바인딩하면 설정으로 바꿀 수 있는지 확인한다.
   - 바꿀 수 없으면 우회하지 말고 `ask`로 보고한다. Coordinator가 결정한다.
@@ -134,7 +140,7 @@ app.world_objects (world_id uuid → app.worlds ON DELETE CASCADE, instance_id u
 
 ## 7. 공통 실행 규칙
 - **로컬 Supabase 스택:** 기계에 하나만 띄운다.
-  - 시작·중지·초기화(`supabase start/stop/db reset` 등)는 P4-BACKEND만 한다.
+  - 시작·중지·초기화(`scripts/start-supabase.ps1`, `-Reset` 등)는 P4-BACKEND만 한다. P4-INT에서는 INT 담당이 한다.
   - 다른 Worker는 실행 중인 스택을 쓰기만 한다.
 - **Compose Redis:** 127.0.0.1:6379를 그대로 쓴다.
 - **GPU:** GPU를 쓰는 테스트는 GPU 잠금(`.data/locks/`) 규칙을 따른다.
