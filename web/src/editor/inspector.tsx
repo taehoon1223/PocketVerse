@@ -22,7 +22,7 @@ function VectorField({ label, values, onChange, disabled }: {
     return <fieldset className="editor-vector" disabled={disabled}>
         <legend>{label}</legend>
         <div>{['X', 'Y', 'Z'].map((axis, index) => <label key={axis}>
-            <span>{axis}</span><NumberField aria-label={`${label} ${axis}`} value={values[index]} onCommit={(value) => onChange(index, value)} />
+            <span>{axis}</span><NumberField aria-label={`${label} ${axis}`} value={values[index]} rounded onCommit={(value) => onChange(index, value)} />
         </label>)}</div>
     </fieldset>;
 }
