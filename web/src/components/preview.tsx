@@ -1,0 +1,75 @@
+import { LoaderCircle, Mouse, Orbit, Pause, Play } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { Normalization, PocketWorld } from '@pocketverse/engine';
+import { ErrorText } from './common';
+import { Button } from './ui/button';
+
+export function Preview({ id, url, normalization }: { id: string; url: string; normalization?: Normalization }) {
+    const host = useRef<HTMLDivElement>(null);
+    const controller = useRef<PocketWorld | null>(null);
+    const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+    const [rotating, setRotating] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+    useEffect(() => {
+        let stopped = false;
+        let world: PocketWorld | undefined;
+        const canvas = document.createElement('canvas');
+        canvas.setAttribute('aria-label', '3D 오브젝트 보기');
+        host.current!.append(canvas);
+
+        function showError() {
+            if (stopped) return;
+            controller.current = null;
+            world?.destroy();
+            setState('error');
+        }
+        canvas.addEventListener('webglcontextlost', showError);
+
+        async function load() {
+            try {
+                const { PocketWorld } = await import('@pocketverse/engine');
+                if (stopped) return;
+                world = await PocketWorld.create({ canvas, preview: true, resolveAsset: () => ({ url, normalization }) });
+                if (stopped) {
+                    world.destroy();
+                    return;
+                }
+                world.on('autoRotateChanged', setRotating);
+                await world.addObject({ assetId: id });
+                if (stopped) return;
+                if (!world.frameObjects() || !world.getStats().gaussianCount) throw new Error('Empty PLY');
+                controller.current = world;
+                world.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                setState('ready');
+            } catch {
+                showError();
+            }
+        }
+        void load();
+        return () => {
+            stopped = true;
+            controller.current = null;
+            canvas.removeEventListener('webglcontextlost', showError);
+            world?.destroy();
+            canvas.remove();
+        };
+    }, [id, url, normalization, attempt]);
+
+    return <section className="viewport panel" aria-label="360° 미리보기">
+        <div className="viewport-canvas" ref={host} />
+        <span className="viewport-label"><Orbit size={18} /> 360° 미리보기</span>
+        {state === 'loading' && <div className="viewport-overlay" role="status">
+            <LoaderCircle size={30} className="animate-spin" /> 3D 오브젝트를 불러오는 중…
+        </div>}
+        {state === 'error' && <div className="viewport-overlay">
+            <ErrorText>3D 오브젝트를 불러오지 못했어요. PLY 파일과 브라우저의 WebGL 상태를 확인해 주세요.</ErrorText>
+            <Button variant="secondary" onClick={() => { setState('loading'); setAttempt((value) => value + 1); }}>다시 불러오기</Button>
+        </div>}
+        {state === 'ready' && <div className="viewport-tools">
+            <span><Mouse size={17} /> 드래그하여 돌리기</span>
+            <Button variant="secondary" onClick={() => controller.current?.setAutoRotate(!rotating)}>
+                {rotating ? <Pause /> : <Play />} {rotating ? '자동 회전 멈추기' : '자동 회전 시작'}
+            </Button>
+        </div>}
+    </section>;
+}

@@ -44,7 +44,7 @@
 - **아쉬운 점 1:** P1-INT용 PLY 생성 스크립트가 `.data`에만 있다. Phase 2의 `gpu_worker/`가 정식 생성 경로가 된다.
 - **아쉬운 점 2:** Chrome 벤치마크에서 창 가림·절전으로 약 1 Hz 스로틀링이 관측됐다. 회피 설정은 `engine/scripts/`에 있다. Phase 5 재측정 때도 같은 설정을 쓴다.
 
-## Phase 2 — 이미지 생성 파이프라인 (진행 중, 2026-12-03 시작)
+## Phase 2 — 이미지 생성 파이프라인 (완료, 2026-12-03)
 
 공통 계약: `docs/phase2/P2-CONTRACT.md`, `shared/schemas/generation-job.schema.json`
 
@@ -53,15 +53,35 @@
 | P2-BACKEND | Backend Engineer (Codex) | `docs/phase2/P2-BACKEND.md` | `backend/`, `infra/`, Redis·backend 실행 스크립트, `.env.example`, `backend/openapi.json` |
 | P2-GPU | AI Engineer (Codex) | `docs/phase2/P2-GPU.md` | `gpu_worker/`, 필요한 `ai/` 변경, `docs/benchmarks/PHASE2_GPU_WORKER.md` |
 | P2-WEB | Frontend Engineer (Codex) | `docs/phase2/P2-WEB.md` | `web/`, 엔진 미리보기 API |
-| P2-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase2`에서 실제 업로드 → 생성 → 미리보기 E2E |
+| P2-INT | Frontend Engineer (P2-WEB Worker 연속) | `docs/phase2/P2-INT.md` | 로컬 `integration/phase2`에서 실제 업로드 → 생성 → 미리보기 E2E, 실패 경로, `docs/benchmarks/PHASE2_INT_REPORT.md` |
 
 의존성: P2-BACKEND ∥ P2-GPU ∥ P2-WEB (계약으로만 연결) → P2-INT
 
 ### Phase 2 종료 기준
-- [ ] 브라우저에서 실제 사진 업로드 → 실제 Idol 생성 → 360° 미리보기까지 동작 (headed Playwright E2E)
-- [ ] 실패 경로(잘못된 이미지, 대기 취소, GPU 오류)가 사용자 문구로 표시되고 성공처럼 보이지 않음
-- [ ] API·GPU Worker·Web 테스트 통과, Worker 경로의 생성 시간·VRAM 측정
-- [ ] 모든 서비스가 127.0.0.1에만 바인딩, 비밀값·업로드·생성물이 Git에 없음
+근거 보고서는 `docs/benchmarks/PHASE2_GPU_WORKER.md`(GPU Worker)와 `PHASE2_INT_REPORT.md`(통합)다. 원본은 `.data/phase2/`에 있다.
+
+- [x] 브라우저에서 실제 사진 업로드 → 실제 Idol 생성 → 360° 미리보기까지 동작 (headed Playwright E2E)
+  - 입력은 `real` 모드, Medium이다. 클릭부터 첫 렌더링 픽셀까지 113.5초였다(모델 로드 직후 첫 작업, 컴파일 포함).
+  - PLY의 SHA-256이 API 본문, `X-Content-SHA256` 헤더, `meta.json`, 디스크 파일에서 모두 일치했다.
+  - 정면 화면에서 오브젝트가 똑바로 서서 입력 시점을 향하는 것을 Coordinator가 확인했다(normalization v2).
+- [x] 실패 경로(잘못된 이미지, 대기 취소, GPU 오류)가 사용자 문구로 표시되고 성공처럼 보이지 않음
+  - 실서비스에서 확인한 것: `IMAGE_INVALID_FORMAT`, 대기 작업 취소, 실제 `JOB_TIMEOUT` 뒤 같은 PID로 복구, Worker 꺼짐 안내와 재시작 후 대기 작업 처리
+  - `GPU_OOM` 복구는 P2-GPU 실제 GPU 테스트가 근거다.
+- [x] API·GPU Worker·Web 테스트 통과, Worker 경로의 생성 시간·VRAM 측정
+  - 테스트: backend 42, gpu_worker CPU 18, ai CPU 24, GPU 4, web Vitest 27, engine Vitest 12, Playwright 실서비스 6 + 회귀 9가 모두 통과했다.
+  - Medium 웜 중앙값은 70.03초(Phase 1은 70.18초)다.
+- [x] 모든 서비스가 127.0.0.1에만 바인딩, 비밀값·업로드·생성물이 Git에 없음
+  - 6379·8000·5173 LISTEN이 모두 127.0.0.1이었다.
+  - 추적 파일 검사에서 업로드·PLY·토큰·가중치는 0개였다. 이미지는 Phase 1의 절차적 픽스처 벤치마크 PNG 3개뿐이다.
+
+### Phase 3로 넘기는 사항
+- **VRAM 여유가 작다:** Worker가 상주하면 생성 중 GPU 전용 메모리는 7,542 MiB, 미리보기 중은 7,410 MiB다(총 8,151 MiB). 에디터에서 여러 오브젝트를 렌더링할 때 Worker 상주 상태로 측정하고, 부족하면 저VRAM 모드나 Worker 정지 안내를 검토한다.
+- **Worker 시작 비용:** 모델 로드에 약 95~104초가 걸리고, 시작 후 첫 작업은 컴파일 때문에 약 111초다. UI의 "모델 불러오는 중" 안내가 이를 전제로 한다.
+- **미리보기 화면 맞춤:** 미리보기에서 오브젝트가 작게 보인다. 바깥쪽 Gaussian 때문에 경계가 커진 탓으로 보인다(미확인). 에디터 카메라 작업 때 함께 다룬다.
+- **입력 경로 검증:** GPU Worker는 `inputPath`가 `storage/uploads/local` 아래인지 확인하지 않는다. Phase 4 다중 사용자 전에 고친다.
+- **업로드 원본 보관:** 업로드 원본은 지워지지 않고 쌓인다. 보관 정책은 Phase 4 저장소 전환 때 정한다.
+- **실행 환경:** 이제 Redis는 Compose(`pocketverse-redis-1`)로 실행한다. Docker Desktop이 꺼진 상태에서 `start-redis.ps1`이 Docker를 켜는 경로는 아직 실검증하지 않았다.
+- **경고 (Phase 5 정리 대상):** 웹 빌드의 엔진 청크 크기 경고(2.2 MB, gzip 567 kB)와 Starlette의 httpx 사용 중단 경고
 
 ## Phase 3 — 월드 에디터
 3D Engine Engineer: 환경 템플릿 3종, Gizmo·Snap 완성, Undo/Redo 명령 모델, 저장/복원.
