@@ -1,6 +1,6 @@
 # PocketVerse API 명세
 
-상태: **초안** (2026-12-02). Phase 2 착수 시 Backend Engineer가 FastAPI 구현과 함께 확정하고 OpenAPI(`/api/v1/openapi.json`)를 정본으로 삼는다. Phase 1에서는 구현하지 않는다.
+상태: **초안** (2026-12-02). Phase 2 구현 범위와 응답 형식은 `docs/phase2/P2-CONTRACT.md` §6이 우선한다(2026-12-03). 구현 후에는 OpenAPI(`/api/v1/openapi.json`, 스냅샷 `backend/openapi.json`)가 정본이다.
 
 ## 공통
 - Base path: `/api/v1`
@@ -19,7 +19,9 @@
 | `NOT_FOUND` | 404 | 없음 또는 접근 권한 없음 (존재 여부 노출 금지) |
 | `ASSET_IN_USE` | 409 | 월드에서 참조 중인 Asset 삭제 시도. `details.worlds = [{worldId, name}]` |
 | `QUEUE_FULL` | 503 | 대기열 상한 초과 |
+| `JOB_NOT_CANCELABLE` | 409 | 이미 실행 중인 작업 취소 시도 |
 | `GPU_OOM` | (작업 오류) | 추론 중 GPU 메모리 부족 |
+| `INPUT_INVALID` | (작업 오류) | GPU Worker가 저장된 입력을 읽거나 검증하지 못함 |
 | `MODEL_UNAVAILABLE` | (작업 오류) | 모델 로드 실패 / 접근 권한 없음 |
 | `JOB_TIMEOUT` | (작업 오류) | 작업 시간 초과 |
 | `INTERNAL` | 500 | 기타 |

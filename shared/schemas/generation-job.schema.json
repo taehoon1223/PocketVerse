@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pocketverse.local/schemas/generation-job.schema.json",
+  "title": "PocketVerse generation job contract (Phase 2)",
+  "description": "Backend -> gpu_worker RQ job kwargs, gpu_worker -> backend progress meta, and the gpu_worker status key. See docs/phase2/P2-CONTRACT.md.",
+  "$defs": {
+    "uuid": { "type": "string", "format": "uuid" },
+    "isoTime": { "type": "string", "format": "date-time" },
+    "stage": { "enum": ["preprocessing", "encoding", "sampling", "decoding", "saving"] },
+    "errorCode": { "enum": ["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "INTERNAL"] },
+    "jobError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/errorCode" },
+        "message": { "type": "string", "maxLength": 2000 }
+      }
+    },
+    "request": {
+      "description": "RQ job kwargs for gpu_worker.jobs.generate",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "jobId", "ownerId", "inputPath", "mode", "quality", "seed", "name"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "jobId": { "$ref": "#/$defs/uuid" },
+        "ownerId": { "const": "local", "description": "Phase 2-3 local single user. Phase 4 replaces with a user UUID." },
+        "inputPath": { "type": "string", "minLength": 1, "description": "Absolute path of the stored upload" },
+        "mode": { "enum": ["real", "synthetic"] },
+        "quality": { "enum": ["low", "medium", "high", "ultra"] },
+        "seed": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "progress": {
+      "description": "job.meta['pocketverse'] written by gpu_worker",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "progress", "updatedAt"],
+      "properties": {
+        "stage": { "$ref": "#/$defs/stage" },
+        "progress": { "type": "number", "minimum": 0, "maximum": 1, "description": "Overall progress 0..1" },
+        "updatedAt": { "$ref": "#/$defs/isoTime" },
+        "assetId": { "$ref": "#/$defs/uuid" },
+        "error": { "$ref": "#/$defs/jobError" }
+      }
+    },
+    "workerStatus": {
+      "description": "JSON value of Redis key pocketverse:gpu-worker (TTL 30 s)",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "pid", "startedAt", "updatedAt", "modelLoaded", "memoryFraction", "optimize", "lowVram", "currentJobId"],
+      "properties": {
+        "state": { "enum": ["loading", "ready", "busy", "error"] },
+        "pid": { "type": "integer" },
+        "startedAt": { "$ref": "#/$defs/isoTime" },
+        "updatedAt": { "$ref": "#/$defs/isoTime" },
+        "modelLoaded": { "type": "boolean" },
+        "device": { "type": "string" },
+        "memoryFraction": { "type": ["number", "null"] },
+        "optimize": { "type": "boolean" },
+        "lowVram": { "type": "boolean" },
+        "currentJobId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "error": { "oneOf": [{ "$ref": "#/$defs/jobError" }, { "type": "null" }] }
+      }
+    }
+  }
+}

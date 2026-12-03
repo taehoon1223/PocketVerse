@@ -15,7 +15,7 @@
 | `docs/API_SPEC.md` | REST API 초안 |
 | `docs/IMPLEMENTATION_PLAN.md` | Phase 계획과 종료 기준 |
 | `docs/LICENSE_REVIEW.md` | 라이선스 검토, 사용자 조치 항목 |
-| `docs/phase1/*.md` | Phase 1 Worker 작업 명세 |
+| `docs/phase1/*.md`, `docs/phase2/*.md` | Phase별 Worker 작업 명세. Phase 2 공통 계약은 `docs/phase2/P2-CONTRACT.md` |
 | `AGENTS.md` | Codex Worker 공통 규칙 |
 
 ## Coordinator 규칙

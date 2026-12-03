@@ -44,11 +44,24 @@
 - **아쉬운 점 1:** P1-INT용 PLY 생성 스크립트가 `.data`에만 있다. Phase 2의 `gpu_worker/`가 정식 생성 경로가 된다.
 - **아쉬운 점 2:** Chrome 벤치마크에서 창 가림·절전으로 약 1 Hz 스로틀링이 관측됐다. 회피 설정은 `engine/scripts/`에 있다. Phase 5 재측정 때도 같은 설정을 쓴다.
 
-## Phase 2 — 이미지 생성 파이프라인
-Backend Engineer: FastAPI(`/generations`, `/assets`), 업로드 검증, Redis + RQ, Docker Compose(Redis), `.env.example`.
-AI Engineer: `gpu_worker/` (모델 1회 로드, 동시 1개, 단계별 상태, OOM 처리), 결과 저장 + `meta.json`.
-Frontend Engineer: React/Vite/Tailwind/shadcn 기반, 업로드·진행 상태·360° 미리보기 화면 (엔진 패키지 사용).
-종료 기준: 브라우저에서 업로드 → 생성 → 미리보기까지 실제 동작, API·Worker 테스트 통과.
+## Phase 2 — 이미지 생성 파이프라인 (진행 중, 2026-12-03 시작)
+
+공통 계약: `docs/phase2/P2-CONTRACT.md`, `shared/schemas/generation-job.schema.json`
+
+| Task | 담당 | 명세 | 산출물 |
+|---|---|---|---|
+| P2-BACKEND | Backend Engineer (Codex) | `docs/phase2/P2-BACKEND.md` | `backend/`, `infra/`, Redis·backend 실행 스크립트, `.env.example`, `backend/openapi.json` |
+| P2-GPU | AI Engineer (Codex) | `docs/phase2/P2-GPU.md` | `gpu_worker/`, 필요한 `ai/` 변경, `docs/benchmarks/PHASE2_GPU_WORKER.md` |
+| P2-WEB | Frontend Engineer (Codex) | `docs/phase2/P2-WEB.md` | `web/`, 엔진 미리보기 API |
+| P2-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase2`에서 실제 업로드 → 생성 → 미리보기 E2E |
+
+의존성: P2-BACKEND ∥ P2-GPU ∥ P2-WEB (계약으로만 연결) → P2-INT
+
+### Phase 2 종료 기준
+- [ ] 브라우저에서 실제 사진 업로드 → 실제 Idol 생성 → 360° 미리보기까지 동작 (headed Playwright E2E)
+- [ ] 실패 경로(잘못된 이미지, 대기 취소, GPU 오류)가 사용자 문구로 표시되고 성공처럼 보이지 않음
+- [ ] API·GPU Worker·Web 테스트 통과, Worker 경로의 생성 시간·VRAM 측정
+- [ ] 모든 서비스가 127.0.0.1에만 바인딩, 비밀값·업로드·생성물이 Git에 없음
 
 ## Phase 3 — 월드 에디터
 3D Engine Engineer: 환경 템플릿 3종, Gizmo·Snap 완성, Undo/Redo 명령 모델, 저장/복원.

@@ -17,7 +17,7 @@
 │  - 업로드 검증, 작업 생성, 상태 조회       │        │  Auth / PostgreSQL    │
 │  - Asset/World CRUD, 공유 링크             │        │  (RLS) / Storage      │
 └───────────────┬──────────────────────────┘        └──────────▲───────────┘
-                │ enqueue (RQ, queue "gpu")                     │ 결과 업로드
+                │ enqueue (RQ, queue "pocketverse-gpu")         │ 결과 업로드
 ┌───────────────▼──────┐     ┌─────────────────────────────────┴─────┐
 │ Redis (Docker/WSL2)  │◄───►│ gpu_worker/ (Windows 네이티브 프로세스)│
 └──────────────────────┘     │  - pocketverse_ai.IdolRunner 1회 로드  │
@@ -35,7 +35,7 @@
 | `engine/` | `@pocketverse/engine` TS 패키지 + `engine/sandbox/` 검증 페이지 | 3D Engine Engineer | 1 |
 | `docs/benchmarks/` | 측정 보고서 (AI: `PHASE1_AI_*`, 엔진: `PHASE1_ENGINE_*`) | 각 Worker | 1 |
 | `backend/` | FastAPI 서버 | Backend Engineer | 2 |
-| `gpu_worker/` | RQ 작업 소비자 (`pocketverse_ai` 사용) | AI Engineer + Backend Engineer 협의 | 2 |
+| `gpu_worker/` | RQ 작업 소비자 (`pocketverse_ai` 사용). backend와의 경계는 `docs/phase2/P2-CONTRACT.md` | AI Engineer | 2 |
 | `web/` | React 앱 | Frontend Engineer | 2~3 |
 | `supabase/migrations/` | DB 스키마, RLS | Backend Engineer | 4 |
 | `infra/`, `scripts/` | Docker Compose, Windows 실행 스크립트 | Backend Engineer (Coordinator 승인) | 2 |
@@ -48,7 +48,12 @@
 
 ### D2. 모델은 프로세스당 1회 로드, GPU 동시 작업 1개
 - `IdolPipeline`은 생성자에서 모든 하위 모델을 GPU로 올린다. GPU Worker 프로세스 시작 시 1회 생성해 재사용한다.
-- CUDA 컨텍스트는 fork 후 사용할 수 없으므로, RQ의 기본 fork 기반 Worker 대신 **작업을 같은 프로세스에서 실행하는 방식**(RQ `SimpleWorker` 등)을 사용한다. Windows는 fork가 없으므로 어차피 필요하다. `[검증 필요: Phase 2에서 RQ 버전별 Windows 동작 확인]`
+- CUDA 컨텍스트는 fork 후 사용할 수 없으므로, RQ의 기본 fork 기반 Worker 대신 **작업을 같은 프로세스에서 실행하는 `SimpleWorker`**를 쓴다. Windows는 fork가 없으므로 어차피 필요하다.
+- rq 3.0.1 소스로 확인한 사항 (2026-12-03):
+  - `rq/worker/worker_classes.py`: `SimpleWorker`는 fork하지 않는다.
+  - `rq/timeouts.py`: `SIGALRM`이 없으면 기본 시간 제한이 `TimerDeathPenalty`(스레드 비동기 예외)다.
+  - `rq/serializers.py`: `JSONSerializer`가 있다.
+- 실제 Windows 동작은 P2-GPU 0단계에서 확인한다. 큐 계약은 `docs/phase2/P2-CONTRACT.md` §4다.
 
 ### D3. 단계별 실행과 진행률
 Idol `__call__`은 내부적으로 `preprocess → image_encoder → sample_flow → decode` 순서다 (`idol/pipeline.py`). 래퍼는 이 공개 메서드들을 같은 순서로 호출해 단계별 시간·VRAM·진행률을 보고한다. 래퍼 경로와 `pipeline(...)` 직접 호출의 결과가 같은 시드에서 동일함을 테스트로 보장한다.
@@ -91,6 +96,13 @@ class PocketWorld {
 ```
 - `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
 - `resolveAsset`은 Phase 2 이후 API 응답(`GET /assets/{id}`, `GET /shared/{token}`의 `assets` 맵)이 URL과 `normalization`을 한 번에 주는 구조와 맞춘 단일 resolver다. (P1-ENGINE 리뷰, 2026-12-02 확정: `resolveAssetUrl` + `resolveNormalization` 두 개를 통합)
+
+### D9. Phase 2~3 로컬 모드 저장소 (2026-12-03)
+- **로그인 전 단계:** Supabase(Phase 4) 전까지는 단일 로컬 사용자(`ownerId` = `null`, 폴더 이름 `local`)다.
+- **파일:** `POCKETVERSE_DATA_DIR/storage/` 아래에 DATA_MODEL §6 키 구조 그대로 저장한다.
+- **작업 상태:** Redis(RQ job + meta)에 두고, 7일 뒤 만료된다.
+- **교체 대비:** backend는 저장소 접근을 인터페이스로 분리한다. Phase 4에서는 Supabase Storage와 DB 구현으로 바꾼다.
+- **세부:** 레이아웃과 게시(staging → rename) 규칙은 `docs/phase2/P2-CONTRACT.md` §3이다.
 
 ### D8. 렌더링 리소스 관리
 - `assetId`당 PlayCanvas `Asset` 1개, 참조 카운트로 공유. 0이 되면 unload/remove.
