@@ -3,6 +3,10 @@ import type { PocketWorld } from '../src/index.js';
 
 export async function sampleFrames(
     app: AppBase, world: PocketWorld, gl: WebGL2RenderingContext, warmupMs: number, sampleMs: number,
+    view = (angle: number): ReturnType<PocketWorld['getWorldState']>['camera'] => ({
+        position: [4.7 * Math.sin(angle), 2.7, 4.7 * Math.cos(angle)],
+        target: [0, 0.45, 0], fovDeg: 55,
+    }),
 ) {
     const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     if (!timer || app.graphicsDevice.gpuProfiler.enabled) throw new Error('Expected an exclusive WebGL2 timer query');
@@ -35,10 +39,7 @@ export async function sampleFrames(
         app.on('update', () => {
             if (drainStarted !== undefined) return;
             const angle = elapsed * 2 * Math.PI / 10000;
-            world.setCamera({
-                position: [4.7 * Math.sin(angle), 2.7, 4.7 * Math.cos(angle)],
-                target: [0, 0.45, 0], fovDeg: 55,
-            });
+            world.setCamera(view(angle));
         }),
         app.on('prerender', () => {
             if (!include) return;
