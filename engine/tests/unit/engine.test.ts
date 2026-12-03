@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FormatsPlugin } from 'ajv-formats';
-import { DragGizmo, Quat, RotateGizmo, Vec3 } from 'playcanvas';
+import { DragGizmo, Entity, Quat, RotateGizmo, Vec3, type AppBase } from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 import { AssetPool } from '../../src/asset-pool.js';
-import { PocketWorld, type Normalization, type ObjectInstance } from '../../src/index.js';
+import { createWorldDocument, PocketWorld, type Normalization, type ObjectInstance } from '../../src/index.js';
+import { History } from '../../src/history.js';
 import { applySnap } from '../../src/snap.js';
-import { createWorldDocument, defaultIdolNormalization, identityTransform } from '../../src/state.js';
+import { defaultIdolNormalization, identityTransform } from '../../src/state.js';
 import { fixtureCounts, makeFixture } from '../../scripts/make-fixtures.mjs';
 
 const addFormats: FormatsPlugin = createRequire(import.meta.url)('ajv-formats');
@@ -18,7 +19,7 @@ describe('World document', () => {
         addFormats(ajv);
         const schema = JSON.parse(readFileSync(new URL('../../../shared/schemas/world.schema.json', import.meta.url), 'utf8'));
         const validate = ajv.compile(schema);
-        const document = createWorldDocument(crypto.randomUUID());
+        const document = createWorldDocument(crypto.randomUUID(), 'env.desk', 'Fixture world');
         const assetId = crypto.randomUUID();
         document.objects = [
             { ...identityTransform(), instanceId: crypto.randomUUID(), assetId, name: 'fixture 1', visible: false, locked: true },
@@ -69,13 +70,15 @@ describe('asset reference counting', () => {
         const mockLoad = vi.fn(async () => ({ normalization: identityTransform() }));
         const mockDispose = vi.fn();
         const world = Object.assign(Object.create(PocketWorld.prototype), {
+            options: { preview: true },
+            history: new History(vi.fn()),
             assets: new AssetPool(mockLoad, mockDispose),
             instances: new Map(),
-            listeners: { objectLoaded: new Set() },
+            listeners: { objectLoaded: new Set(), worldChanged: new Set() },
             pendingAdds: 0,
             worldRevision: 0,
             root: { addChild: vi.fn() },
-            makeInstance: (data: ObjectInstance) => ({ data, entity: { destroy: vi.fn() }, count: 1 }),
+            makeInstance: (data: ObjectInstance) => ({ data, entity: new Entity(data.instanceId, {} as AppBase), count: 1 }),
         }) as PocketWorld;
         const assetId = crypto.randomUUID();
         const normalization = identityTransform();
