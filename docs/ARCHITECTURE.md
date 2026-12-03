@@ -103,6 +103,9 @@ class PocketWorld {
 - **에디터 API (P3-ENGINE, 2026-12-03):**
   - 추가된 것: `ENVIRONMENTS`, `createWorldDocument`, `WorldLoadError`, `setEnvironment`, `updateObject`, `setGrid`, `focusObject`, `undo`/`redo`, 이벤트 `historyChanged`·`worldChanged`
   - 정본은 `docs/phase3/P3-CONTRACT.md` §2다. 환경별 배치 지점과 기본 크기는 `docs/benchmarks/PHASE3_ENGINE.md`에 있다.
+- **읽기 전용 보기 (P4-WEB, 2026-12-03):**
+  - `PocketWorldOptions.readOnly?: boolean`. `true`이면 궤도 회전과 확대·축소만 받고, 이동·선택·Gizmo·편집 그리드를 끈다.
+  - 공유 뷰어 `/s/:token`이 쓴다. 환경과 카메라는 `loadWorldState`로 복원한다. 구현 위치는 `engine/src/pocket-world.ts`다.
 - `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
 - `resolveAsset`은 Phase 2 이후 API 응답(`GET /assets/{id}`, `GET /shared/{token}`의 `assets` 맵)이 URL과 `normalization`을 한 번에 주는 구조와 맞춘 단일 resolver다. (P1-ENGINE 리뷰, 2026-12-02 확정: `resolveAssetUrl` + `resolveNormalization` 두 개를 통합)
 
