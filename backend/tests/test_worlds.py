@@ -1,23 +1,23 @@
 import json
-import logging
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from datetime import datetime, timedelta
-from pathlib import Path
 from threading import Event
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 from jsonschema import ValidationError
 
 from backend import worlds
 from backend.app import MAX_WORLD_BYTES, create_app
 from backend.config import Settings
 from backend.contracts import WORLD_VALIDATOR
-from backend.storage import LocalAssetStore
+from backend.storage import AssetStore
+from backend.tests.supabase_fixtures import as_role
 
 WORLDS = "/api/v1/worlds"
 ASSETS = "/api/v1/assets"
+
+pytestmark = pytest.mark.supabase
 
 
 def assert_error(response, status=422, code="VALIDATION_ERROR"):
@@ -30,6 +30,7 @@ def assert_error(response, status=422, code="VALIDATION_ERROR"):
 def create_world(client, name="World fixture", environment_id="env.desk"):
     response = client.post(WORLDS, json={"name": name, "environmentId": environment_id})
     assert response.status_code == 201, response.text
+    assert response.headers["ETag"] == '"1"'
     return response.json()
 
 
@@ -41,15 +42,15 @@ def instance(asset_id):
     }
 
 
-def test_world_crud_and_defaults(client, tmp_path, fixture_asset):
+def test_world_crud_and_defaults(client, fixture_asset):
     assert client.get(WORLDS).json() == {"items": []}
     created = create_world(client)
     document = created["world"]
     world_id = document["worldId"]
     url = f"{WORLDS}/{world_id}"
-    path = tmp_path / "storage" / "worlds" / "local" / f"{world_id}.json"
     assert str(UUID(world_id)) == world_id
-    assert set(created) == {"world", "createdAt", "updatedAt"}
+    assert set(created) == {"world", "createdAt", "updatedAt", "revision", "share"}
+    assert created["revision"] == 1 and created["share"] is None
     assert created["createdAt"] == created["updatedAt"]
     assert datetime.fromisoformat(created["createdAt"]).utcoffset() == timedelta(0)
     environment = worlds.load_environments()["env.desk"]
@@ -63,14 +64,14 @@ def test_world_crud_and_defaults(client, tmp_path, fixture_asset):
         "objects": [],
     }
     WORLD_VALIDATOR.validate(document)
-    assert json.loads(path.read_bytes()) == created
     assert client.get(url).json() == created
 
-    folder, _, _ = fixture_asset()
-    document["objects"] = [instance(folder.name), instance(folder.name)]
+    asset_id, _, _ = fixture_asset()
+    document["objects"] = [instance(asset_id), instance(asset_id)]
     document["camera"]["position"] = [2, 3, 4]
-    saved = client.put(url, json=document)
+    saved = client.put(url, json=document, headers={"If-Match": '"1"'})
     assert saved.status_code == 200, saved.text
+    assert saved.headers["etag"] == '"2"' and saved.json()["revision"] == 2
     assert saved.json()["world"] == document
     assert saved.json()["createdAt"] == created["createdAt"]
     assert datetime.fromisoformat(saved.json()["updatedAt"]) >= datetime.fromisoformat(created["updatedAt"])
@@ -81,17 +82,17 @@ def test_world_crud_and_defaults(client, tmp_path, fixture_asset):
     assert renamed["world"] == {**document, "name": "월드 fixture"}
     assert renamed["createdAt"] == created["createdAt"]
     assert datetime.fromisoformat(renamed["updatedAt"]) >= datetime.fromisoformat(saved.json()["updatedAt"])
-    assert json.loads(path.read_bytes()) == renamed == client.get(url).json()
+    assert renamed["revision"] == 3
+    assert renamed == client.get(url).json()
     assert client.get(WORLDS).json() == {"items": [{
         "worldId": world_id, "name": "월드 fixture", "environmentId": "env.desk", "objectCount": 2,
         "createdAt": renamed["createdAt"], "updatedAt": renamed["updatedAt"],
     }]}
     deleted = client.delete(url)
     assert deleted.status_code == 204 and not deleted.content
-    assert not path.exists()
     assert client.get(WORLDS).json() == {"items": []}
     assert_error(client.get(url), 404, "NOT_FOUND")
-    assert client.get(f"{ASSETS}/{folder.name}").status_code == 200
+    assert client.get(f"{ASSETS}/{asset_id}").status_code == 200
 
 
 @pytest.mark.parametrize("body", [
@@ -139,13 +140,13 @@ def test_replace_world_rejects_invalid_document(client, fixture_asset, invalid):
     elif invalid == "environmentId":
         document["environmentId"] = "env.unknown"
     elif invalid == "instanceId":
-        obj = instance(fixture_asset()[0].name)
+        obj = instance(fixture_asset()[0])
         document["objects"] = [obj, {**obj, "instanceId": obj["instanceId"].upper()}]
     else:
         missing = [str(uuid4()), str(uuid4())]
-        document["objects"] = [instance(asset_id) for asset_id in [*missing, missing[0], fixture_asset()[0].name]]
+        document["objects"] = [instance(asset_id) for asset_id in [*missing, missing[0], fixture_asset()[0]]]
 
-    details = assert_error(client.put(url, json=document))
+    details = assert_error(client.put(url, json=document, headers={"If-Match": '"1"'}))
     if invalid == "assetId":
         assert details == {"missingAssetIds": sorted(missing)}
     assert client.get(url).json() == original
@@ -158,14 +159,14 @@ def test_replace_world_rejects_nonfinite_numbers(client, number):
     url = f"{WORLDS}/{document['worldId']}"
     document["camera"]["position"][0] = "number_fixture"
     content = json.dumps(document).replace('"number_fixture"', number)
-    assert_error(client.put(url, content=content, headers={"Content-Type": "application/json"}))
+    assert_error(client.put(url, content=content, headers={"Content-Type": "application/json", "If-Match": '"1"'}))
 
 
 def test_replace_world_rejects_names_that_cannot_be_returned_as_utf8(client):
     created = create_world(client)
     document = {**created["world"], "name": "\ud800"}
     url = f"{WORLDS}/{document['worldId']}"
-    assert_error(client.put(url, content=json.dumps(document), headers={"Content-Type": "application/json"}))
+    assert_error(client.put(url, content=json.dumps(document), headers={"Content-Type": "application/json", "If-Match": '"1"'}))
     assert client.get(url).json() == created
 
 
@@ -173,7 +174,7 @@ def test_replace_world_accepts_size_limit_and_rejects_stream_over_limit(client):
     document = create_world(client)["world"]
     url = f"{WORLDS}/{document['worldId']}"
     content = json.dumps(document).encode().ljust(MAX_WORLD_BYTES)
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "If-Match": '"1"'}
     saved = client.put(url, content=content, headers=headers)
     assert saved.status_code == 200, saved.text
 
@@ -181,97 +182,89 @@ def test_replace_world_accepts_size_limit_and_rejects_stream_over_limit(client):
         yield content
         yield b" "
 
-    assert_error(client.put(url, content=oversized(), headers=headers))
+    assert_error(client.put(url, content=oversized(), headers={**headers, "If-Match": '"2"'}))
     assert client.get(url).json() == saved.json()
 
 
-def test_world_list_sorts_by_update_and_warns_about_corrupt_records(client, tmp_path, caplog):
-    root = tmp_path / "storage" / "worlds" / "local"
+def test_world_list_sorts_by_update(client, supabase):
     first = create_world(client, "First fixture")
     second = create_world(client, "Second fixture")
     first_id, second_id = (record["world"]["worldId"] for record in (first, second))
-    first_path, second_path = (root / f"{world_id}.json" for world_id in (first_id, second_id))
-    first["updatedAt"] = "2026-12-02T20:00:00-05:00"
-    second["updatedAt"] = "2026-12-03T00:00:00Z"
-    first_path.write_text(json.dumps(first), encoding="utf-8")
-    second_path.write_text(json.dumps(second), encoding="utf-8")
-    corrupt_file, invalid_doc, invalid_stamp = (root / f"{uuid4()}.json" for _ in range(3))
-    corrupt_file.write_bytes(b"invalid JSON fixture")
-    invalid_doc.write_text(json.dumps({**first, "world": {}}), encoding="utf-8")
-    invalid_stamp.write_text(json.dumps({
-        **first, "world": {**first["world"], "worldId": invalid_stamp.stem}, "updatedAt": "not a timestamp",
-    }), encoding="utf-8")
-    hidden = root / ".fixture.json"
-    hidden.write_bytes(b"hidden fixture")
+    with as_role(supabase, "service_role") as conn:
+        for world_id, updated_at in (
+            (first_id, "2026-12-02T20:00:00-05:00"), (second_id, "2026-12-03T00:00:00Z"),
+        ):
+            conn.execute("update app.worlds set updated_at = %s where id = %s", (updated_at, world_id))
 
-    with caplog.at_level(logging.WARNING, logger="backend.worlds"):
-        result = client.get(WORLDS).json()
+    result = client.get(WORLDS).json()
     assert [item["worldId"] for item in result["items"]] == [first_id, second_id]
     assert result["items"][0]["updatedAt"] == "2026-12-03T01:00:00Z"
     assert [item["worldId"] for item in client.get(WORLDS, params={"limit": 1}).json()["items"]] == [first_id]
-    for path in (corrupt_file, invalid_doc, invalid_stamp):
-        assert path.name in caplog.text
-    assert hidden.name not in caplog.text
 
 
-def test_world_atomic_write_keeps_original_after_replace_error(tmp_path, fake_redis, monkeypatch):
-    with TestClient(create_app(Settings(data_dir=tmp_path), redis=fake_redis), raise_server_exceptions=False) as client:
-        record = create_world(client)
-        world_id = record["world"]["worldId"]
-        path = tmp_path / "storage" / "worlds" / "local" / f"{world_id}.json"
-        original = path.read_bytes()
+def test_world_atomic_write_keeps_original_after_replace_error(client, fixture_asset, monkeypatch):
+    record = create_world(client)
+    world_id = record["world"]["worldId"]
+    url = f"{WORLDS}/{world_id}"
+    asset_id, _, _ = fixture_asset()
+    document = {**record["world"], "objects": [instance(asset_id), instance(asset_id)]}
+    original = client.put(url, json=document, headers={"If-Match": '"1"'}).json()
 
-        def fail_replace(temporary, target):
-            assert target == path and temporary.parent == path.parent and temporary.name.startswith(".")
-            assert json.loads(temporary.read_bytes())["world"]["name"] == "Updated fixture"
-            raise OSError("fixture replace error")
+    replace = worlds.WorldStore.replace
 
-        with monkeypatch.context() as patch:
-            patch.setattr(Path, "replace", fail_replace)
-            response = client.patch(f"{WORLDS}/{world_id}", json={"name": "Updated fixture"})
-        assert_error(response, 500, "INTERNAL")
-        assert client.get(f"{WORLDS}/{world_id}").json() == record
-        assert path.read_bytes() == original
-        assert list(path.parent.iterdir()) == [path]
+    def duplicate_after_validation(store, value, document):
+        # The app has validated the request. A DB constraint fails after the old rows are deleted.
+        document["objects"][1]["instanceId"] = document["objects"][0]["instanceId"]
+        return replace(store, value, document)
+
+    updated = {**document, "name": "Updated fixture", "objects": [instance(asset_id), instance(asset_id)]}
+    with monkeypatch.context() as patch:
+        patch.setattr(worlds.WorldStore, "replace", duplicate_after_validation)
+        response = client.put(url, json=updated, headers={"If-Match": '"2"'})
+    assert_error(response, 500, "INTERNAL")
+    assert client.get(url).json() == original
 
 
-def test_referenced_asset_lists_worlds_by_name_and_can_be_deleted_after_release(client, fixture_asset):
-    folder, _, _ = fixture_asset()
-    asset_url = f"{ASSETS}/{folder.name}"
+def test_referenced_asset_lists_worlds_by_name_and_can_be_deleted_after_release(client, fixture_asset, own_storage_objects):
+    asset_id, _, _ = fixture_asset()
+    asset_url = f"{ASSETS}/{asset_id}"
     references = []
     documents = []
     for name in ("Z fixture", "A fixture"):
         document = create_world(client, name)["world"]
-        document["objects"] = [instance(folder.name), instance(folder.name)]
-        assert client.put(f"{WORLDS}/{document['worldId']}", json=document).status_code == 200
+        document["objects"] = [instance(asset_id), instance(asset_id)]
+        assert client.put(f"{WORLDS}/{document['worldId']}", json=document, headers={"If-Match": '"1"'}).status_code == 200
         references.append({"worldId": document["worldId"], "name": name})
         documents.append(document)
     assert assert_error(client.delete(asset_url), 409, "ASSET_IN_USE") == {"worlds": references[::-1]}
     assert client.delete(f"{WORLDS}/{documents[0]['worldId']}").status_code == 204
     assert assert_error(client.delete(asset_url), 409, "ASSET_IN_USE") == {"worlds": references[1:]}
     documents[1]["objects"] = []
-    assert client.put(f"{WORLDS}/{documents[1]['worldId']}", json=documents[1]).status_code == 200
+    assert client.put(f"{WORLDS}/{documents[1]['worldId']}", json=documents[1], headers={"If-Match": '"2"'}).status_code == 200
     assert client.delete(asset_url).status_code == 204
+    assert own_storage_objects("assets") == []
     assert_error(client.get(asset_url), 404, "NOT_FOUND")
 
 
 @pytest.mark.parametrize("first", ["save", "delete"])
 def test_save_and_asset_delete_cannot_leave_dangling_reference(client, fixture_asset, monkeypatch, first):
     document = create_world(client)["world"]
-    folder, _, _ = fixture_asset()
-    document["objects"] = [instance(folder.name)]
-    world_url, asset_url = f"{WORLDS}/{document['worldId']}", f"{ASSETS}/{folder.name}"
+    asset_id, _, _ = fixture_asset()
+    document["objects"] = [instance(asset_id)]
+    world_url, asset_url = f"{WORLDS}/{document['worldId']}", f"{ASSETS}/{asset_id}"
     entered, release = Event(), Event()
-    store = worlds.LocalWorldStore if first == "save" else LocalAssetStore
-    operation = getattr(store, first)
+    store = worlds.WorldStore if first == "save" else AssetStore
+    method = "replace" if first == "save" else "delete"
+    operation = getattr(store, method)
 
-    def pause_before_commit(store, value):
+    def pause_before_commit(store, *args):
+        result = operation(store, *args)
         entered.set()
         assert release.wait(timeout=5), "timed out waiting to release fixture mutation"
-        return operation(store, value)
+        return result
 
-    monkeypatch.setattr(store, first, pause_before_commit)
-    actions = {"save": lambda: client.put(world_url, json=document), "delete": lambda: client.delete(asset_url)}
+    monkeypatch.setattr(store, method, pause_before_commit)
+    actions = {"save": lambda: client.put(world_url, json=document, headers={"If-Match": '"1"'}), "delete": lambda: client.delete(asset_url)}
     second = "delete" if first == "save" else "save"
     with ThreadPoolExecutor(max_workers=2) as executor:
         winner = executor.submit(actions[first])
@@ -291,7 +284,7 @@ def test_save_and_asset_delete_cannot_leave_dangling_reference(client, fixture_a
         assert stored == document and client.get(asset_url).status_code == 200
     else:
         assert responses["delete"].status_code == 204
-        assert assert_error(responses["save"]) == {"missingAssetIds": [folder.name]}
+        assert assert_error(responses["save"]) == {"missingAssetIds": [asset_id]}
         assert stored["objects"] == []
         assert_error(client.get(asset_url), 404, "NOT_FOUND")
 
@@ -311,4 +304,4 @@ def test_environment_catalog_must_be_valid_on_startup(tmp_path, fake_redis, monk
     monkeypatch.setattr(worlds, "ENVIRONMENT_CATALOG", path)
     error = {"missing": FileNotFoundError, "json": ValueError, "camera": ValidationError, "duplicate": ValueError}[invalid]
     with pytest.raises(error):
-        create_app(Settings(data_dir=tmp_path), redis=fake_redis)
+        create_app(Settings(), redis=fake_redis)

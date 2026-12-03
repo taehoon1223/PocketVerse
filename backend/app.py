@@ -1,36 +1,44 @@
 import logging
-from datetime import datetime, timezone
-from functools import partial
-from threading import Lock
-from typing import Annotated, Any, BinaryIO
-from uuid import uuid4
+import re
+from contextlib import asynccontextmanager
+from datetime import timezone
+from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Query, Request, Response, UploadFile
+import httpx
+from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import RedirectResponse
+from fastapi.security import HTTPBearer
 from redis import Redis
 from redis.exceptions import RedisError
 from starlette.exceptions import HTTPException
-from starlette.responses import StreamingResponse
 
+from .auth import access_claims
 from .config import Settings
 from .contracts import (
-    WORLD_DOCUMENT_SCHEMA, WORLD_VALIDATOR, AssetDetails, AssetItem, AssetList,
-    AssetUrls, CreateWorld, ErrorResponse, GenerationFields, GenerationParams,
-    GpuStatus, Health, JobAccepted, JobDetails, RenameAsset, RenameWorld, WorldItem,
+    WORLD_DOCUMENT_SCHEMA, WORLD_VALIDATOR, AssetDetails, AssetItem, AssetList, AssetUrls,
+    CreateWorld, ErrorResponse, GenerationFields, GenerationParams, GpuStatus, Health,
+    JobAccepted, JobDetails, RenameAsset, RenameWorld, SharedAsset, SharedWorld, ShareLink,
     WorldList, WorldRecord,
 )
+from .database import shared_snapshot, user_transaction
 from .errors import ApiError, not_found, validation_error
 from .jobs import GenerationQueue
-from .storage import AssetKind, AssetStore, LocalAssetStore, read_json
+from .storage import ASSET_FILES, AssetKind, AssetStore, Storage, asset_metadata, read_json
 from .uploads import generation_form
-from .worlds import LocalWorldStore, WorldStore, has_utf8_names, load_environments, world_path_id
+from .worlds import WorldStore, has_utf8_names, load_environments, world_path_id
 
 PREFIX = "/api/v1"
 LOG = logging.getLogger(__name__)
 ERROR_MODEL = {"model": ErrorResponse}
+ETAG = {"headers": {"ETag": {"schema": {"type": "string"}, "description": "Quoted World revision."}}}
+REDIRECT = {302: {"headers": {"Location": {"schema": {"type": "string", "format": "uri"}}}}}
+PLY_REDIRECT = {302: {"headers": {
+    **REDIRECT[302]["headers"], "ETag": {"schema": {"type": "string"}},
+    "X-Content-SHA256": {"schema": {"type": "string"}},
+}}}
 MAX_WORLD_BYTES = 1_000_000
-# Keep reference validation and file updates in the same critical section.
-WORLD_ASSET_LOCK = Lock()
+SHARE_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 WorldPath = Annotated[str, Depends(world_path_id)]
 MULTIPART_SCHEMA = GenerationFields.model_json_schema()
 for field in ("seed", "name"):
@@ -40,30 +48,8 @@ MULTIPART_SCHEMA["properties"]["image"] = {"type": "string", "format": "binary"}
 MULTIPART_SCHEMA["required"] = ["image"]
 
 
-class AssetFileResponse(StreamingResponse):
-    def __init__(self, stream: BinaryIO, media_type: str, headers: dict[str, str]):
-        self.stream = stream
-        super().__init__(iter(partial(stream.read, 1024 * 1024), b""), media_type=media_type, headers=headers)
-
-    async def __call__(self, scope, receive, send) -> None:
-        try:
-            await super().__call__(scope, receive, send)
-        finally:
-            self.stream.close()
-
-
 def errors(*statuses: int) -> dict:
     return {status: ERROR_MODEL.copy() for status in statuses}
-
-
-def file_responses(media_type: str, *, ply: bool = False) -> dict:
-    response = {"content": {media_type: {"schema": {"type": "string", "format": "binary"}}}}
-    if ply:
-        response["headers"] = {
-            "ETag": {"schema": {"type": "string"}},
-            "X-Content-SHA256": {"schema": {"type": "string"}},
-        }
-    return {200: response, **errors(404)}
 
 
 async def read_world_body(request: Request) -> Any:
@@ -78,22 +64,47 @@ async def read_world_body(request: Request) -> Any:
         raise ApiError(422, "VALIDATION_ERROR", "Expected a valid JSON World document.") from None
 
 
-def create_app(
-    settings: Settings | None = None, *, redis: Redis | None = None,
-    assets: AssetStore | None = None, worlds: WorldStore | None = None,
-) -> FastAPI:
+def world_response(record: WorldRecord, response: Response) -> WorldRecord:
+    response.headers["ETag"] = f'"{record.revision}"'
+    return record
+
+
+def create_app(settings: Settings | None = None, *, redis: Redis | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings.from_env()
-    data_dir = settings.data_dir.expanduser().resolve()
     environments = load_environments()
     redis = redis if redis is not None else Redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2)
-    assets = assets if assets is not None else LocalAssetStore(data_dir)
-    worlds = worlds if worlds is not None else LocalWorldStore(data_dir)
-    jobs = GenerationQueue(settings, redis, data_dir)
+    storage = Storage(settings.supabase_url, settings.supabase_service_role_key)
+    jobs = GenerationQueue(settings, redis, storage)
+    db_url = settings.supabase_db_url
+    issuer = settings.supabase_url.rstrip("/") + "/auth/v1"
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        try:
+            if not all((db_url, settings.supabase_service_role_key, settings.supabase_jwt_secret)):
+                raise RuntimeError("Run scripts/start-supabase.ps1 and configure the backend .env.")
+            yield
+        finally:
+            storage.client.close()
+
     app = FastAPI(
         title="PocketVerse API", version="1.0.0", redirect_slashes=False,
         openapi_url=f"{PREFIX}/openapi.json", docs_url=f"{PREFIX}/docs", redoc_url=None,
-        swagger_ui_oauth2_redirect_url=None, responses=errors(500),
+        swagger_ui_oauth2_redirect_url=None, responses=errors(500), lifespan=lifespan,
     )
+    protected = APIRouter(prefix=PREFIX, dependencies=[Depends(HTTPBearer(auto_error=False))], responses=errors(401))
+
+    @app.middleware("http")
+    async def authorize(request: Request, call_next):
+        path = request.scope["path"]
+        if path != f"{PREFIX}/health" and not path.startswith(f"{PREFIX}/shared/"):
+            try:
+                request.state.claims = access_claims(
+                    request.headers.get("Authorization", ""), secret=settings.supabase_jwt_secret, issuer=issuer,
+                )
+            except ApiError as exc:
+                return exc.response({"WWW-Authenticate": "Bearer"})
+        return await call_next(request)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError) -> Response:
@@ -117,121 +128,120 @@ def create_app(
     async def internal_error(_request: Request, _exc: Exception) -> Response:
         return ApiError(500, "INTERNAL", "An internal error occurred.").response()
 
-    @app.post(
-        f"{PREFIX}/generations", status_code=202, responses=errors(400, 413, 422, 503),
+    @protected.post(
+        "/generations", status_code=202, responses=errors(400, 413, 422, 503),
         openapi_extra={"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": MULTIPART_SCHEMA}}}},
     )
-    def create_generation(form: Annotated[tuple[UploadFile, GenerationParams], Depends(generation_form)]) -> JobAccepted:
-        return jobs.submit(*form)
+    def create_generation(
+        request: Request, form: Annotated[tuple[UploadFile, GenerationParams], Depends(generation_form)],
+    ) -> JobAccepted:
+        return jobs.submit(request.state.claims["sub"], *form)
 
-    @app.get(f"{PREFIX}/generations/{{jobId}}", responses=errors(404, 422))
-    def get_generation(jobId: str) -> JobDetails:
-        return jobs.get(jobId)
+    @protected.get("/generations/{jobId}", responses=errors(404, 422))
+    def get_generation(request: Request, jobId: str) -> JobDetails:
+        return jobs.get(request.state.claims["sub"], jobId)
 
-    @app.delete(f"{PREFIX}/generations/{{jobId}}", status_code=204, responses=errors(404, 409, 422))
-    def cancel_generation(jobId: str) -> Response:
-        jobs.cancel(jobId)
+    @protected.delete("/generations/{jobId}", status_code=204, responses=errors(404, 409, 422))
+    def cancel_generation(request: Request, jobId: str) -> Response:
+        jobs.cancel(request.state.claims["sub"], jobId)
         return Response(status_code=204)
 
-    @app.get(f"{PREFIX}/assets", responses=errors(422))
-    def list_assets(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> AssetList:
-        return AssetList(items=[
-            AssetItem(
-                assetId=asset["assetId"], name=asset["name"], createdAt=asset["createdAt"],
-                quality=asset["source"]["quality"], gaussianCount=asset["ply"]["gaussianCount"],
-                fileSizeBytes=asset["ply"]["fileSizeBytes"],
-                thumbnailUrl=f"{PREFIX}/assets/{asset['assetId']}/thumbnail",
-            )
-            for asset in assets.list(limit)
-        ])
+    @protected.get("/assets", responses=errors(422))
+    def list_assets(request: Request, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> AssetList:
+        with user_transaction(db_url, request.state.claims) as conn:
+            assets = AssetStore(conn).list(limit)
+        items = []
+        for asset in assets:
+            urls, expires = storage.sign(asset, "thumbnail")
+            items.append(AssetItem(
+                assetId=str(asset["id"]), name=asset["name"],
+                createdAt=asset["created_at"].astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
+                quality=asset["quality"], gaussianCount=asset["gaussian_count"], fileSizeBytes=asset["file_size_bytes"],
+                thumbnailUrl=urls["thumbnail"], urlsExpireAt=expires,
+            ))
+        return AssetList(items=items)
 
     def asset_details(asset: dict) -> AssetDetails:
-        base = f"{PREFIX}/assets/{asset['assetId']}"
-        return AssetDetails(asset=asset, urls=AssetUrls(ply=f"{base}/ply", preview=f"{base}/preview", thumbnail=f"{base}/thumbnail"))
+        metadata = asset_metadata(asset)
+        urls, expires = storage.sign(asset, *ASSET_FILES)
+        return AssetDetails(asset=metadata, urls=AssetUrls(**urls), urlsExpireAt=expires)
 
-    @app.get(f"{PREFIX}/assets/{{assetId}}", responses=errors(404, 422))
-    def get_asset(assetId: str) -> AssetDetails:
-        return asset_details(assets.get(assetId))
+    @protected.get("/assets/{assetId}", responses=errors(404, 422))
+    def get_asset(request: Request, assetId: str) -> AssetDetails:
+        with user_transaction(db_url, request.state.claims) as conn:
+            asset = AssetStore(conn).get(assetId)
+        return asset_details(asset)
 
-    @app.patch(f"{PREFIX}/assets/{{assetId}}", responses=errors(404, 422))
-    def rename_asset(assetId: str, body: RenameAsset) -> AssetDetails:
-        return asset_details(assets.rename(assetId, body.name))
+    @protected.patch("/assets/{assetId}", responses=errors(404, 422))
+    def rename_asset(request: Request, assetId: str, body: RenameAsset) -> AssetDetails:
+        with user_transaction(db_url, request.state.claims) as conn:
+            asset = AssetStore(conn).rename(assetId, body.name)
+            return asset_details(asset)
 
-    @app.delete(f"{PREFIX}/assets/{{assetId}}", status_code=204, responses=errors(404, 409, 422))
-    def delete_asset(assetId: str) -> Response:
-        with WORLD_ASSET_LOCK:
-            assets.get(assetId)
-            references = worlds.references(assetId.lower())
-            if references:
-                raise ApiError(409, "ASSET_IN_USE", "Asset is used by saved Worlds.", {"worlds": references})
-            assets.delete(assetId)
+    @protected.delete("/assets/{assetId}", status_code=204, responses=errors(404, 409, 422))
+    def delete_asset(request: Request, assetId: str) -> Response:
+        with user_transaction(db_url, request.state.claims) as conn:
+            asset = AssetStore(conn).delete(assetId)
+        try:
+            storage.delete_asset(asset)
+        except httpx.HTTPError as exc:
+            LOG.error("Could not remove Storage files for deleted Asset %s (%s).", asset["id"], type(exc).__name__)
         return Response(status_code=204)
 
-    def serve_asset(asset_id: str, kind: AssetKind, media_type: str) -> Response:
-        metadata, stream = assets.open_file(asset_id, kind)
-        headers = {}
+    def serve_asset(request: Request, asset_id: str, kind: AssetKind) -> Response:
+        with user_transaction(db_url, request.state.claims) as conn:
+            asset = AssetStore(conn).get(asset_id)
+        urls, _ = storage.sign(asset, kind)
+        headers = {"Cache-Control": "no-store"}
         if kind == "ply":
-            sha256 = metadata["ply"]["sha256"]
-            headers = {"ETag": f'"{sha256}"', "X-Content-SHA256": sha256}
-        return AssetFileResponse(stream, media_type, headers)
+            sha256 = asset_metadata(asset)["ply"]["sha256"]
+            headers.update({"ETag": f'"{sha256}"', "X-Content-SHA256": sha256})
+        return RedirectResponse(urls[kind], status_code=302, headers=headers)
 
-    @app.get(f"{PREFIX}/assets/{{assetId}}/ply", response_class=Response, responses=file_responses("application/octet-stream", ply=True))
-    def asset_ply(assetId: str) -> Response:
-        return serve_asset(assetId, "ply", "application/octet-stream")
+    @protected.get("/assets/{assetId}/ply", status_code=302, response_class=Response, responses={**PLY_REDIRECT, **errors(404)})
+    def asset_ply(request: Request, assetId: str) -> Response:
+        return serve_asset(request, assetId, "ply")
 
-    @app.get(f"{PREFIX}/assets/{{assetId}}/preview", response_class=Response, responses=file_responses("image/png"))
-    def asset_preview(assetId: str) -> Response:
-        return serve_asset(assetId, "preview", "image/png")
+    @protected.get("/assets/{assetId}/preview", status_code=302, response_class=Response, responses={**REDIRECT, **errors(404)})
+    def asset_preview(request: Request, assetId: str) -> Response:
+        return serve_asset(request, assetId, "preview")
 
-    @app.get(f"{PREFIX}/assets/{{assetId}}/thumbnail", response_class=Response, responses=file_responses("image/webp"))
-    def asset_thumbnail(assetId: str) -> Response:
-        return serve_asset(assetId, "thumbnail", "image/webp")
+    @protected.get("/assets/{assetId}/thumbnail", status_code=302, response_class=Response, responses={**REDIRECT, **errors(404)})
+    def asset_thumbnail(request: Request, assetId: str) -> Response:
+        return serve_asset(request, assetId, "thumbnail")
 
-    @app.get(f"{PREFIX}/worlds", responses=errors(422))
-    def list_worlds(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> WorldList:
-        with WORLD_ASSET_LOCK:
-            records = worlds.list(limit)
-        return WorldList(items=[
-            WorldItem(
-                worldId=record.world["worldId"], name=record.world["name"],
-                environmentId=record.world["environmentId"], objectCount=len(record.world["objects"]),
-                createdAt=record.createdAt, updatedAt=record.updatedAt,
-            )
-            for record in records
-        ])
+    @protected.get("/worlds", responses=errors(422))
+    def list_worlds(request: Request, limit: Annotated[int, Query(ge=1, le=200)] = 50) -> WorldList:
+        with user_transaction(db_url, request.state.claims) as conn:
+            return WorldList(items=WorldStore(conn).list(limit))
 
-    @app.post(f"{PREFIX}/worlds", status_code=201, responses=errors(422))
-    def create_world(body: CreateWorld) -> WorldRecord:
+    @protected.post("/worlds", status_code=201, responses={201: ETAG, **errors(422)})
+    def create_world(request: Request, response: Response, body: CreateWorld) -> WorldRecord:
         environment = environments.get(body.environmentId)
         if environment is None:
             raise ApiError(422, "VALIDATION_ERROR", "Unknown environmentId.")
-        with WORLD_ASSET_LOCK:
-            now = datetime.now(timezone.utc)
-            return worlds.save(WorldRecord(
-                world={
-                    "schemaVersion": 1, "worldId": str(uuid4()), "name": body.name,
-                    "environmentId": body.environmentId, "camera": environment["camera"],
-                    "settings": {
-                        "background": environment["background"], "grid": {"visible": True, "size": 0.1},
-                        "snap": {"enabled": False, "translate": 0.1, "rotateDeg": 15, "scale": 0.1},
-                    },
-                    "objects": [],
-                },
-                createdAt=now, updatedAt=now,
-            ))
+        with user_transaction(db_url, request.state.claims) as conn:
+            record = WorldStore(conn).create(request.state.claims["sub"], body.name, environment)
+        return world_response(record, response)
 
-    @app.get(f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422))
-    def get_world(worldId: WorldPath) -> WorldRecord:
-        with WORLD_ASSET_LOCK:
-            return worlds.get(worldId)
+    @protected.get("/worlds/{worldId}", responses={200: ETAG, **errors(404, 422)})
+    def get_world(request: Request, response: Response, worldId: WorldPath) -> WorldRecord:
+        with user_transaction(db_url, request.state.claims) as conn:
+            return world_response(WorldStore(conn).get(worldId), response)
 
-    @app.put(
-        f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422),
-        openapi_extra={"requestBody": {"required": True, "content": {"application/json": {"schema": WORLD_DOCUMENT_SCHEMA}}}},
+    @protected.put(
+        "/worlds/{worldId}", responses={200: ETAG, **errors(404, 409, 422)},
+        openapi_extra={
+            "requestBody": {"required": True, "content": {"application/json": {"schema": WORLD_DOCUMENT_SCHEMA}}},
+            "parameters": [{"name": "If-Match", "in": "header", "required": True, "schema": {"type": "string"}}],
+        },
     )
-    def replace_world(worldId: WorldPath, body: Annotated[Any, Depends(read_world_body)]) -> WorldRecord:
-        with WORLD_ASSET_LOCK:
-            record = worlds.get(worldId)
+    def replace_world(
+        request: Request, response: Response, worldId: WorldPath, body: Annotated[Any, Depends(read_world_body)],
+    ) -> WorldRecord:
+        with user_transaction(db_url, request.state.claims) as conn:
+            worlds = WorldStore(conn)
+            worlds.require_revision(worldId, request.headers.get("If-Match"))
             schema_error = next(WORLD_VALIDATOR.iter_errors(body), None)
             if schema_error is not None:
                 raise validation_error([{
@@ -242,37 +252,53 @@ def create_app(
             if body["environmentId"] not in environments:
                 raise ApiError(422, "VALIDATION_ERROR", "Unknown environmentId.")
             if not has_utf8_names(body):
-                raise ApiError(422, "VALIDATION_ERROR", "World and instance names must be valid UTF-8.")
+                raise ApiError(422, "VALIDATION_ERROR", "World and instance names must be valid UTF-8 without null characters.")
             objects = body["objects"]
             if len({obj["instanceId"].lower() for obj in objects}) != len(objects):
                 raise ApiError(422, "VALIDATION_ERROR", "instanceId values must be unique.")
-            missing = []
-            for asset_id in sorted({obj["assetId"] for obj in objects}):
-                try:
-                    assets.get(asset_id)
-                except ApiError as exc:
-                    if exc.code != "NOT_FOUND":
-                        raise
-                    missing.append(asset_id)
-            if missing:
-                raise ApiError(422, "VALIDATION_ERROR", "Referenced Assets do not exist.", {"missingAssetIds": missing})
-            return worlds.save(WorldRecord(world=body, createdAt=record.createdAt, updatedAt=datetime.now(timezone.utc)))
+            record = worlds.replace(worldId, body)
+        return world_response(record, response)
 
-    @app.patch(f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422))
-    def rename_world(worldId: WorldPath, body: RenameWorld) -> WorldRecord:
-        with WORLD_ASSET_LOCK:
-            record = worlds.get(worldId)
-            record.world["name"] = body.name
-            record.updatedAt = datetime.now(timezone.utc)
-            return worlds.save(record)
+    @protected.patch("/worlds/{worldId}", responses={200: ETAG, **errors(404, 422)})
+    def rename_world(request: Request, response: Response, worldId: WorldPath, body: RenameWorld) -> WorldRecord:
+        with user_transaction(db_url, request.state.claims) as conn:
+            record = WorldStore(conn).rename(worldId, body.name)
+        return world_response(record, response)
 
-    @app.delete(f"{PREFIX}/worlds/{{worldId}}", status_code=204, responses=errors(404, 422))
-    def delete_world(worldId: WorldPath) -> Response:
-        with WORLD_ASSET_LOCK:
-            worlds.delete(worldId)
+    @protected.delete("/worlds/{worldId}", status_code=204, responses=errors(404, 422))
+    def delete_world(request: Request, worldId: WorldPath) -> Response:
+        with user_transaction(db_url, request.state.claims) as conn:
+            WorldStore(conn).delete(worldId)
         return Response(status_code=204)
 
-    @app.get(f"{PREFIX}/system/gpu")
+    @protected.post("/worlds/{worldId}/share", responses=errors(404, 422))
+    def share_world(request: Request, worldId: WorldPath) -> ShareLink:
+        with user_transaction(db_url, request.state.claims) as conn:
+            return WorldStore(conn).share(worldId)
+
+    @protected.delete("/worlds/{worldId}/share", status_code=204, responses=errors(404, 422))
+    def revoke_share(request: Request, worldId: WorldPath) -> Response:
+        with user_transaction(db_url, request.state.claims) as conn:
+            WorldStore(conn).revoke(worldId)
+        return Response(status_code=204)
+
+    @app.get(f"{PREFIX}/shared/{{token}}", responses=errors(404))
+    def get_shared_world(response: Response, token: str) -> SharedWorld:
+        if SHARE_TOKEN.fullmatch(token) is None:
+            raise not_found()
+        with shared_snapshot(db_url) as conn:
+            record, assets = WorldStore(conn).shared(token)
+        entries = {}
+        for asset in assets:
+            metadata = asset_metadata(asset)
+            urls, expires = storage.sign(asset, *ASSET_FILES)
+            entries[str(asset["id"])] = SharedAsset(
+                name=asset["name"], normalization=metadata["normalization"], urls=AssetUrls(**urls), urlsExpireAt=expires,
+            )
+        response.headers["Cache-Control"] = "no-store"
+        return SharedWorld(world=record.world, assets=entries)
+
+    @protected.get("/system/gpu")
     def gpu_status() -> GpuStatus:
         return GpuStatus(worker=jobs.worker_status(), queue={"queued": jobs.queue.count, "max": settings.queue_max})
 
@@ -287,12 +313,13 @@ def create_app(
         except ApiError:
             worker_state = "error"
         try:
-            assets.check()
-        except OSError:
+            storage.check()
+        except httpx.HTTPError:
             storage_status = "unavailable"
         status = "ok" if redis_status == storage_status == "ok" else "degraded"
         return Health(status=status, redis=redis_status, storage=storage_status, gpuWorker=worker_state)
 
+    app.include_router(protected)
     return app
 
 

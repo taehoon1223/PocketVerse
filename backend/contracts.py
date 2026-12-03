@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from jsonschema import Draft202012Validator
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, WithJsonSchema
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, WithJsonSchema
 
 from .config import REPO_ROOT
 
@@ -36,7 +36,13 @@ Mode = Literal["real", "synthetic"]
 Quality = Literal["low", "medium", "high", "ultra"]
 Stage = Literal["preprocessing", "encoding", "sampling", "decoding", "saving"]
 Status = Literal["queued", "preprocessing", "encoding", "sampling", "decoding", "saving", "succeeded", "failed", "canceled"]
-Name = Annotated[str, Field(min_length=1, max_length=80)]
+def valid_name(value: str) -> str:
+    if "\0" in value:
+        raise ValueError("Names cannot contain a null character.")
+    return value
+
+
+Name = Annotated[str, Field(min_length=1, max_length=80), AfterValidator(valid_name)]
 EnvironmentId = Annotated[str, Field(pattern=WORLD_SCHEMA["properties"]["environmentId"]["pattern"])]
 Seed = Annotated[int, Field(ge=0, le=2147483647)]
 AssetMetadata = Annotated[dict[str, Any], WithJsonSchema(inline_schema(ASSET_SCHEMA, ASSET_SCHEMA["$defs"]))]
@@ -95,6 +101,7 @@ class AssetItem(BaseModel):
     gaussianCount: int
     fileSizeBytes: int
     thumbnailUrl: str
+    urlsExpireAt: AwareDatetime
 
 
 class AssetList(BaseModel):
@@ -110,6 +117,7 @@ class AssetUrls(BaseModel):
 class AssetDetails(BaseModel):
     asset: AssetMetadata
     urls: AssetUrls
+    urlsExpireAt: AwareDatetime
 
 
 class RenameAsset(BaseModel):
@@ -117,11 +125,35 @@ class RenameAsset(BaseModel):
     name: Name
 
 
+class ShareLink(BaseModel):
+    token: str
+    url: str
+
+
+Normalization = Annotated[
+    dict[str, Any], WithJsonSchema(inline_schema(ASSET_SCHEMA["properties"]["normalization"], ASSET_SCHEMA["$defs"]))
+]
+
+
+class SharedAsset(BaseModel):
+    name: Name
+    normalization: Normalization
+    urls: AssetUrls
+    urlsExpireAt: AwareDatetime
+
+
+class SharedWorld(BaseModel):
+    world: WorldDocument
+    assets: dict[str, SharedAsset]
+
+
 class WorldRecord(BaseModel):
     model_config = ConfigDict(extra="forbid")
     world: WorldDocument
     createdAt: AwareDatetime
     updatedAt: AwareDatetime
+    revision: int
+    share: ShareLink | None
 
 
 class WorldItem(BaseModel):

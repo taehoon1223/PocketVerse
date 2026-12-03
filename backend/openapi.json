@@ -5,6 +5,93 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/shared/{token}": {
+      "get": {
+        "summary": "Get Shared World",
+        "operationId": "get_shared_world_api_v1_shared__token__get",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedWorld"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/generations": {
       "post": {
         "summary": "Create Generation",
@@ -83,6 +170,16 @@
               }
             }
           },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -123,13 +220,23 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/generations/{jobId}": {
       "get": {
         "summary": "Get Generation",
         "operationId": "get_generation_api_v1_generations__jobId__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "jobId",
@@ -162,6 +269,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -187,6 +304,11 @@
       "delete": {
         "summary": "Cancel Generation",
         "operationId": "cancel_generation_api_v1_generations__jobId__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "jobId",
@@ -211,6 +333,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -249,6 +381,11 @@
       "get": {
         "summary": "List Assets",
         "operationId": "list_assets_api_v1_assets_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -284,6 +421,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -301,6 +448,11 @@
       "get": {
         "summary": "Get Asset",
         "operationId": "get_asset_api_v1_assets__assetId__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -333,6 +485,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -358,6 +520,11 @@
       "patch": {
         "summary": "Rename Asset",
         "operationId": "rename_asset_api_v1_assets__assetId__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -400,6 +567,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -425,6 +602,11 @@
       "delete": {
         "summary": "Delete Asset",
         "operationId": "delete_asset_api_v1_assets__assetId__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -449,6 +631,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -487,6 +679,11 @@
       "get": {
         "summary": "Asset Ply",
         "operationId": "asset_ply_api_v1_assets__assetId__ply_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -499,17 +696,15 @@
           }
         ],
         "responses": {
-          "200": {
+          "302": {
             "description": "Successful Response",
-            "content": {
-              "application/octet-stream": {
+            "headers": {
+              "Location": {
                 "schema": {
                   "type": "string",
-                  "format": "binary"
+                  "format": "uri"
                 }
-              }
-            },
-            "headers": {
+              },
               "ETag": {
                 "schema": {
                   "type": "string"
@@ -531,6 +726,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -559,6 +764,11 @@
       "get": {
         "summary": "Asset Preview",
         "operationId": "asset_preview_api_v1_assets__assetId__preview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -571,13 +781,13 @@
           }
         ],
         "responses": {
-          "200": {
+          "302": {
             "description": "Successful Response",
-            "content": {
-              "image/png": {
+            "headers": {
+              "Location": {
                 "schema": {
                   "type": "string",
-                  "format": "binary"
+                  "format": "uri"
                 }
               }
             }
@@ -591,6 +801,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -619,6 +839,11 @@
       "get": {
         "summary": "Asset Thumbnail",
         "operationId": "asset_thumbnail_api_v1_assets__assetId__thumbnail_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "assetId",
@@ -631,13 +856,13 @@
           }
         ],
         "responses": {
-          "200": {
+          "302": {
             "description": "Successful Response",
-            "content": {
-              "image/webp": {
+            "headers": {
+              "Location": {
                 "schema": {
                   "type": "string",
-                  "format": "binary"
+                  "format": "uri"
                 }
               }
             }
@@ -651,6 +876,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -679,6 +914,11 @@
       "get": {
         "summary": "List Worlds",
         "operationId": "list_worlds_api_v1_worlds_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -714,6 +954,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -729,6 +979,11 @@
       "post": {
         "summary": "Create World",
         "operationId": "create_world_api_v1_worlds_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -748,6 +1003,14 @@
                   "$ref": "#/components/schemas/WorldRecord"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Quoted World revision."
+              }
             }
           },
           "500": {
@@ -759,6 +1022,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "422": {
             "content": {
@@ -777,6 +1050,11 @@
       "get": {
         "summary": "Get World",
         "operationId": "get_world_api_v1_worlds__worldId__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "worldId",
@@ -797,6 +1075,14 @@
                   "$ref": "#/components/schemas/WorldRecord"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Quoted World revision."
+              }
             }
           },
           "500": {
@@ -808,6 +1094,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -834,6 +1130,11 @@
       "put": {
         "summary": "Replace World",
         "operationId": "replace_world_api_v1_worlds__worldId__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "worldId",
@@ -842,6 +1143,14 @@
             "schema": {
               "type": "string",
               "title": "Worldid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -853,6 +1162,14 @@
                 "schema": {
                   "$ref": "#/components/schemas/WorldRecord"
                 }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Quoted World revision."
               }
             }
           },
@@ -866,6 +1183,16 @@
             },
             "description": "Internal Server Error"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -875,6 +1202,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -1088,6 +1425,11 @@
       "patch": {
         "summary": "Rename World",
         "operationId": "rename_world_api_v1_worlds__worldId__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "worldId",
@@ -1118,6 +1460,14 @@
                   "$ref": "#/components/schemas/WorldRecord"
                 }
               }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Quoted World revision."
+              }
             }
           },
           "500": {
@@ -1129,6 +1479,16 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -1155,6 +1515,11 @@
       "delete": {
         "summary": "Delete World",
         "operationId": "delete_world_api_v1_worlds__worldId__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "worldId",
@@ -1179,6 +1544,155 @@
               }
             },
             "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/worlds/{worldId}/share": {
+      "post": {
+        "summary": "Share World",
+        "operationId": "share_world_api_v1_worlds__worldId__share_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShareLink"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Revoke Share",
+        "operationId": "revoke_share_api_v1_worlds__worldId__share_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "worldId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Worldid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
           },
           "404": {
             "content": {
@@ -1227,27 +1741,9 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/v1/health": {
-      "get": {
-        "summary": "Health",
-        "operationId": "health_api_v1_health_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Health"
-                }
-              }
-            }
           },
-          "500": {
-            "description": "Internal Server Error",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -1256,7 +1752,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     }
   },
@@ -1494,12 +1995,18 @@
           },
           "urls": {
             "$ref": "#/components/schemas/AssetUrls"
+          },
+          "urlsExpireAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Urlsexpireat"
           }
         },
         "type": "object",
         "required": [
           "asset",
-          "urls"
+          "urls",
+          "urlsExpireAt"
         ],
         "title": "AssetDetails"
       },
@@ -1538,6 +2045,11 @@
           "thumbnailUrl": {
             "type": "string",
             "title": "Thumbnailurl"
+          },
+          "urlsExpireAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Urlsexpireat"
           }
         },
         "type": "object",
@@ -1548,7 +2060,8 @@
           "quality",
           "gaussianCount",
           "fileSizeBytes",
-          "thumbnailUrl"
+          "thumbnailUrl",
+          "urlsExpireAt"
         ],
         "title": "AssetItem"
       },
@@ -2118,6 +2631,294 @@
         ],
         "title": "RenameWorld"
       },
+      "ShareLink": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "url"
+        ],
+        "title": "ShareLink"
+      },
+      "SharedAsset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "normalization": {
+            "properties": {
+              "position": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              "rotation": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 4,
+                "minItems": 4
+              },
+              "scale": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "position",
+              "rotation",
+              "scale"
+            ],
+            "title": "Normalization",
+            "description": "Transform from raw PLY space to PocketVerse object-local space (applied by the engine; the PLY is never rewritten)."
+          },
+          "urls": {
+            "$ref": "#/components/schemas/AssetUrls"
+          },
+          "urlsExpireAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Urlsexpireat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "normalization",
+          "urls",
+          "urlsExpireAt"
+        ],
+        "title": "SharedAsset"
+      },
+      "SharedWorld": {
+        "properties": {
+          "world": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://pocketverse.local/schemas/world.schema.json",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "worldId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              "environmentId": {
+                "type": "string",
+                "pattern": "^env\\.[a-z0-9-]+$"
+              },
+              "camera": {
+                "properties": {
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "target": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "fovDeg": {
+                    "type": "number",
+                    "maximum": 179.0,
+                    "exclusiveMinimum": 0.0
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "position",
+                  "target",
+                  "fovDeg"
+                ]
+              },
+              "settings": {
+                "properties": {
+                  "grid": {
+                    "properties": {
+                      "visible": {
+                        "type": "boolean"
+                      },
+                      "size": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "visible",
+                      "size"
+                    ]
+                  },
+                  "snap": {
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "translate": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      },
+                      "rotateDeg": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      },
+                      "scale": {
+                        "type": "number",
+                        "exclusiveMinimum": 0.0
+                      }
+                    },
+                    "additionalProperties": false,
+                    "type": "object",
+                    "required": [
+                      "enabled",
+                      "translate",
+                      "rotateDeg",
+                      "scale"
+                    ]
+                  },
+                  "background": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "grid",
+                  "snap",
+                  "background"
+                ]
+              },
+              "objects": {
+                "items": {
+                  "properties": {
+                    "instanceId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "assetId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "maxLength": 80,
+                      "minLength": 1
+                    },
+                    "position": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 3,
+                      "minItems": 3
+                    },
+                    "rotation": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 4,
+                      "minItems": 4,
+                      "description": "Quaternion [x, y, z, w] (PlayCanvas Quat order)."
+                    },
+                    "scale": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "type": "array",
+                      "maxItems": 3,
+                      "minItems": 3
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "locked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "instanceId",
+                    "assetId",
+                    "name",
+                    "position",
+                    "rotation",
+                    "scale",
+                    "visible",
+                    "locked"
+                  ]
+                },
+                "type": "array",
+                "maxItems": 64
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "schemaVersion",
+              "worldId",
+              "name",
+              "environmentId",
+              "camera",
+              "settings",
+              "objects"
+            ],
+            "title": "PocketVerse World Document",
+            "description": "Save/restore unit of a world. Owned by the Coordinator; see docs/DATA_MODEL.md section 4."
+          },
+          "assets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SharedAsset"
+            },
+            "type": "object",
+            "title": "Assets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "world",
+          "assets"
+        ],
+        "title": "SharedWorld"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -2418,6 +3219,20 @@
             "type": "string",
             "format": "date-time",
             "title": "Updatedat"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShareLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -2425,9 +3240,17 @@
         "required": [
           "world",
           "createdAt",
-          "updatedAt"
+          "updatedAt",
+          "revision",
+          "share"
         ],
         "title": "WorldRecord"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
       }
     }
   }

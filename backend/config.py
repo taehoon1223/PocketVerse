@@ -9,10 +9,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path = Path(r"D:\Side_project\PocketVerse\.data")
     redis_url: str = "redis://127.0.0.1:6379/0"
     queue_max: int = 5
     job_timeout: int = 900
+    supabase_url: str = "http://127.0.0.1:54321"
+    supabase_db_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_jwt_secret: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -22,8 +25,11 @@ class Settings:
             return os.environ.get(f"POCKETVERSE_{name}", local.get(f"POCKETVERSE_{name}") or default)
 
         return cls(
-            data_dir=Path(value("DATA_DIR", str(cls.data_dir))),
             redis_url=value("REDIS_URL", cls.redis_url),
             queue_max=int(value("QUEUE_MAX", str(cls.queue_max))),
             job_timeout=int(value("JOB_TIMEOUT_S", str(cls.job_timeout))),
+            supabase_url=value("SUPABASE_URL", cls.supabase_url).rstrip("/"),
+            supabase_db_url=value("SUPABASE_DB_URL", cls.supabase_db_url),
+            supabase_service_role_key=value("SUPABASE_SERVICE_ROLE_KEY", cls.supabase_service_role_key),
+            supabase_jwt_secret=value("SUPABASE_JWT_SECRET", cls.supabase_jwt_secret),
         )
