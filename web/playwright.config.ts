@@ -9,7 +9,7 @@ export const evidenceDir = resolve(
 
 export default defineConfig({
     testDir: './tests/browser',
-    testMatch: realE2E ? 'real.spec.ts' : ['studio.spec.ts', 'worlds.spec.ts'],
+    testMatch: realE2E ? ['real.spec.ts', 'real-worlds.spec.ts'] : ['studio.spec.ts', 'worlds.spec.ts'],
     outputDir: resolve(evidenceDir, 'playwright-results'),
     workers: 1,
     timeout: 90_000,

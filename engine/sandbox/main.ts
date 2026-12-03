@@ -79,11 +79,14 @@ async function addFixtureScene(count: number, quality: number, uniqueAssets = fa
 }
 
 async function addIntegrationScene(): Promise<void> {
-    if (!integrationAssets.length) throw new Error('Open the sandbox with ?manifest to load P1-INT assets');
-    await Promise.all(integrationAssets.map(({ assetId, name }, index) => world.addObject({
-        assetId, name,
-        transform: legacyView ? { position: scenePosition(index, integrationAssets.length), scale: [1, 1, 1] } : undefined,
-    })));
+    if (!integrationAssets.length) throw new Error('Open the sandbox with ?manifest to load integration assets');
+    if (legacyView) {
+        await Promise.all(integrationAssets.map(({ assetId, name }, index) => world.addObject({
+            assetId, name, transform: { position: scenePosition(index, integrationAssets.length), scale: [1, 1, 1] },
+        })));
+    } else {
+        for (const { assetId, name } of integrationAssets) await world.addObject({ assetId, name });
+    }
 }
 
 async function loadView(doc: WorldDocument): Promise<void> {

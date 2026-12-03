@@ -9,6 +9,7 @@ const warmupMs = 2000;
 const sampleMs = 10000;
 const repeats = 3;
 const sweepDegrees = 18;
+const realAssets = Boolean(process.env.POCKETVERSE_ENGINE_ASSET_MANIFEST);
 const mean = (values: number[]) => values.reduce((total, n) => total + n, 0) / values.length;
 const ordered = (values: number[]) => [...values].sort((a, b) => a - b);
 const percentile = (sorted: number[], p: number) => sorted[Math.ceil(sorted.length * p) - 1];
@@ -41,7 +42,7 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
                     const page = await browser.newPage({ baseURL, viewport: resolution, deviceScaleFactor: 1 });
                     page.on('pageerror', (error) => errors.push(error.message));
                     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-                    await page.goto('/sandbox/?phase3&measure');
+                    await page.goto('/sandbox/?phase3&measure' + (realAssets ? '&manifest' : ''));
                     await page.bringToFront();
                     await page.mouse.move(8, 8);
                     device = await page.evaluate(async () => {
@@ -57,13 +58,15 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
                     });
                     expect(device.renderer).toMatch(/RTX 5060/);
                     expect(device).toMatchObject({ ...resolution, timer: true, visible: true, dpr: 1 });
-                    result = await page.evaluate(async ({ environment, warmupMs, sampleMs, sweepDegrees }) => {
-                        const { addFixtureScene, canvas, sandboxApplication, world } =
+                    result = await page.evaluate(async ({ environment, warmupMs, sampleMs, sweepDegrees, realAssets }) => {
+                        const { addFixtureScene, addIntegrationScene, canvas, sandboxApplication, world } =
                             await import('/sandbox/' + 'main.ts') as typeof import('../../sandbox/main.js');
                         const { createWorldDocument } = await import('/src/' + 'index.ts') as typeof import('../../src/index.js');
                         const { sampleFrames } = await import('/sandbox/' + 'frame-sampling.ts') as typeof import('../../sandbox/frame-sampling.js');
-                        await world.loadWorldState(createWorldDocument(crypto.randomUUID(), environment.id, 'Medium fixture benchmark'));
-                        await addFixtureScene(5, 65536, true, false, true);
+                        await world.loadWorldState(createWorldDocument(crypto.randomUUID(), environment.id,
+                            realAssets ? 'Medium real Asset benchmark' : 'Medium fixture benchmark'));
+                        if (realAssets) await addIntegrationScene();
+                        else await addFixtureScene(5, 65536, true, false, true);
                         const { position: [x, y, z], target, fovDeg } = environment.camera;
                         const dx = x - target[0];
                         const dz = z - target[2];
@@ -73,8 +76,8 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
                             const c = Math.cos(angle);
                             return { position: [target[0] + dx * c + dz * s, y, target[2] + dz * c - dx * s], target, fovDeg };
                         });
-                        return { stats: world.getStats(), ...result };
-                    }, { environment, warmupMs, sampleMs, sweepDegrees });
+                        return { stats: world.getStats(), objects: world.getWorldState().objects, ...result };
+                    }, { environment, warmupMs, sampleMs, sweepDegrees, realAssets });
                     device = { ...device, browser: browser.version() };
                 } finally {
                     await browser.close();
@@ -110,7 +113,7 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
             onePercentLow: median('onePercentLow'), gpuMeanMs: median('gpuMeanMs'),
             gpuP95Ms: median('gpuP95Ms'), gpuP99Ms: median('gpuP99Ms'), trials,
         });
-        await write('summary', { ...resolution, warmupMs, sampleMs, repeats, sweepDegrees, summaries, errors });
+        await write('summary', { ...resolution, realAssets, warmupMs, sampleMs, repeats, sweepDegrees, summaries, errors });
     }
     for (const summary of summaries) {
         expect(summary.onePercentLow, summary.environment).toBeGreaterThanOrEqual(55);

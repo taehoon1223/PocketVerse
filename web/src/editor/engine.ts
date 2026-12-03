@@ -1,5 +1,5 @@
 import type { GizmoMode, ObjectInstance, SnapSettings, Transform, WorldDocument, WorldEvents, WorldStats } from '@pocketverse/engine';
-import { api, isMock } from '../api';
+import { api } from '../api';
 import type { AssetSummary } from '../contracts';
 
 interface EngineListeners {
@@ -41,7 +41,7 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
     }
     signal.addEventListener('abort', destroy, { once: true });
 
-    if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1' && isMock) {
+    if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
         window.__pocketverseReadWorldForTest = () => world.getWorldState();
         signal.addEventListener('abort', () => { delete window.__pocketverseReadWorldForTest; }, { once: true });
     }

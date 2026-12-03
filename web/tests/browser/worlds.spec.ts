@@ -1,9 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import type { Vec3Tuple, WorldDocument } from '@pocketverse/engine';
+import { expect, test, type Page } from '@playwright/test';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
+import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
 
 const screenshotDir = join(evidenceDir, 'screenshots');
 const mockAssetId = '4a372159-093e-4b96-a7f0-a99f2a07add1';
@@ -27,87 +27,6 @@ async function seedMockAsset(page: Page) {
             params: { mode: 'synthetic', quality: 'low', seed: 42, name }, preview, scenario: 'success',
         }]));
     }, { id: mockAssetId, name: mockAssetName, preview: mockThumb });
-}
-
-const editor = (page: Page) => page.getByRole('region', { name: '월드 에디터' });
-const inspector = (page: Page) => page.getByRole('complementary', { name: 'Inspector' });
-const toolbar = (page: Page) => page.getByRole('toolbar', { name: '월드 편집 도구' });
-const canvas = (page: Page) => page.getByLabel('월드 3D 뷰포트');
-const saveButton = (page: Page) => editor(page).getByRole('button', { name: '저장', exact: true });
-const status = (page: Page) => editor(page).locator('.editor-status');
-
-async function createWorld(page: Page, name: string, environment: string) {
-    await page.getByRole('button', { name: '새 월드' }).click();
-    const dialog = page.getByRole('dialog', { name: '새 월드 만들기' });
-    await dialog.getByLabel('월드 이름').fill(name);
-    await dialog.getByRole('radio', { name: new RegExp(`^${environment}`) }).check();
-    await dialog.getByRole('button', { name: '월드 만들기' }).click();
-    await expect(page).toHaveURL(/\/worlds\/[a-f0-9-]+$/);
-    await expect(saveButton(page)).toBeEnabled();
-    await expect(editor(page).getByLabel('월드 이름')).toHaveValue(name);
-    await expect(page.getByText('왼쪽 라이브러리에서 오브젝트를 추가해 보세요.')).toBeVisible();
-}
-
-async function state(page: Page) {
-    return page.evaluate(() => window.__pocketverseReadWorldForTest!());
-}
-
-async function frames(page: Page) {
-    await page.evaluate(() => new Promise<void>((resolve) => {
-        let left = 5;
-        function next() { if (--left === 0) resolve(); else requestAnimationFrame(next); }
-        requestAnimationFrame(next);
-    }));
-}
-
-async function setNumber(field: Locator, value: number, key = 'Enter') {
-    await field.fill(String(value));
-    await field.press(key);
-}
-
-async function pivot(page: Page, point: Vec3Tuple) {
-    const { camera } = await state(page);
-    const box = (await canvas(page).boundingBox())!;
-    const normalize = (v: Vec3Tuple) => v.map((value) => value / Math.hypot(...v)) as Vec3Tuple;
-    const cross = ([x, y, z]: Vec3Tuple, [a, b, c]: Vec3Tuple): Vec3Tuple => [y * c - z * b, z * a - x * c, x * b - y * a];
-    const dot = ([x, y, z]: Vec3Tuple, [a, b, c]: Vec3Tuple) => x * a + y * b + z * c;
-    const fromCamera = ([a, b, c]: Vec3Tuple): Vec3Tuple => [a - camera.position[0], b - camera.position[1], c - camera.position[2]];
-    const forward = normalize(fromCamera(camera.target));
-    const right = normalize(cross(forward, [0, 1, 0]));
-    const up = cross(right, forward);
-    const delta = fromCamera(point);
-    const pixels = box.height / (2 * Math.tan(camera.fovDeg * Math.PI / 360) * dot(delta, forward));
-    return {
-        x: box.x + box.width / 2 + pixels * dot(delta, right),
-        y: box.y + box.height / 2 - pixels * dot(delta, up),
-        unit: box.height / 720,
-    };
-}
-
-async function drag(page: Page, x: number, y: number, dx: number, dy: number) {
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + dx, y + dy, { steps: 12 });
-    await page.mouse.up();
-    await frames(page);
-}
-
-function transformDeltas(before: WorldDocument, after: WorldDocument) {
-    const differences = { position: 0, rotation: 0, scale: 0 };
-    expect(after.objects.map(({ position, rotation, scale, ...object }) => object))
-        .toEqual(before.objects.map(({ position, rotation, scale, ...object }) => object));
-    for (const [index, object] of before.objects.entries()) {
-        for (const key of ['position', 'rotation', 'scale'] as const) {
-            differences[key] = Math.max(differences[key], ...object[key].map((value, axis) => Math.abs(value - after.objects[index][key][axis])));
-        }
-    }
-    return differences;
-}
-
-function cameraDelta(before: WorldDocument['camera'], after: WorldDocument['camera']) {
-    expect(after.fovDeg).toBe(before.fovDeg);
-    return Math.max(...(['position', 'target'] as const).flatMap((key) =>
-        before[key].map((value, index) => Math.abs(value - after[key][index]))));
 }
 
 test('creates all three environments and manages worlds from the list', async ({ page }) => {
@@ -209,12 +128,16 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     const scaled = (await state(page)).objects[0];
     expect(scaled.scale).not.toEqual(rotated.scale);
 
-    await setNumber(inspector(page).getByRole('spinbutton', { name: '위치 Z' }), 0.65, 'Tab');
+    const depth = inspector(page).getByRole('spinbutton', { name: '위치 Z' });
+    await setNumber(depth, 0.654321, 'Tab');
+    await expect(depth).toHaveValue('0.654');
+    await depth.focus();
+    await depth.press('Tab');
     await setNumber(inspector(page).getByRole('spinbutton', { name: '회전 (°) Y' }), 32);
     await inspector(page).getByRole('switch', { name: '비율 고정' }).uncheck();
     await setNumber(inspector(page).getByRole('spinbutton', { name: '크기 X' }), 0.45);
     const edited = (await state(page)).objects[0];
-    expect(edited.position[2]).toBeCloseTo(0.65, 6);
+    expect(edited.position[2]).toBeCloseTo(0.654321, 6);
     expect(edited.rotation).not.toEqual(scaled.rotation);
     expect(edited.scale[0]).toBeCloseTo(0.45, 6);
     expect(edited.scale.slice(1)).toEqual(scaled.scale.slice(1));
@@ -396,7 +319,7 @@ test('applies world settings, history, visibility, locking, and camera focus', a
     expect((await state(page)).objects[0]).toMatchObject({ instanceId: first.instanceId, locked: true });
     await screenshot(page, 'editor-locked');
 
-    await settings.getByRole('switch', { name: '표시' }).uncheck();
+    await settings.getByRole('switch', { name: '표시', exact: true }).click();
     await expect(select).toBeDisabled();
     await expect(settings.getByRole('heading', { name: '월드 설정' })).toBeVisible();
     await expect.poll(async () => (await state(page)).objects[0].visible).toBe(false);
