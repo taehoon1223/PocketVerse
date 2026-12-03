@@ -20,7 +20,9 @@
     "test:browser": "playwright test sandbox.spec.ts",
     "test:int": "playwright test int-integration.spec.ts",
     "benchmark": "node scripts/run-benchmark.mjs",
-    "benchmark:int": "node scripts/run-benchmark.mjs int"
+    "benchmark:int": "node scripts/run-benchmark.mjs int",
+    "test:phase3": "node scripts/run-benchmark.mjs phase3-browser",
+    "benchmark:phase3": "node scripts/run-benchmark.mjs phase3"
   },
   "dependencies": {
     "playcanvas": "2.24.3"

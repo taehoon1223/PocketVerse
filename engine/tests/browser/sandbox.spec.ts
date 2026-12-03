@@ -52,7 +52,7 @@ function markerPixels(buffer: Buffer) {
 test('loads five fixtures, picks and transforms with gizmos, duplicates, deletes and restores', async ({ page }) => {
     const errors = watchErrors(page);
     await mkdir(evidence, { recursive: true });
-    await page.goto('/sandbox/');
+    await page.goto('/sandbox/?phase1');
     await expect(page.locator('#stats')).toContainText('5 objects · 163,840 Gaussians');
     await expect(page.locator('#stats')).toHaveText(/^[1-9]\d* FPS/);
     await waitForFrames(page);
@@ -119,7 +119,7 @@ test('loads five fixtures, picks and transforms with gizmos, duplicates, deletes
     await expect(page.locator('#stats')).toContainText('6 objects · 196,608 Gaussians');
     const duplicate = (await state(page)).objects.find(({ instanceId }) => !initial.objects.some((object) => object.instanceId === instanceId))!;
     expect(duplicate.assetId).toBe(front.assetId);
-    expectTransformClose(duplicate, scaled);
+    expectTransformClose(duplicate, { ...scaled, position: [scaled.position[0] + 0.1, scaled.position[1], scaled.position[2]] });
     await page.keyboard.press('Delete');
     await expect(page.locator('#stats')).toContainText('5 objects · 163,840 Gaussians');
     expect((await state(page)).objects.some(({ instanceId }) => instanceId === duplicate.instanceId)).toBe(false);
@@ -151,7 +151,7 @@ test('loads five fixtures, picks and transforms with gizmos, duplicates, deletes
 test('Idol axis correction restores positive Y, X and Z in the SDK-format fixture', async ({ page }) => {
     const errors = watchErrors(page);
     await mkdir(evidence, { recursive: true });
-    await page.goto('/sandbox/?measure');
+    await page.goto('/sandbox/?phase1&measure');
     await page.evaluate(async () => {
         const { addFixtureScene, world } = await import('/sandbox/' + 'main.ts') as typeof import('../../sandbox/main.js');
         await addFixtureScene(1, 32768, false, true);
@@ -183,6 +183,7 @@ test('Idol axis correction restores positive Y, X and Z in the SDK-format fixtur
 test('accepts multiple explicit PLY URLs and orbits, pans and zooms', async ({ page }) => {
     const errors = watchErrors(page);
     const urls = new URLSearchParams();
+    urls.set('phase1', '');
     for (const count of [32768, 65536]) urls.append('ply', `/data/phase1/int/fixtures/idol-fixture-${count}.ply`);
     await page.goto(`/sandbox/?${urls}`);
     await expect(page.locator('#stats')).toContainText('2 objects · 98,304 Gaussians');

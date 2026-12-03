@@ -125,7 +125,7 @@ test('measure 32 uncapped RTX 5060 fixture scenes and five resource release roun
     await mkdir(engineData, { recursive: true });
     for (const resolution of resolutions) {
         await page.setViewportSize(resolution);
-        await page.goto('/sandbox/?measure');
+        await page.goto('/sandbox/?phase1&measure');
         const device = await readDevice(page);
         expect(device.renderer).toMatch(/RTX 5060/i);
         expect(device.renderer).not.toMatch(/SwiftShader|WARP|Microsoft Basic Render/i);
@@ -165,7 +165,7 @@ test('measure 32 uncapped RTX 5060 fixture scenes and five resource release roun
         }
     }
     await page.setViewportSize(resolutions[0]);
-    await page.goto('/sandbox/?measure');
+    await page.goto('/sandbox/?phase1&measure');
     resourceRelease = await measureResourceRelease(page);
     console.log('Resource release', JSON.stringify(resourceRelease));
     for (const round of resourceRelease.rounds) {
