@@ -163,6 +163,7 @@ class IdolRunner:
         on_progress: ProgressCallback | None = None,
         *,
         out_dir: str | Path | None = None,
+        on_sampling_step: Callable[[int, int], None] | None = None,
     ) -> GenerationResult:
         """Generate one asset. Report stage starts as fractions of 1 and saving completion as 1."""
         if mode not in ("synthetic", "real") or quality not in GAUSSIAN_COUNTS or steps < 1:
@@ -172,12 +173,14 @@ class IdolRunner:
         with _GPU_JOB:
             metrics = GenerationMetrics()
             return self._run_cuda_job(
-                lambda: self._generate(image, mode, quality, seed, steps, on_progress, destination, name, metrics),
+                lambda: self._generate(
+                    image, mode, quality, seed, steps, on_progress, destination, name, metrics, on_sampling_step,
+                ),
                 metrics,
             )
 
     @torch.no_grad()
-    def _generate(self, image, mode, quality, seed, steps, on_progress, destination, name, metrics):
+    def _generate(self, image, mode, quality, seed, steps, on_progress, destination, name, metrics, on_sampling_step):
         """Instrument the inference stages of IdolPipeline.__call__ at 52e558a (Apache-2.0)."""
         from idol.camera import decode_camera
         from idol.sampler import sample_flow
@@ -202,6 +205,20 @@ class IdolRunner:
 
         progress("sampling", 2)
         denoiser = pipeline.denoiser
+        sampling_model = denoiser
+        if on_sampling_step is not None:
+            # SDK 52e558a uses one batched or two separate forwards per Euler step with CFG.
+            calls_per_step = 2 if CFG_STRENGTH > 0 and not pipeline.optimize else 1
+            calls = 0
+
+            def sampling_model(*args):
+                nonlocal calls
+                prediction = denoiser(*args)
+                calls += 1
+                if calls % calls_per_step == 0:
+                    on_sampling_step(calls // calls_per_step, steps)
+                return prediction
+
         with self._stage(metrics, "sampling", denoiser):
             noise = TensorDict(
                 {
@@ -219,7 +236,7 @@ class IdolRunner:
                     # Long generated Triton filenames can exceed Win32 MAX_PATH.
                     settings.enter_context(inductor_config.patch("triton.unique_kernel_names", False))
                 sample = sample_flow(
-                    denoiser, noise, cond=cond, neg_cond=cond.apply(torch.zeros_like),
+                    sampling_model, noise, cond=cond, neg_cond=cond.apply(torch.zeros_like),
                     steps=steps, rescale_t=RESCALE_T, cfg_strength=CFG_STRENGTH,
                     verbose=False, batch_cfg=pipeline.optimize,
                 )
