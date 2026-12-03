@@ -1,10 +1,11 @@
 import {
-    Application, Asset, Color, Entity, Gizmo, GSplatComponent, Layer, Picker, RESOLUTION_AUTO,
+    Application, Asset, BoundingBox, Color, Entity, Gizmo, GSplatComponent, Layer, Picker, RESOLUTION_AUTO,
     RotateGizmo, ScaleGizmo, TransformGizmo, TranslateGizmo, Vec3,
     type GSplatResourceBase,
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { AssetPool } from './asset-pool.js';
+import { frameDistance, orbitPosition } from './preview-camera.js';
 import { applySnap } from './snap.js';
 import {
     createWorldDocument, defaultIdolNormalization, identityTransform, MAX_OBJECTS,
@@ -20,6 +21,8 @@ export interface ResolvedAsset {
 export interface PocketWorldOptions {
     canvas: HTMLCanvasElement;
     resolveAsset(assetId: string): ResolvedAsset | Promise<ResolvedAsset>;
+    /** Enables left-drag orbit and suppresses grid and click selection. Use a fresh canvas for each preview. */
+    preview?: boolean;
 }
 
 export interface AddObjectInput {
@@ -42,6 +45,7 @@ export interface WorldEvents {
     transformChanged: { instanceId: string; before: Transform; after: Transform };
     objectLoaded: { instanceId: string; assetId: string };
     objectError: { instanceId: string; assetId: string; error: unknown };
+    autoRotateChanged: boolean;
     stats: WorldStats;
 }
 
@@ -56,6 +60,8 @@ interface Instance {
     data: ObjectInstance;
     entity: Entity;
     count: number;
+    splat: Entity;
+    bounds: BoundingBox;
 }
 
 type CameraState = WorldDocument['camera'];
@@ -93,7 +99,7 @@ export class PocketWorld {
     private readonly instances = new Map<string, Instance>();
     private readonly listeners: { [K in keyof WorldEvents]: Set<Listener<K>> } = {
         selectionChanged: new Set(), transformChanged: new Set(), objectLoaded: new Set(),
-        objectError: new Set(), stats: new Set(),
+        objectError: new Set(), autoRotateChanged: new Set(), stats: new Set(),
     };
     private document = createWorldDocument(crypto.randomUUID());
     private picker?: Picker;
@@ -104,6 +110,7 @@ export class PocketWorld {
     private pointer?: { id: number; x: number; y: number };
     private drag?: { instanceId: string; before: Transform };
     private cameraOverride?: CameraState;
+    private autoRotate = false;
     private gridLines: Vec3[] = [];
     private gridSize = 0;
     private nextStats = 0;
@@ -132,7 +139,8 @@ export class PocketWorld {
         this.app.root.addChild(this.camera);
         this.camera.addComponent('script');
         this.controls = this.camera.script!.create(CameraControls)!;
-        this.controls.leftButton = 'none';
+        this.controls.leftButton = options.preview ? 'orbit' : 'none';
+        if (options.preview) this.controls.enableFly = false;
         this.controls.rightButton = 'orbit';
         this.controls.focusDamping = 0;
 
@@ -164,6 +172,7 @@ export class PocketWorld {
         this.applySettings();
         this.setCamera(this.document.camera);
         canvas.addEventListener('pointerdown', this.pointerDown);
+        canvas.addEventListener('wheel', this.stopAutoRotate, { passive: true });
         canvas.addEventListener('pointerup', this.pointerUp);
         canvas.addEventListener('pointercancel', this.pointerCancel);
         canvas.addEventListener('contextmenu', this.preventContextMenu);
@@ -244,7 +253,8 @@ export class PocketWorld {
             entity.addChild(splat);
             writeTransform(splat, normalization ?? loaded.normalizationOverride ?? loaded.normalization);
             splat.addComponent('gsplat', { asset: loaded.asset, unified: true });
-            return { data, entity, count: loaded.count };
+            const { aabb } = loaded.asset.resource as GSplatResourceBase;
+            return { data, entity, splat, bounds: aabb, count: loaded.count };
         } catch (error) {
             entity.destroy();
             throw error;
@@ -388,7 +398,8 @@ export class PocketWorld {
     }
 
     private pointerDown = (event: PointerEvent): void => {
-        if (event.button !== 0 || this.drag) return;
+        this.stopAutoRotate();
+        if (this.options.preview || event.button !== 0 || this.drag) return;
         this.pointer = { id: event.pointerId, x: event.offsetX, y: event.offsetY };
     };
 
@@ -404,6 +415,8 @@ export class PocketWorld {
     private pointerCancel = (): void => { this.pointer = undefined; };
 
     private preventContextMenu = (event: MouseEvent): void => event.preventDefault();
+
+    private stopAutoRotate = (): void => this.setAutoRotate(false);
 
     private async pick(x: number, y: number): Promise<void> {
         const { canvas } = this.options;
@@ -435,6 +448,37 @@ export class PocketWorld {
         this.camera.lookAt(target);
         this.camera.camera!.fov = camera.fovDeg;
         this.controls.reset(target, position);
+    }
+
+    /** Frames all visible instances from +Z. Returns false for an empty or hidden scene. */
+    frameObjects(): boolean {
+        this.ensureAlive();
+        let combined: BoundingBox | undefined;
+        for (const { data, splat, bounds } of this.instances.values()) {
+            if (!data.visible) continue;
+            const transformed = new BoundingBox();
+            transformed.setFromTransformedAabb(bounds, splat.getWorldTransform());
+            if (combined) combined.add(transformed);
+            else combined = transformed;
+        }
+        if (!combined) return false;
+        const { canvas } = this.options;
+        const camera = this.camera.camera!;
+        const aspect = canvas.clientWidth && canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : 1;
+        const distance = frameDistance(combined, camera.fov, aspect);
+        const { x, y, z } = combined.center;
+        camera.nearClip = Math.min(0.01, distance / 100);
+        camera.farClip = Math.max(100, distance + combined.halfExtents.length() * 2);
+        this.setCamera({ target: [x, y, z], position: [x, y, z + distance], fovDeg: camera.fov });
+        return true;
+    }
+
+    /** Orbits the current focus once per 16 seconds, until pointer or wheel input. */
+    setAutoRotate(enabled: boolean): void {
+        this.ensureAlive();
+        if (this.autoRotate === enabled) return;
+        this.autoRotate = enabled;
+        this.emit('autoRotateChanged', enabled);
     }
 
     getWorldState(): WorldDocument {
@@ -525,9 +569,18 @@ export class PocketWorld {
         };
     }
 
-    private update = (): void => {
+    private update = (dt: number): void => {
         this.cameraOverride = undefined;
-        if (this.document.settings.grid.visible) this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
+        if (this.autoRotate) {
+            const target = this.controls.focusPoint.clone();
+            const position = orbitPosition(this.camera.getPosition(), target, dt);
+            this.camera.setPosition(position);
+            this.camera.lookAt(target);
+            this.controls.reset(target, position);
+        }
+        if (!this.options.preview && this.document.settings.grid.visible) {
+            this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
+        }
         if (performance.now() >= this.nextStats) {
             this.nextStats = performance.now() + 250;
             this.emit('stats', this.getStats());
@@ -549,6 +602,7 @@ export class PocketWorld {
         this.lifetime.abort();
         const { canvas } = this.options;
         canvas.removeEventListener('pointerdown', this.pointerDown);
+        canvas.removeEventListener('wheel', this.stopAutoRotate);
         canvas.removeEventListener('pointerup', this.pointerUp);
         canvas.removeEventListener('pointercancel', this.pointerCancel);
         canvas.removeEventListener('contextmenu', this.preventContextMenu);
@@ -558,6 +612,11 @@ export class PocketWorld {
         this.instances.clear();
         this.picker?.destroy();
         this.picker = undefined;
+        if (this.options.preview) {
+            // AppBase may defer disposal until the current frame has finished.
+            const releaseContext = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
+            this.app.once('destroy', () => queueMicrotask(() => releaseContext?.loseContext()));
+        }
         this.app.destroy();
     }
 }
