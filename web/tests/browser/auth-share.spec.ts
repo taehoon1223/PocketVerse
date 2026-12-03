@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
-import { createWorld, drag, frames, mockSession, saveButton, state, toolbar } from './world-browser-helpers';
+import { cameraDelta, createWorld, drag, frames, mockSession, saveButton, state, toolbar } from './world-browser-helpers';
 
 async function screenshot(page: Page, name: string) {
     const directory = join(evidenceDir, 'screenshots');
@@ -129,14 +129,16 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
             const bounds = (await canvas.boundingBox())!;
             const x = bounds.x + bounds.width / 2;
             const y = bounds.y + bounds.height / 2;
+            const beforePan = (await state(viewer)).camera;
+            expect(cameraDelta(savedCamera, beforePan)).toBeLessThanOrEqual(1e-4);
             await viewer.mouse.click(x, y);
             await viewer.mouse.move(x, y);
             await viewer.mouse.down({ button: 'middle' });
             await viewer.mouse.move(x + 55, y + 40, { steps: 8 });
             await viewer.mouse.up({ button: 'middle' });
             await frames(viewer);
-            const panned = pixelChanges(initial, await canvas.screenshot());
-            expect(panned).toBeLessThan(100);
+            const panCameraDelta = cameraDelta(beforePan, (await state(viewer)).camera);
+            expect(panCameraDelta).toBeLessThanOrEqual(1e-4);
             await drag(viewer, x, y, 160, 65);
             await expect.poll(async () => pixelChanges(initial, await canvas.screenshot())).toBeGreaterThan(1_000);
             const orbited = await canvas.screenshot();
@@ -146,7 +148,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
             await expect(viewer).toHaveURL(/\/login$/);
             await expect.poll(() => viewer.evaluate(() =>
                 (window as Window & { mockSharedContext?: WebGL2RenderingContext }).mockSharedContext?.isContextLost())).toBe(true);
-            await writeFile(join(evidenceDir, 'mock-viewer-webgl.json'), JSON.stringify({ renderer, colors: colors.size, panned, savedCamera }, null, 2));
+            await writeFile(join(evidenceDir, 'mock-viewer-webgl.json'), JSON.stringify({ renderer, colors: colors.size, panCameraDelta, savedCamera }, null, 2));
         } finally {
             await anonymous.close();
         }
