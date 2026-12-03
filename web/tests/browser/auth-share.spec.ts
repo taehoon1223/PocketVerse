@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
-import { createWorld, drag, frames, mockSession, saveButton, state } from './world-browser-helpers';
+import { createWorld, drag, frames, mockSession, saveButton, state, toolbar } from './world-browser-helpers';
 
 async function screenshot(page: Page, name: string) {
     const directory = join(evidenceDir, 'screenshots');
@@ -12,6 +12,7 @@ async function screenshot(page: Page, name: string) {
 }
 
 async function login(page: Page) {
+    await expect(page.getByRole('heading', { name: '로그인', exact: true })).toBeVisible();
     await page.getByLabel('이메일', { exact: true }).fill('mock-editor@example.test');
     await page.getByLabel('비밀번호', { exact: true }).fill('mock-password');
     await page.getByRole('button', { name: '로그인', exact: true }).click();
@@ -66,7 +67,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
         await createWorld(page, '달빛 전시장', '전시장');
         await page.getByRole('button', { name: 'MOCK 공유 소품 추가' }).click();
         await expect(saveButton(page)).toBeEnabled();
-        await page.getByRole('button', { name: '포커스' }).click();
+        await toolbar(page).getByRole('button', { name: '포커스' }).click();
         const savedCamera = (await state(page)).camera;
         await saveButton(page).click();
         await expect(page.getByText('저장됨', { exact: true })).toBeVisible();
@@ -77,9 +78,18 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
         await share.getByRole('button', { name: '링크 만들기' }).click();
         const link = await share.getByLabel('공유 링크').inputValue();
         expect(new URL(link).pathname).toMatch(/^\/s\/[a-zA-Z0-9_-]+$/);
+        await page.evaluate(() => {
+            // Observe the completed native write without relying on the shared Windows clipboard afterward.
+            const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+            navigator.clipboard.writeText = async (value) => {
+                await write(value);
+                (window as Window & { mockCopiedShareLink?: string }).mockCopiedShareLink = value;
+            };
+        });
         await share.getByRole('button', { name: '링크 복사' }).click();
         await expect(share.getByRole('button', { name: '복사했어요' })).toBeVisible();
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+        expect(await page.evaluate(() =>
+            (window as Window & { mockCopiedShareLink?: string }).mockCopiedShareLink)).toBe(link);
         await screenshot(page, 'share');
 
         const anonymousState = await context.storageState();
@@ -109,6 +119,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
                 return String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
             });
             expect(renderer).not.toMatch(/SwiftShader|llvmpipe|software|basic render/i);
+            await frames(viewer);
             const initial = await canvas.screenshot();
             const pixels = PNG.sync.read(initial);
             const colors = new Set<string>();

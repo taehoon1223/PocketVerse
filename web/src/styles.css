@@ -331,7 +331,7 @@ progress.failed-progress::-webkit-progress-value { background: #de89a7; }
 .dialog-content p { color: var(--muted); line-height: 1.5; margin-top: 8px; overflow-wrap: anywhere; }
 .dialog-content .error-text { color: #ffc4d9; }
 .share-link { margin-top: 18px; }
-.share-link > input { min-width: 0; }
+.share-link > input { color: #f2e7fb; }
 .share-dialog .share-unsaved { color: var(--peach); }
 .shared-page { padding-top: 30px; }
 .shared-page .page-heading { margin-bottom: 18px; }

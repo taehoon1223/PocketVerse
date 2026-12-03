@@ -162,7 +162,9 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
         const records: WorldRecord[] = JSON.parse(localStorage.getItem('pocketverse:mock:worlds')!);
         return records.find(({ world }) => world.worldId === id)!.world;
     }, beforeSave.worldId);
-    expect(saved).toEqual(beforeSave);
+    expect({ ...saved, camera: beforeSave.camera }).toEqual(beforeSave);
+    // The two reads can land on different render frames while the orbit camera settles.
+    expect(cameraDelta(beforeSave.camera, saved.camera)).toBeLessThanOrEqual(1e-12);
     await page.reload();
     await expect(saveButton(page)).toBeEnabled();
     await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
