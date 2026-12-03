@@ -26,6 +26,8 @@ export interface PocketWorldOptions {
     resolveAsset(assetId: string): ResolvedAsset | Promise<ResolvedAsset>;
     /** Enables left-drag orbit and suppresses grid and click selection. Use a fresh canvas for each preview. */
     preview?: boolean;
+    /** Viewer input supports orbit and zoom only. Grid, selection, and gizmos are disabled. */
+    readOnly?: boolean;
 }
 
 export interface AddObjectInput {
@@ -110,7 +112,7 @@ export class PocketWorld {
     private readonly camera: Entity;
     private readonly controls: CameraControls;
     private readonly gridLayer: Layer;
-    private readonly gizmos: { translate: TranslateGizmo; rotate: RotateGizmo; scale: ScaleGizmo };
+    private readonly gizmos?: { translate: TranslateGizmo; rotate: RotateGizmo; scale: ScaleGizmo };
     private readonly assets: AssetPool<LoadedAsset>;
     private readonly lifetime = new AbortController();
     private readonly instances = new Map<string, Instance>();
@@ -152,7 +154,7 @@ export class PocketWorld {
             graphicsDeviceOptions: { antialias: false, powerPreference: 'high-performance' },
         });
         this.app.setCanvasResolution(RESOLUTION_AUTO);
-        this.app.scene.gsplat.enableIds = true;
+        this.app.scene.gsplat.enableIds = !options.readOnly;
         this.root = new Entity('PocketVerse instances', this.app);
         this.app.root.addChild(this.root);
         this.camera = new Entity('Orbit camera', this.app);
@@ -161,8 +163,9 @@ export class PocketWorld {
         this.app.root.addChild(this.camera);
         this.camera.addComponent('script');
         this.controls = this.camera.script!.create(CameraControls)!;
-        this.controls.leftButton = options.preview ? 'orbit' : 'none';
-        if (options.preview) this.controls.enableFly = false;
+        this.controls.leftButton = options.preview || options.readOnly ? 'orbit' : 'none';
+        if (options.preview || options.readOnly) this.controls.enableFly = false;
+        if (options.readOnly) this.controls.enablePan = false;
         this.controls.rightButton = 'orbit';
         this.controls.focusDamping = 0;
 
@@ -170,21 +173,23 @@ export class PocketWorld {
         const layers = this.app.scene.layers;
         layers.insertTransparent(this.gridLayer, layers.getTransparentIndex(this.app.defaultLayerWorld));
         this.camera.camera!.layers = [...this.camera.camera!.layers, this.gridLayer.id];
-        const layer = Gizmo.createLayer(this.app);
-        const translate = new TranslateGizmo(this.camera.camera!, layer);
-        const rotate = new RotateGizmo(this.camera.camera!, layer);
-        const scale = new ScaleGizmo(this.camera.camera!, layer);
-        this.gizmos = { translate, rotate, scale };
-        for (const gizmo of Object.values(this.gizmos)) {
-            gizmo.enabled = false;
-            gizmo.mouseButtons[1] = gizmo.mouseButtons[2] = false;
-            gizmo.on(TransformGizmo.EVENT_TRANSFORMSTART, () => {
-                this.pointer = undefined;
-                if (this.selected) {
-                    this.drag = { instanceId: this.selected, before: readTransform(this.requireInstance(this.selected).entity) };
-                }
-            });
-            gizmo.on(TransformGizmo.EVENT_TRANSFORMEND, () => this.finishDrag());
+        if (!options.readOnly) {
+            const layer = Gizmo.createLayer(this.app);
+            const translate = new TranslateGizmo(this.camera.camera!, layer);
+            const rotate = new RotateGizmo(this.camera.camera!, layer);
+            const scale = new ScaleGizmo(this.camera.camera!, layer);
+            this.gizmos = { translate, rotate, scale };
+            for (const gizmo of Object.values(this.gizmos)) {
+                gizmo.enabled = false;
+                gizmo.mouseButtons[1] = gizmo.mouseButtons[2] = false;
+                gizmo.on(TransformGizmo.EVENT_TRANSFORMSTART, () => {
+                    this.pointer = undefined;
+                    if (this.selected) {
+                        this.drag = { instanceId: this.selected, before: readTransform(this.requireInstance(this.selected).entity) };
+                    }
+                });
+                gizmo.on(TransformGizmo.EVENT_TRANSFORMEND, () => this.finishDrag());
+            }
         }
 
         this.assets = new AssetPool(
@@ -424,6 +429,7 @@ export class PocketWorld {
     }
 
     select(id: string | null): void {
+        if (this.options.readOnly) return;
         this.selectionRevision++;
         const instance = id === null ? undefined : this.requireInstance(id);
         const next = instance?.data.visible ? id : null;
@@ -533,6 +539,7 @@ export class PocketWorld {
 
     private applySnapSettings(settings: SnapSettings): void {
         this.document.settings.snap = { ...settings };
+        if (!this.gizmos) return;
         const { translate, rotate, scale } = this.gizmos;
         applySnap(settings, translate, rotate, scale);
         // The free-rotate sphere bypasses angle snapping. Axis and view rings remain available.
@@ -540,7 +547,7 @@ export class PocketWorld {
     }
 
     private attachGizmo(): void {
-        if (!this.selected || this.replayingHistory || this.loadingWorld) return;
+        if (!this.gizmos || !this.selected || this.replayingHistory || this.loadingWorld) return;
         const { data, entity } = this.requireInstance(this.selected);
         if (data.locked) return;
         this.gizmos[this.mode].attach([entity]);
@@ -548,6 +555,7 @@ export class PocketWorld {
     }
 
     private detachGizmo(): void {
+        if (!this.gizmos) return;
         this.finishDrag();
         this.gizmos[this.mode].detach();
         this.gizmos[this.mode].enabled = false;
@@ -582,7 +590,7 @@ export class PocketWorld {
 
     private pointerDown = (event: PointerEvent): void => {
         this.stopAutoRotate();
-        if (this.options.preview || event.button !== 0 || this.drag) return;
+        if (this.options.preview || this.options.readOnly || event.button !== 0 || this.drag) return;
         this.pointer = { id: event.pointerId, x: event.offsetX, y: event.offsetY };
     };
 
@@ -820,7 +828,7 @@ export class PocketWorld {
             this.lastCamera = camera;
             this.emit('worldChanged', { reason: 'settings' });
         }
-        if (!this.options.preview && this.document.settings.grid.visible) {
+        if (!this.options.preview && !this.options.readOnly && this.document.settings.grid.visible) {
             this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
         }
         if (performance.now() >= this.nextStats) {
@@ -849,13 +857,13 @@ export class PocketWorld {
         canvas.removeEventListener('pointercancel', this.pointerCancel);
         canvas.removeEventListener('contextmenu', this.preventContextMenu);
         for (const listeners of Object.values(this.listeners)) listeners.clear();
-        for (const gizmo of Object.values(this.gizmos)) gizmo.destroy();
+        if (this.gizmos) for (const gizmo of Object.values(this.gizmos)) gizmo.destroy();
         for (const instance of this.instances.values()) this.releaseInstance(instance);
         this.instances.clear();
         this.picker?.destroy();
         this.picker = undefined;
         this.disposeEnvironment?.();
-        if (this.options.preview) {
+        if (this.options.preview || this.options.readOnly) {
             // AppBase may defer disposal until the current frame has finished.
             const releaseContext = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
             this.app.once('destroy', () => queueMicrotask(() => releaseContext?.loseContext()));
