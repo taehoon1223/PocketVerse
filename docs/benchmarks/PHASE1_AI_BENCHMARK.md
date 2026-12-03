@@ -69,7 +69,7 @@ SDK의 `fig-explorer.webp`, `food-donut.webp`, 사진풍 `obj-stand-mixer.webp`�
 - `idol/preprocess.py`에서 EXIF 처리를 찾지 못해 래퍼가 회전을 적용한다. 이미지 한도는 20,000,000 바이트로 적용했다. `idol/sampler.py`에는 스텝 콜백 인자가 없어 진행률은 단계 시작과 저장 완료 시 0~1로 알린다. 저장 단계 시간은 PLY·PNG·카메라 JSON 직렬화와 PLY 검사, CPU 결과 텐서 이동을 포함한다. `meta.json` 검증·게시 시간은 CLI 또는 벤치마크 호출 전체 시간에서 확인할 수 있다. [전처리 소스](https://github.com/speridlabs/idol-sdk/blob/52e558a/idol/preprocess.py) · [샘플러 소스](https://github.com/speridlabs/idol-sdk/blob/52e558a/idol/sampler.py) · [PLY 저장 소스](https://github.com/speridlabs/idol-sdk/blob/52e558a/idol/gaussian.py)
 - 설치된 Hugging Face Hub `1.33.0`의 `huggingface_hub/hf_api.py`로 게이트를 확인했다. 설치된 Diffusers `0.40.0`의 `AutoencoderKLFlux2`, Transformers `5.18.0`의 `dinov3_vit` 구성, TensorDict `0.10.0`의 정수 `batch_size`도 CPU에서 로드했다. Windows에서 Hugging Face 캐시 심볼릭 링크 경고가 관측됐고, SDK 설정 파일 읽기와 게이트 확인은 완료됐다. [Hugging Face API](https://huggingface.co/docs/huggingface_hub/package_reference/hf_api#huggingface_hub.HfApi.auth_check)
 - 벤치마크는 별도 프로세스에서 최적화 및 메모리 상한 유무 조합을 순차 실행한다. `nvidia-smi` 기준 VRAM과 WDDM 프로세스의 공유·전용 메모리 표본을 실행 시간과 비교한다. 초기 비교 상한은 기준 가용량에서 256 MiB를 남긴 값이고, 최적화 재측정 상한은 0.78을 지정했다. [NVIDIA CUDA Sysmem Fallback](https://nvidia.custhelp.com/app/answers/detail/a_id/5490/)
-- FLUX.2-dev 비교는 사용자 약관 동의가 없어 미실행했다. `normalization.rotation`은 엔진 축 검증 전까지 identity다.
+- FLUX.2-dev 비교는 사용자 약관 동의가 없어 미실행했다. 메타데이터는 DATA_MODEL v2의 축 보정, 입력 카메라 정면 정렬, 바닥 중앙 피벗을 적용한다.
 
 ```powershell
 $py = (Resolve-Path 'ai/.venv/Scripts/python.exe').Path
@@ -83,7 +83,7 @@ $data = 'D:/Side_project/PocketVerse/.data/phase1/ai'
 
 ## 7. Coordinator 결정
 
-AI 성능과 가중치 관련 추가 결정은 없다. 엔진 축 검증 결과를 메타데이터 정규화 회전 확정에 반영한다.
+AI 성능과 가중치 관련 추가 결정은 없다. P1-INT 엔진의 정면 재검증에는 §11에서 갱신한 메타데이터를 사용한다.
 
 ## 8. 리뷰 반영 및 Windows 최적화 경로 검증
 
@@ -204,3 +204,25 @@ Windows 11, RTX 5060 8 GB, 드라이버 621.24(WDDM), Python 3.11.9, PyTorch 2.9
 인계 목록은 `D:\Side_project\PocketVerse\.data\phase1\ai\outputs\p1-int-manifest.json`에 있다. 다섯 입력 및 PLY·메타데이터 절대 경로의 파일 존재 여부와 실제 PLY의 SHA-256을 확인하고 매니페스트, `meta.json`과 대조했다. 사용자 사진은 해당 없음이며, `inputs/real/`이 비어 있었다. 사진풍 스탠드 믹서는 SDK 예제다. 입력 이미지와 생성 파일은 작업 데이터 디렉터리에 있다. [SDK 예제](https://github.com/speridlabs/idol-sdk/tree/52e558a/demo/examples)
 
 생성 명령은 데이터 디렉터리의 `p1-int-generate.py --quality medium --memory-fraction 0.78`이었다. 원본 출력은 `p1-int-generate.log`, GPU 시작·종료 스냅샷은 `p1-int-generate-nvidia-smi.log`다. 종료 코드 0과 잠금 해제를 확인했다.
+
+### 정규화 v2 갱신
+
+DATA_MODEL v2(`2d6c050`)에 따라 저장된 카메라의 yaw와 pitch를 사용해 다섯 `meta.json`의 `normalization`을 제자리에서 갱신했다. 표는 소수점 9자리로 반올림한 값이며, scale은 전후 모두 `[1, 1, 1]`이다.
+
+| 자산 | 이전 position | 이전 rotation (xyzw) | 갱신 position | 갱신 rotation (xyzw) |
+| --- | --- | --- | --- | --- |
+| `fig-explorer` | `[0.000628084, 0.498528659, 0.000398025]` | `[0, 0, 0, 1]` | `[0.000055360, 0.498760730, 0.000741518]` | `[0.514340114, 0, 0.857586291, 0]` |
+| `food-donut` | `[0.000331163, 0.178931177, -0.000002757]` | `[0, 0, 0, 1]` | `[-0.000067538, 0.184577227, 0.000324215]` | `[0.634121846, 0, 0.773233137, 0]` |
+| `obj-stand-mixer` | `[0.011909902, 0.356607199, -0.000498384]` | `[0, 0, 0, 1]` | `[-0.009416673, 0.345788658, 0.007308928]` | `[0.343772086, 0, 0.939053115, 0]` |
+| `fur-trunk-steamer` | `[-0.002514690, 0.237475932, 0.000568122]` | `[0, 0, 0, 1]` | `[-0.001041504, 0.233436197, -0.002358325]` | `[0.893207589, 0, 0.449644530, 0]` |
+| `obj-watering-can` | `[0.000172198, 0.343679368, 0.000592053]` | `[0, 0, 0, 1]` | `[0.000582217, 0.341853380, -0.000202982]` | `[0.888766911, 0, 0.458359442, 0]` |
+
+갱신 전후 PLY SHA-256은 모두 매니페스트와 일치했고(5/5), 매니페스트 자체의 SHA-256도 일치했다. 이전 메타데이터와 필드별로 대조해 `normalization`만 변경됐음을 확인했다. 다섯 결과 모두 스키마를 통과했고, 정면 벡터와 위 방향, 바닥 중앙점은 허용 오차 `1e-6` 안에서 일치했다.
+
+```powershell
+$data = 'D:/Side_project/PocketVerse/.data/phase1/ai'
+& 'ai/.venv/Scripts/python.exe' 'ai/scripts/update_normalization.py' "$data/outputs/p1-int-manifest.json"
+& 'ai/.venv/Scripts/python.exe' -m pytest -c 'ai/pyproject.toml' --basetemp "$data/normalization-v2-test-tmp"
+```
+
+CPU 테스트 출력은 `24 passed, 4 deselected`였다. 전체 정밀도의 전후 값과 SHA-256은 데이터 디렉터리의 `normalization-v2-migration.log`, 독립 검증 결과는 `normalization-v2-verification.log`, 테스트 출력은 `normalization-v2-tests.log`에 있다.

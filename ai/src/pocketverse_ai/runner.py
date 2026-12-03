@@ -252,7 +252,7 @@ class IdolRunner:
             measurements = metrics.as_dict()
             metadata = write_metadata(
                 staging / "meta.json", name=name, mode=mode, quality=quality, seed=seed,
-                steps=steps, files=files, ply=ply, metrics=measurements,
+                steps=steps, files=files, ply=ply, metrics=measurements, camera=camera,
             )
             published = []
             try:
