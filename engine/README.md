@@ -23,7 +23,9 @@ Sandbox 주소는 `http://127.0.0.1:5173/sandbox/`다. 기본 장면에서 32,76
 http://127.0.0.1:5173/sandbox/?ply=%2Fdata%2Fphase1%2Fintegration%2Ffirst.ply&ply=%2Fdata%2Fphase1%2Fintegration%2Fsecond.ply
 ```
 
-개발 서버의 `/data/`는 `POCKETVERSE_DATA_DIR` 아래의 PLY를 제공한다. 기본 경로는 `D:\Side_project\PocketVerse\.data`다. 픽스처와 로그는 그 아래 `phase1/engine/`에 생성된다.
+개발 서버의 `/data/`는 `POCKETVERSE_DATA_DIR` 아래의 PLY를 제공한다. 기본 경로는 `D:\Side_project\PocketVerse\.data`다. `npm run fixtures`는 Idol SDK와 같은 방식으로 인코딩한 픽스처를 `phase1/int/fixtures/`에 생성한다.
+
+`http://127.0.0.1:5173/sandbox/?manifest`는 `phase1/ai/outputs/p1-int-manifest.json`에 지정된 실제 Idol PLY 5개를 불러온다. 각 Asset은 매니페스트가 가리키는 `meta.json`의 정규화를 사용한다.
 
 ## 앱에서 사용
 
@@ -50,7 +52,7 @@ unsubscribe();
 world.destroy();
 ```
 
-Asset ID는 UUID를 사용한다. `resolveAsset`이 반환하는 PLY URL은 필수이며 정규화 메타데이터는 선택이다. 정규화는 Splat 자식에 적용한다. 기본 정규화는 PLY 중심점 AABB의 바닥 중심을 원점으로 옮기고 `IDOL_AXIS_CORRECTION`을 적용한다. `addObject`의 정규화 오버라이드는 해당 Asset을 참조하는 동안 유지된다. 월드 문서는 Instance 변환과 Asset ID를 저장하므로, 복원 시에도 필요한 정규화는 `resolveAsset`이 반환해야 한다.
+Asset ID는 UUID를 사용한다. `resolveAsset`이 반환하는 PLY URL은 필수이며 정규화 메타데이터는 선택이다. 정규화는 Splat 자식에 적용한다. Idol 파일의 위 방향은 −Y다. 메타데이터가 없으면 `IDOL_AXIS_CORRECTION = [1, 0, 0, 0]`으로 X축 180° 회전을 적용하고, 회전한 PLY 중심점 AABB의 바닥 중심을 원점으로 옮긴다. `addObject`의 정규화 오버라이드는 해당 Asset을 참조하는 동안 유지된다. 월드 문서는 Instance 변환과 Asset ID를 저장하므로 복원 시에도 필요한 정규화는 `resolveAsset`이 반환해야 한다.
 
 ## 검증
 
@@ -58,7 +60,9 @@ Asset ID는 UUID를 사용한다. `resolveAsset`이 반환하는 PLY URL은 필�
 npm run typecheck
 npm test
 npm run test:browser
-npm run benchmark
+$env:POCKETVERSE_ENGINE_INTEGRATION = '1'
+npm run test:int
+npm run benchmark:int
 ```
 
-브라우저 검증은 설치된 headed Chrome에서 실행한다. 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 프레임률 제한을 해제한 뒤 1280×720과 1920×1080에서 RTX 5060 사용 여부를 확인한다. 측정 결과는 [Phase 1 엔진 벤치마크](../docs/benchmarks/PHASE1_ENGINE_BENCHMARK.md)에 있다.
+브라우저 검증은 설치된 headed Chrome에서 실행한다. 통합 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)

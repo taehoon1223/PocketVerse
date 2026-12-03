@@ -1,13 +1,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { Vec3 } from 'playcanvas';
 import { PNG } from 'pngjs';
-import { engineData } from '../../scripts/paths.mjs';
-import type { Transform, Vec3Tuple, WorldDocument, WorldEvents } from '../../src/index.js';
+import { engineData, integrationData } from '../../scripts/paths.mjs';
+import type { Vec3Tuple, WorldDocument, WorldEvents } from '../../src/index.js';
+import { drag, expectTransformClose, state, waitForFrames, watchErrors, type Point } from './world-helpers.js';
 
-const evidence = join(engineData, 'evidence');
-type Point = { x: number; y: number };
+const evidence = process.env.POCKETVERSE_ENGINE_INTEGRATION === '1'
+    ? join(integrationData, 'fixture-evidence') : join(engineData, 'evidence');
 
 function project(point: Vec3Tuple, camera: WorldDocument['camera']): Point {
     const position = new Vec3(...camera.position);
@@ -17,39 +18,6 @@ function project(point: Vec3Tuple, camera: WorldDocument['camera']): Point {
     const delta = new Vec3(...point).sub(position);
     const zoom = 360 / (Math.tan(camera.fovDeg * Math.PI / 360) * delta.dot(forward));
     return { x: 640 + zoom * delta.dot(right), y: 360 - zoom * delta.dot(up) };
-}
-
-async function waitForFrames(page: Page): Promise<void> {
-    await page.evaluate(() => new Promise<void>((resolve) => {
-        let left = 8;
-        function next() {
-            if (--left === 0) resolve();
-            else requestAnimationFrame(next);
-        }
-        requestAnimationFrame(next);
-    }));
-}
-
-function watchErrors(page: Page): string[] {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-    return errors;
-}
-
-async function state(page: Page): Promise<WorldDocument> {
-    return page.evaluate(async () => {
-        const { world } = await import('/sandbox/' + 'main.ts') as typeof import('../../sandbox/main.js');
-        return world.getWorldState();
-    });
-}
-
-async function drag(page: Page, from: Point, to: Point): Promise<void> {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(to.x, to.y, { steps: 12 });
-    await page.mouse.up();
-    await waitForFrames(page);
 }
 
 function markerPixels(buffer: Buffer) {
@@ -79,14 +47,6 @@ function markerPixels(buffer: Buffer) {
         }
     }
     return pixels;
-}
-
-function expectTransformClose(actual: Transform, expected: Transform): void {
-    for (const key of ['position', 'rotation', 'scale'] as const) {
-        for (const [i, value] of actual[key].entries()) {
-            expect(Math.abs(value - expected[key][i])).toBeLessThanOrEqual(1e-4);
-        }
-    }
 }
 
 test('loads five fixtures, picks and transforms with gizmos, duplicates, deletes and restores', async ({ page }) => {
@@ -188,7 +148,7 @@ test('loads five fixtures, picks and transforms with gizmos, duplicates, deletes
     console.log('Five fixtures rendered and picked; three snapped gizmo drags, duplicate/delete, JSON download and reload passed.');
 });
 
-test('identity rendering preserves positive Y, X and Z in the asymmetric fixture', async ({ page }) => {
+test('Idol axis correction restores positive Y, X and Z in the SDK-format fixture', async ({ page }) => {
     const errors = watchErrors(page);
     await mkdir(evidence, { recursive: true });
     await page.goto('/sandbox/?measure');
@@ -223,7 +183,7 @@ test('identity rendering preserves positive Y, X and Z in the asymmetric fixture
 test('accepts multiple explicit PLY URLs and orbits, pans and zooms', async ({ page }) => {
     const errors = watchErrors(page);
     const urls = new URLSearchParams();
-    for (const count of [32768, 65536]) urls.append('ply', `/data/phase1/engine/fixtures/idol-fixture-${count}.ply`);
+    for (const count of [32768, 65536]) urls.append('ply', `/data/phase1/int/fixtures/idol-fixture-${count}.ply`);
     await page.goto(`/sandbox/?${urls}`);
     await expect(page.locator('#stats')).toContainText('2 objects · 98,304 Gaussians');
     const initial = (await state(page)).camera;

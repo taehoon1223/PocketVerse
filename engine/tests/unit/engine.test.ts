@@ -2,12 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FormatsPlugin } from 'ajv-formats';
-import { DragGizmo, RotateGizmo, Vec3 } from 'playcanvas';
+import { DragGizmo, Quat, RotateGizmo, Vec3 } from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 import { AssetPool } from '../../src/asset-pool.js';
 import { PocketWorld, type Normalization, type ObjectInstance } from '../../src/index.js';
 import { applySnap } from '../../src/snap.js';
-import { createWorldDocument, identityTransform } from '../../src/state.js';
+import { createWorldDocument, defaultIdolNormalization, identityTransform } from '../../src/state.js';
 import { fixtureCounts, makeFixture } from '../../scripts/make-fixtures.mjs';
 
 const addFormats: FormatsPlugin = createRequire(import.meta.url)('ajv-formats');
@@ -127,11 +127,28 @@ describe('Idol-format fixture bytes', () => {
         expect(first[6] * 0.28209479177387814 + 0.5).toBeCloseTo(0.9);
         expect(1 / (1 + Math.exp(-first[9]))).toBeCloseTo(0.68);
         expect(Math.exp(first[10])).toBeCloseTo(0.008 * Math.cbrt(32768 / count), 6);
-        expect(first.slice(13)).toEqual([1, 0, 0, 0]);
+        expect(first[13]).toBeCloseTo(Math.SQRT1_2, 6);
+        expect(first[14]).toBeCloseTo(Math.SQRT1_2, 6);
+        expect(first.slice(15)).toEqual([0, 0]);
+        expect(first[1]).toBeGreaterThan(0.44);
+        expect(ply.readFloatLE(header.length + 2 * 68 + 4)).toBeLessThan(0);
+        expect(ply.readFloatLE(header.length + 4 * 68 + 8)).toBeLessThan(0);
         let maxCoord = 0;
         for (let offset = header.length; offset < ply.length; offset += 68) {
             for (let axis = 0; axis < 3; axis++) maxCoord = Math.max(maxCoord, Math.abs(ply.readFloatLE(offset + axis * 4)));
         }
         expect(maxCoord).toBeLessThanOrEqual(0.5);
     });
+});
+
+it('normalizes y-down Idol bounds and places their bottom center at the instance pivot', () => {
+    const centers = Float32Array.of(-0.5, -0.5, -0.125, 0.25, 0.375, 0.5);
+    const fallback = defaultIdolNormalization(centers);
+    expect(fallback).toEqual({
+        position: [0.125, 0.375, 0.1875], rotation: [1, 0, 0, 0], scale: [1, 1, 1],
+    });
+    const rotation = new Quat(...fallback.rotation);
+    const position = new Vec3(...fallback.position);
+    expect(rotation.transformVector(new Vec3(-0.125, 0.375, 0.1875)).add(position).toArray()).toEqual([0, 0, 0]);
+    expect(rotation.transformVector(new Vec3(0, -0.5, 0)).add(position).y).toBe(0.875);
 });

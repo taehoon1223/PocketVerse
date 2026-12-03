@@ -7,7 +7,7 @@ import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
 import { AssetPool } from './asset-pool.js';
 import { applySnap } from './snap.js';
 import {
-    createWorldDocument, identityTransform, IDOL_AXIS_CORRECTION, MAX_OBJECTS,
+    createWorldDocument, defaultIdolNormalization, identityTransform, MAX_OBJECTS,
     type GizmoMode, type Normalization, type ObjectInstance, type SnapSettings,
     type Transform, type Vec3Tuple, type WorldDocument,
 } from './state.js';
@@ -210,7 +210,7 @@ export class PocketWorld {
             const resource = asset.resource as GSplatResourceBase;
             return {
                 asset,
-                normalization: normalization ? structuredClone(normalization) : this.defaultNormalization(resource.centers),
+                normalization: normalization ? structuredClone(normalization) : defaultIdolNormalization(resource.centers),
                 count: resource.numSplats,
             };
         } catch (error) {
@@ -223,22 +223,6 @@ export class PocketWorld {
         if (this.destroyed) return;
         asset.unload();
         this.app.assets.remove(asset);
-    }
-
-    private defaultNormalization(centers: Float32Array): Normalization {
-        const min = new Vec3(Infinity, Infinity, Infinity);
-        const max = new Vec3(-Infinity, -Infinity, -Infinity);
-        const mid = new Vec3();
-        for (let i = 0; i < centers.length; i += 3) {
-            mid.set(centers[i], centers[i + 1], centers[i + 2]);
-            min.min(mid);
-            max.max(mid);
-        }
-        return {
-            position: [-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2],
-            rotation: [...IDOL_AXIS_CORRECTION],
-            scale: [1, 1, 1],
-        };
     }
 
     private async acquireAsset(data: ObjectInstance): Promise<LoadedAsset> {
