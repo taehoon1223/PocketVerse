@@ -113,5 +113,5 @@ class PocketWorld {
 | R3 | Windows에서 `torch.compile`(Triton) 미지원 가능 | 최적화 경로 실패 | `optimize=True`/`False` 각각 시도, 실패 시 `--no_optimize` 경로 확정 |
 | R4 | 8 GB VRAM 초과 / sysmem fallback | OOM 또는 극저속 | 품질별 피크 VRAM·시간 실측, low_vram 모드 |
 | R5 | flash-attn Windows 빌드 어려움 | 없음 (SDPA 사용) | `ATTN_BACKEND=sdpa` 고정 |
-| R6 | PLY 축 방향 불일치 | 뒤집힌 오브젝트 | 비대칭 픽스처로 실측 |
+| R6 | PLY 축 방향 불일치 | 뒤집힌 오브젝트 | **발생함**(P1-INT, 2026-12-03): Idol PLY는 y-down이었다. 가정으로 만든 픽스처로는 잡지 못했다. 실제 출력과 입력 사진을 비교해 확인했다. 정규화 규칙 v2(DATA_MODEL §3)로 해결하고, 픽스처는 SDK `save_ply` 변환을 그대로 거쳐 만든다 |
 | R7 | 다중 Splat 렌더 FPS 저하 | 에디터 사용성 | 1/3/5/10개 × 품질별 FPS 측정 (GPU 사용 브라우저) |
