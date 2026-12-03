@@ -1,13 +1,14 @@
 import { resolve } from 'node:path';
 import { defineConfig } from '@playwright/test';
-import { engineData } from './scripts/paths.mjs';
+import { engineData, integrationData } from './scripts/paths.mjs';
 
-const benchmark = process.env.POCKETVERSE_ENGINE_BENCHMARK === '1';
+const benchmark = process.env.POCKETVERSE_ENGINE_BENCHMARK;
+const integration = benchmark === 'int' || process.env.POCKETVERSE_ENGINE_INTEGRATION === '1';
 
 export default defineConfig({
     testDir: './tests/browser',
     workers: 1,
-    outputDir: resolve(engineData, 'playwright-results'),
+    outputDir: resolve(integration ? integrationData : engineData, 'playwright-results'),
     use: {
         baseURL: 'http://127.0.0.1:4173',
         browserName: 'chromium',
@@ -18,11 +19,16 @@ export default defineConfig({
         launchOptions: {
             args: [
                 '--disable-software-rasterizer',
-                ...(benchmark ? [
+                ...(benchmark === '1' ? [
                     '--enable-automation',
                     '--disable-frame-rate-limit',
                     '--disable-gpu-vsync',
                     '--window-size=1920,1080',
+                ] : []),
+                ...(integration ? [
+                    '--enable-automation',
+                    '--start-maximized',
+                    '--disable-features=CalculateNativeWinOcclusion,ApplyNativeOcclusionToCompositor,ThrottleRepeatedNoDamageFrames',
                 ] : []),
             ],
         },

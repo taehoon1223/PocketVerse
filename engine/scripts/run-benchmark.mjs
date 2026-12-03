@@ -2,12 +2,15 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFile, mkdir, readdir, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { engineData } from './paths.mjs';
+import { engineData, integrationData } from './paths.mjs';
+
+const integration = process.argv[2] === 'int';
+const output = integration ? integrationData : engineData;
 
 const lock = resolve('D:/Side_project/PocketVerse/.data/locks/gpu-benchmark');
 const owner = join(lock, 'owner.txt');
-const log = join(engineData, 'nvidia-smi.log');
-await mkdir(engineData, { recursive: true });
+const log = join(output, 'nvidia-smi.log');
+await mkdir(output, { recursive: true });
 await mkdir(resolve(lock, '..'), { recursive: true });
 
 while (true) {
@@ -37,11 +40,17 @@ while (true) {
 const started = new Date().toISOString();
 const recordGpu = (phase) => appendFile(log, `\n${phase} ${new Date().toISOString()}\n${execFileSync('nvidia-smi', { encoding: 'utf8' })}`);
 try {
-    await writeFile(owner, `P1-ENGINE\n${started}\n`);
+    await writeFile(owner, `${integration ? 'P1-INT' : 'P1-ENGINE'}\n${started}\n`);
     await recordGpu('START');
-    const child = spawn(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', 'benchmark.spec.ts'], {
-        env: { ...process.env, POCKETVERSE_ENGINE_BENCHMARK: '1' },
+    const keepDisplayAwake = integration && process.platform === 'win32';
+    const executable = keepDisplayAwake ? 'powershell.exe' : process.execPath;
+    const args = keepDisplayAwake
+        ? ['-NoProfile', '-File', 'scripts/int-playwright.ps1', '-Node', process.execPath, '-TestFile', 'int-performance.spec.ts']
+        : ['node_modules/@playwright/test/cli.js', 'test', integration ? 'int-performance.spec.ts' : 'benchmark.spec.ts'];
+    const child = spawn(executable, args, {
+        env: { ...process.env, POCKETVERSE_ENGINE_BENCHMARK: integration ? 'int' : '1' },
         stdio: 'inherit',
+        windowsHide: true,
     });
     const stop = () => child.kill();
     process.on('SIGINT', stop);

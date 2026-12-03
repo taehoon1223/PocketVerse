@@ -1,6 +1,7 @@
 import { AppBase } from 'playcanvas';
 import { PocketWorld, type GizmoMode, type ResolvedAsset, type Vec3Tuple, type WorldDocument } from '../src/index.js';
-import { identityTransform } from '../src/state.js';
+import { IDOL_AXIS_CORRECTION, identityTransform } from '../src/state.js';
+import type { IntegrationAsset } from './int-asset.js';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#world')!;
 const overlay = document.querySelector<HTMLElement>('#controls')!;
@@ -9,8 +10,9 @@ const stats = document.querySelector<HTMLElement>('#stats')!;
 const selection = document.querySelector<HTMLElement>('#selection')!;
 const snapCheckbox = document.querySelector<HTMLInputElement>('#snap')!;
 const params = new URLSearchParams(location.search);
-const storageKey = `pocketverse-engine:${params.getAll('ply').join('\n')}`;
+const storageKey = params.has('manifest') ? 'pocketverse-engine:int' : `pocketverse-engine:${params.getAll('ply').join('\n')}`;
 const assets = new Map<string, ResolvedAsset>();
+let integrationAssets: IntegrationAsset[] = [];
 let selected: string | null = null;
 let mode: GizmoMode = 'translate';
 
@@ -24,7 +26,7 @@ async function assetId(key: string): Promise<string> {
 }
 
 function fixtureUrl(count: number): string {
-    return `/data/phase1/engine/fixtures/idol-fixture-${count}.ply`;
+    return `/data/phase1/int/fixtures/idol-fixture-${count}.ply`;
 }
 
 function scenePosition(index: number, count: number): Vec3Tuple {
@@ -44,15 +46,22 @@ function showError(error: unknown): void {
     console.error(error);
 }
 
-async function addFixtureScene(count: number, quality: number, uniqueAssets = false, identity = false): Promise<void> {
+async function addFixtureScene(count: number, quality: number, uniqueAssets = false, axisOnly = false): Promise<void> {
     const entries = await Promise.all(Array.from({ length: count }, async (_, index) => {
         const url = fixtureUrl(quality);
-        const key = `${url}:${uniqueAssets ? index : 'shared'}:${identity}`;
+        const key = `${url}:${uniqueAssets ? index : 'shared'}:${axisOnly}`;
         const id = await assetId(key);
-        assets.set(id, { url, normalization: identity ? identityTransform() : undefined });
+        assets.set(id, { url, normalization: axisOnly ? { ...identityTransform(), rotation: [...IDOL_AXIS_CORRECTION] } : undefined });
         return { assetId: id, name: `Idol fixture ${quality} · ${index + 1}`, transform: { position: scenePosition(index, count) } };
     }));
     await Promise.all(entries.map((entry) => world.addObject(entry)));
+}
+
+async function addIntegrationScene(): Promise<void> {
+    if (!integrationAssets.length) throw new Error('Open the sandbox with ?manifest to load P1-INT assets');
+    await Promise.all(integrationAssets.map(({ assetId, name }, index) => world.addObject({
+        assetId, name, transform: { position: scenePosition(index, integrationAssets.length) },
+    })));
 }
 
 function loadView(doc: WorldDocument): Promise<void> {
@@ -146,16 +155,25 @@ const defaultUrl = fixtureUrl(32768);
 assets.set(await assetId(`${defaultUrl}:shared:false`), { url: defaultUrl });
 
 try {
+    if (params.has('manifest')) {
+        const response = await fetch('/int-manifest');
+        if (!response.ok) throw new Error(await response.text());
+        integrationAssets = await response.json() as IntegrationAsset[];
+        for (const asset of integrationAssets) assets.set(asset.assetId, asset);
+    }
     if (params.has('measure')) {
         overlay.hidden = true;
     } else if (!(await restoreFromStorage())) {
-        if (initial.length) await Promise.all(initial.map((entry) => world.addObject(entry)));
+        if (params.has('manifest')) {
+            world.setCamera({ position: [0, 2.7, 4.7], target: [0, 0.45, 0], fovDeg: 55 });
+            await addIntegrationScene();
+        } else if (initial.length) await Promise.all(initial.map((entry) => world.addObject(entry)));
         else await addFixtureScene(5, 32768);
     }
 } catch (error) {
     showError(error);
 }
 
-export { addFixtureScene, canvas, world };
+export { addFixtureScene, addIntegrationScene, canvas, integrationAssets, world };
 export function selectedId(): string | null { return selected; }
 export function sandboxApplication() { return AppBase.getApplication(canvas.id)!; }
