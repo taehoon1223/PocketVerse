@@ -9,7 +9,7 @@
 |---|---|
 | 손잡이 | 오른손 좌표계 (PlayCanvas 기본) |
 | Up 축 | **+Y** |
-| 정면 | 오브젝트의 정면은 **+Z** 방향을 바라본다 (카메라 기본 위치는 +Z 쪽) `[검증 필요: Idol 입력 시점 기준]` |
+| 정면 | 오브젝트 로컬 공간에서 **입력 사진의 촬영 방향이 +Z**가 되도록 정규화한다. 기본 카메라(+Z 쪽)에서 보면 사용자가 찍은 사진과 같은 각도로 보인다 (§3 normalization 규칙) |
 | 단위 | 1 unit = 1 m |
 | 회전 저장 | 쿼터니언 `[x, y, z, w]` (PlayCanvas `Quat` 순서). Euler는 UI 표시용으로만 사용 |
 | 스케일 저장 | `[sx, sy, sz]`. MVP UI는 균등 스케일만 노출 |
@@ -23,7 +23,8 @@
 - 속성 17개, 순서 고정: `x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3`
 - **SH degree 0만 포함** (`f_rest_*` 없음)
 - `opacity`는 logit(역 sigmoid), `scale_*`는 log, `rot_*`는 (w, x, y, z) 쿼터니언
-- 모델 내부는 z-up이며 저장 시 **x축 +90° 회전으로 y-up 변환** `(x, y, z) -> (x, -z, y)`
+- 모델 내부는 z-up이며 저장 시 x축 +90° 회전 `(x, y, z) -> (x, -z, y)`을 적용한다 (`gaussian.py` 49행). 이 변환은 내부 +Z(위)를 **−Y**로 보내므로, **PLY 파일 공간은 위가 −Y인 y-down**이다. SDK 주석의 "y-up"은 일반 3DGS 뷰어 관례(y-down PLY를 뒤집어 표시)를 뜻한다. P1-INT에서 실제 출력 5개가 identity로 뒤집혀 보이는 것으로 확인했다 (2026-12-03)
+- 입력 카메라 `<name>_camera.json`은 내부 좌표 기준이다 (`camera.py`): 오브젝트 → 카메라 방향 `d = (cos p·sin yaw, cos p·cos yaw, sin p)`, 즉 `yaw = atan2(dx, dy)`, `pitch = asin(dz)`
 - 위치는 `[-0.5, 0.5]^3` 범위 (정규화된 오브젝트 공간)
 - 개수: 32의 배수, 32,768 ~ 1,048,576
 - 부가 출력: `<name>_input.png`(배경 제거·크롭된 1024×1024 입력), `<name>_camera.json`(yaw, pitch(rad), radius, fov(deg))
@@ -51,10 +52,20 @@
 | `bounds` | PLY 원본 좌표 기준 `{ min: [x,y,z], max: [x,y,z] }` (opacity 필터 없이 계산한 전체 AABB) |
 | `normalization` | 원본 PLY 공간 → PocketVerse 오브젝트 로컬 공간 변환 `{ position, rotation(quat xyzw), scale }` |
 
-### normalization 기본 규칙 `[검증 필요: Phase 1 엔진 검증으로 확정]`
-1. **축 보정**: `IDOL_AXIS_CORRECTION = [0, 0, 0, 1]` (identity). P1-ENGINE이 PlayCanvas 2.24.3에서 Idol 형식 비대칭 픽스처를 +Z/−Z 카메라로 렌더링하고 픽셀 중심으로 +Y 위, +X 오른쪽, +Z 정면을 확인했다 (`docs/benchmarks/PHASE1_ENGINE_BENCHMARK.md`, 2026-12-02). PlayCanvas 예제의 180° 회전은 y-down 3DGS 장면용이며 Idol PLY에는 적용하지 않는다. `[검증 필요: 실제 Idol 출력의 의미상 정면이 +Z인지 P1-INT에서 확인]`
-2. **피벗**: 오브젝트 로컬 원점 = AABB의 **바닥 중앙** (x, z 중앙, y 최소). 따라서 `normalization.position = -[cx, minY, cz]` (축 보정 후 좌표 기준).
-3. **스케일**: 기본 1.0 (Idol 출력은 약 1 m 크기). 환경에 맞는 초기 배치 스케일은 Instance의 `scale`로 처리하고 normalization에는 넣지 않는다.
+### normalization 규칙 (v2, 2026-12-03)
+쿼터니언은 모두 `[x, y, z, w]`. 엔진은 Splat Entity에 `p' = position + rotation · (scale ⊙ p)`로 적용한다 (PlayCanvas local TRS).
+
+1. **축 보정**: `IDOL_AXIS_CORRECTION = [1, 0, 0, 0]` (X축 180°). PLY `(X, Y, Z) -> (X, -Y, -Z)`이며, 내부 +Z(위)가 +Y가 된다.
+   - v1의 identity는 틀렸다. P1-ENGINE 픽스처가 "PLY는 y-up"이라는 v1 가정대로 만들어져 검증이 순환했다. 실제 Idol 출력으로 P1-INT에서 바로잡았다.
+2. **정면 (입력 시점 정렬)**: `θ = yaw − π`, 회전 = `R_y(θ) · IDOL_AXIS_CORRECTION` = **`[cos(θ/2), 0, −sin(θ/2), 0]`**. 이 회전은 입력 카메라 방향을 `(0, sin p, cos p)`로 보낸다. 즉 사진의 수평 시점이 +Z이고 위는 +Y다.
+   - P1-INT 5개 샘플로 수치 검증을 마쳤다 (Coordinator, 2026-12-03).
+   - `cos(pitch) < 0.25`(거의 위나 아래에서 찍은 사진)이면 yaw가 불안정하다. 이때는 `θ = 0`, 즉 축 보정만 적용한다.
+   - `_camera.json`이 없으면(예: 픽스처) 축 보정만 적용한다.
+3. **피벗**: 오브젝트 로컬 원점은 **바닥 중앙**이다. PLY 공간 AABB에서 위 방향이 −Y이므로, 바닥 중앙점은 `b = [cX, maxY, cZ]`다(PLY 좌표). 따라서 `normalization.position = −(rotation · b)`이고, 바닥이 y = 0에 놓인다.
+   - 축 보정만 쓰는 경우 이 식은 `[−cX, maxY, cZ]`가 된다.
+4. **스케일**: 기본 1.0 (Idol 출력은 약 1 m 크기). 환경에 맞는 초기 배치 스케일은 Instance의 `scale`로 처리하고 normalization에는 넣지 않는다.
+
+계산 주체: AI 쪽 `meta.json` 생성 시 위 규칙으로 계산한다. 엔진은 `normalization`이 없을 때만 규칙 1과 3(축 보정만 쓰는 경우)으로 대체 계산한다. `bounds`는 계속 PLY 원본 좌표로 기록한다.
 
 엔진 Entity 구조 (normalization이 사용자 변환과 섞이지 않도록 분리):
 
