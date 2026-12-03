@@ -1,6 +1,8 @@
 import json
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from functools import cache
+from math import cos, pi, sin
 from pathlib import Path
 from uuid import uuid4
 
@@ -20,6 +22,28 @@ def _validator() -> Draft202012Validator:
     return Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
 
 
+def update_normalization(metadata: dict, camera: Mapping[str, float] | None = None) -> dict:
+    """Return schema-validated metadata with the DATA_MODEL v2 transform."""
+    min_x, _, min_z = metadata["bounds"]["min"]
+    max_x, max_y, max_z = metadata["bounds"]["max"]
+    center_x, center_z = (min_x + max_x) / 2, (min_z + max_z) / 2
+    theta = camera["yaw"] - pi if camera is not None and cos(camera["pitch"]) >= 0.25 else 0.0
+    cos_theta, sin_theta = cos(theta), sin(theta)
+    # Apply the X half-turn first, then the Y rotation, and negate the rotated bottom center.
+    normalization = {
+        "position": [
+            -cos_theta * center_x + sin_theta * center_z,
+            max_y,
+            sin_theta * center_x + cos_theta * center_z,
+        ],
+        "rotation": [cos(theta / 2), 0, -sin(theta / 2), 0],
+        "scale": [1, 1, 1],
+    }
+    updated = {**metadata, "normalization": normalization}
+    _validator().validate(updated)
+    return updated
+
+
 def write_metadata(
     path: Path,
     *,
@@ -31,9 +55,8 @@ def write_metadata(
     files: dict[str, str],
     ply: PlyInfo,
     metrics: dict,
+    camera: Mapping[str, float] | None = None,
 ) -> dict:
-    min_x, min_y, min_z = ply.bounds_min
-    max_x, _, max_z = ply.bounds_max
     metadata = {
         "schemaVersion": 1,
         "assetId": str(uuid4()),
@@ -57,13 +80,8 @@ def write_metadata(
             "format": "3dgs-ply",
         },
         "bounds": {"min": list(ply.bounds_min), "max": list(ply.bounds_max)},
-        "normalization": {
-            "position": [-(min_x + max_x) / 2, -min_y, -(min_z + max_z) / 2],
-            "rotation": [0, 0, 0, 1],
-            "scale": [1, 1, 1],
-        },
         "metrics": metrics,
     }
-    _validator().validate(metadata)
+    metadata = update_normalization(metadata, camera)
     path.write_text(json.dumps(metadata, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return metadata
