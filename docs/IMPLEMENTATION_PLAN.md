@@ -83,11 +83,26 @@
 - **실행 환경:** 이제 Redis는 Compose(`pocketverse-redis-1`)로 실행한다. Docker Desktop이 꺼진 상태에서 `start-redis.ps1`이 Docker를 켜는 경로는 아직 실검증하지 않았다.
 - **경고 (Phase 5 정리 대상):** 웹 빌드의 엔진 청크 크기 경고(2.2 MB, gzip 567 kB)와 Starlette의 httpx 사용 중단 경고
 
-## Phase 3 — 월드 에디터
-3D Engine Engineer: 환경 템플릿 3종, Gizmo·Snap 완성, Undo/Redo 명령 모델, 저장/복원.
-Frontend Engineer: 에디터 레이아웃(좌·중·우·상·하), 라이브러리, Hierarchy, Inspector.
-Backend Engineer: World CRUD, Asset 삭제 참조 무결성.
-종료 기준: 5개 이상 오브젝트 배치·편집·저장·복원, Playwright E2E.
+## Phase 3 — 월드 에디터 (진행 중, 2026-12-03 시작)
+
+공통 계약: `docs/phase3/P3-CONTRACT.md`, `shared/environments.json`, `shared/schemas/world.schema.json`
+
+| Task | 담당 | 명세 | 산출물 |
+|---|---|---|---|
+| P3-ENGINE | 3D Engine Engineer (Codex) | `docs/phase3/P3-ENGINE.md` | 환경 3종, Undo/Redo, 오브젝트 속성·배치 API, `docs/benchmarks/PHASE3_ENGINE.md` |
+| P3-BACKEND | Backend Engineer (Codex) | `docs/phase3/P3-BACKEND.md` | World CRUD, Asset 참조 무결성, OpenAPI 갱신 |
+| P3-WEB | Frontend Engineer (Codex) | `docs/phase3/P3-WEB.md` | 월드 목록, 에디터(라이브러리·계층·Inspector·도구·상태 막대) |
+| P3-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase3`에서 실서비스 에디터 E2E와 성능 측정 |
+
+의존성: P3-ENGINE ∥ P3-BACKEND ∥ P3-WEB(엔진 API가 필요한 부분은 P3-ENGINE 병합 후) → P3-INT
+
+### Phase 3 종료 기준
+- [ ] 환경 3종에서 실제 Idol Asset 5개 이상을 배치·이동·회전·크기 변경·복제·삭제 (headed Playwright, 실서비스)
+- [ ] 모든 편집 명령의 Undo/Redo
+- [ ] 저장 → 새로고침 → 복원 시 변환 오차 ≤ 1e-4, 이름·환경·설정 유지
+- [ ] 사용 중인 Asset 삭제 시 `409 ASSET_IN_USE`와 사용처 안내
+- [ ] 1080p, 실제 Medium 5개 + 환경, GPU Worker 상주 상태에서 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms, VRAM 기록
+- [ ] backend·engine·web 테스트 통과
 
 ## Phase 4 — 사용자 서비스
 Supabase Auth/DB/Storage, 마이그레이션·RLS, 사용자별 데이터, 공유 링크, 읽기 전용 뷰어.

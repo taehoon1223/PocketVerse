@@ -59,6 +59,8 @@
 - `GET /assets/{assetId}/ply` → `302` 서명 URL (로컬 모드는 파일 스트리밍). 응답 바이트는 원본과 동일해야 하며 `ETag`/`X-Content-SHA256` 제공
 
 ## World
+Phase 3 로컬 모드의 요청·응답 형식은 `docs/phase3/P3-CONTRACT.md` §3이 우선한다. 응답은 `WorldRecord = { world, createdAt, updatedAt }`이다. `isPublic`과 공유는 Phase 4에서 다룬다.
+
 - `GET /worlds` / `POST /worlds` (`{ name, environmentId }`) → World 문서
 - `GET /worlds/{worldId}` → `world.schema.json` 문서
 - `PUT /worlds/{worldId}` → 문서 전체 저장 (스키마 검증, 참조 Asset 소유권 검증)

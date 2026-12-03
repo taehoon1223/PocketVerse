@@ -1,0 +1,27 @@
+{
+  "description": "PocketVerse environment catalog (canonical). Owned by the Coordinator; see docs/phase3/P3-CONTRACT.md section 1. Geometry lives in the engine; this file fixes ids, display text, default camera and background.",
+  "schemaVersion": 1,
+  "environments": [
+    {
+      "id": "env.room",
+      "name": "방",
+      "description": "벽 두 면과 바닥이 있는 아늑한 방 한쪽 구석",
+      "camera": { "position": [3.2, 2.2, 3.6], "target": [0, 0.5, 0], "fovDeg": 55 },
+      "background": "#1a1520"
+    },
+    {
+      "id": "env.desk",
+      "name": "책상",
+      "description": "작은 소품을 올려 두는 책상 위 공간",
+      "camera": { "position": [1.6, 1.7, 1.9], "target": [0, 0.85, 0], "fovDeg": 50 },
+      "background": "#14121a"
+    },
+    {
+      "id": "env.gallery",
+      "name": "전시장",
+      "description": "받침대가 줄지어 선 조용한 전시 공간",
+      "camera": { "position": [0, 2.0, 5.2], "target": [0, 0.9, 0], "fovDeg": 55 },
+      "background": "#101318"
+    }
+  ]
+}

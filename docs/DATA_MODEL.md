@@ -113,6 +113,9 @@ World Root
 
 ### 환경 (Environment)
 정적 정의 (DB 저장 없음, 코드 내 카탈로그): `env.room`, `env.desk`, `env.gallery`. 각 환경은 바닥 크기, 기본 카메라, 조명/배경, 배치 가능 영역을 가진다. Phase 1에서는 바닥 그리드만 사용한다.
+- **정본 (2026-12-03):** id·표시 이름·설명·기본 카메라·배경의 정본은 `shared/environments.json`이다.
+- **형상:** 형상·배치 지점·기본 오브젝트 크기는 엔진 코드에 있다.
+- **세부:** `docs/phase3/P3-CONTRACT.md` §1에 있다.
 
 ## 5. 데이터베이스 (Phase 4, Supabase PostgreSQL 초안)
 
