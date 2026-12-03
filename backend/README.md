@@ -11,6 +11,8 @@ py -3.11 -m venv 'backend/.venv'
 
 Redis는 `127.0.0.1:6379`, API는 `127.0.0.1:8000`에서 실행된다. 설정을 바꾸려면 루트 `.env.example`을 `.env`로 복사해 편집한다. 프로세스 환경 변수가 `.env`보다 우선한다. Redis의 데이터는 `$POCKETVERSE_DATA_DIR/redis`에 보존된다.
 
+다른 프로세스가 6379 포트를 사용 중이면 실행 스크립트가 점유한 컨테이너나 프로세스를 표시한다. 별도 Redis로 검증할 때는 `COMPOSE_PROJECT_NAME`, `POCKETVERSE_DATA_DIR`을 기존 인스턴스와 다르게 설정하고 `POCKETVERSE_REDIS_HOST_PORT`와 `POCKETVERSE_REDIS_URL`에 같은 포트를 지정한다.
+
 별도 터미널에서 확인한다.
 
 ```powershell
