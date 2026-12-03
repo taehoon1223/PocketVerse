@@ -59,9 +59,17 @@ def gpu_run():
     print(f"GPU evidence: {directory}", flush=True)
     url = os.getenv("POCKETVERSE_GPU_TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
     settings = replace(settings, data=directory, redis_url=url)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(gpu_lock, "phase_data_dir", lambda: directory)
+        with gpu_lock.gpu_measurement("worker"):
+            yield from exercise_stack(settings, phase1, patch)
+
+
+def exercise_stack(settings, phase1, patch):
+    directory = settings.data
     storage = SupabaseStorage(settings.supabase_url, settings.service_role_key)
     assets = PostgresAssets(settings.db_url)
-    redis = Redis.from_url(url)
+    redis = Redis.from_url(settings.redis_url)
     queue = Queue(worker.QUEUE_NAME, connection=redis, serializer=JSONSerializer)
     assert not redis.exists(STATUS_KEY) and queue.count == 0, "Requires an idle test Redis database"
 
@@ -109,33 +117,31 @@ def gpu_run():
     save_meta = Job.save_meta
     work = worker.GPUWorker.work
     owner_id = auth_admin(settings, "POST", body={
-        "email": f"worker-gpu-{uuid4().hex}@example.com", "password": uuid4().hex, "email_confirm": True,
+        "email": f"p4-gpu-{uuid4().hex}@example.test", "password": uuid4().hex, "email_confirm": True,
     })["id"]
     upload_keys = []
     try:
-        with pytest.MonkeyPatch.context() as patch, gpu_lock.gpu_measurement("worker"):
-            patch.setattr(worker, "IdolRunner", load_model)
-            patch.setattr(real_runner, "_generate", induce_real_oom)
-            patch.setattr(Job, "save_meta", observe_save_meta)
-            patch.setattr(worker.GPUWorker, "work", run_burst)
-            patch.setattr(gpu_lock, "phase_data_dir", lambda: directory)
-            patch.setenv("HF_HUB_CACHE", str(phase1 / "hub"))
-            patch.setenv("TORCHINDUCTOR_CACHE_DIR", str(directory.parent / "i"))
-            patch.setenv("TRITON_CACHE_DIR", str(directory.parent / "t"))
-            for tag, image, mode, quality, seed, timeout in cases:
-                job_id = str(uuid4())
-                key = f"{owner_id}/{job_id}/original.png"
-                upload_keys.append(key)
-                storage.upload("uploads", key, phase1 / "inputs" / f"{image}.png", "image/png")
-                request = {
-                    "schemaVersion": 2, "jobId": job_id, "ownerId": owner_id, "inputExt": "png",
-                    "mode": mode, "quality": quality, "seed": seed, "name": image,
-                }
-                queued[tag] = queue.enqueue(
-                    "gpu_worker.jobs.generate", kwargs=request, job_id=job_id, job_timeout=timeout,
-                    result_ttl=604800, failure_ttl=604800,
-                )
-            code = worker.run(settings)
+        patch.setattr(worker, "IdolRunner", load_model)
+        patch.setattr(real_runner, "_generate", induce_real_oom)
+        patch.setattr(Job, "save_meta", observe_save_meta)
+        patch.setattr(worker.GPUWorker, "work", run_burst)
+        patch.setenv("HF_HUB_CACHE", str(phase1 / "hub"))
+        patch.setenv("TORCHINDUCTOR_CACHE_DIR", str(directory.parent / "i"))
+        patch.setenv("TRITON_CACHE_DIR", str(directory.parent / "t"))
+        for tag, image, mode, quality, seed, timeout in cases:
+            job_id = str(uuid4())
+            key = f"{owner_id}/{job_id}/original.png"
+            upload_keys.append(key)
+            storage.upload("uploads", key, phase1 / "inputs" / f"{image}.png", "image/png")
+            request = {
+                "schemaVersion": 2, "jobId": job_id, "ownerId": owner_id, "inputExt": "png",
+                "mode": mode, "quality": quality, "seed": seed, "name": image,
+            }
+            queued[tag] = queue.enqueue(
+                "gpu_worker.jobs.generate", kwargs=request, job_id=job_id, job_timeout=timeout,
+                result_ttl=604800, failure_ttl=604800,
+            )
+        code = worker.run(settings)
         yield collect_results(directory, settings, redis, queued, owner_id, storage, loads, write_times, progress, code)
     finally:
         # Find everything under the unique test owner, including unpublished objects.
@@ -151,6 +157,8 @@ def gpu_run():
         if upload_keys:
             storage.remove("uploads", upload_keys)
         auth_admin(settings, "DELETE", f"/{owner_id}")
+        for job in queued.values():
+            job.delete()
         redis.close()
 
 

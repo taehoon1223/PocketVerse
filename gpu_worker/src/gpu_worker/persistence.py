@@ -40,11 +40,11 @@ class SupabaseStorage:
             endpoint = urlsplit(url)
             self.port = endpoint.port
         except ValueError:
-            raise ValueError("SUPABASE_URL must be a local HTTP origin.") from None
+            raise ValueError("POCKETVERSE_SUPABASE_URL must be a local HTTP origin.") from None
         if (endpoint.scheme not in {"http", "https"} or endpoint.hostname not in {"127.0.0.1", "localhost", "::1"}
                 or endpoint.username is not None or endpoint.path not in {"", "/"}
                 or endpoint.query or endpoint.fragment):
-            raise ValueError("SUPABASE_URL must be a local HTTP origin.")
+            raise ValueError("POCKETVERSE_SUPABASE_URL must be a local HTTP origin.")
         self.host = endpoint.hostname
         self.connection = HTTPSConnection if endpoint.scheme == "https" else HTTPConnection
         self.headers = {"apikey": service_role_key, "Authorization": f"Bearer {service_role_key}"}
@@ -110,7 +110,8 @@ class PostgresAssets:
         )
 
     @staticmethod
-    def _lock(connection, asset_id):
+    def _prepare_write(connection, asset_id):
+        connection.execute("SET LOCAL ROLE service_role")
         # Serialize compensation with an INSERT whose commit response was lost.
         connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (asset_id,))
 
@@ -119,7 +120,7 @@ class PostgresAssets:
         try:
             with self._connect() as connection:
                 asset_id = metadata["assetId"]
-                self._lock(connection, asset_id)
+                self._prepare_write(connection, asset_id)
                 connection.execute(
                     """INSERT INTO app.assets
                     (id, owner_id, name, metadata, quality, gaussian_count, file_size_bytes, created_at)
@@ -136,7 +137,7 @@ class PostgresAssets:
     def delete(self, owner_id: str, asset_id: str) -> None:
         try:
             with self._connect() as connection:
-                self._lock(connection, asset_id)
+                self._prepare_write(connection, asset_id)
                 connection.execute("DELETE FROM app.assets WHERE owner_id = %s AND id = %s", (owner_id, asset_id))
         except (psycopg.Error, ValueError):
             raise AssetWriteError("Postgres asset delete failed.") from None

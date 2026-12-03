@@ -63,9 +63,9 @@ class Settings:
             memory_fraction=fraction,
             optimize=flag("POCKETVERSE_GPU_OPTIMIZE", "1"),
             low_vram=flag("POCKETVERSE_GPU_LOW_VRAM", "0"),
-            supabase_url=required("SUPABASE_URL"),
-            service_role_key=required("SUPABASE_SERVICE_ROLE_KEY"),
-            db_url=required("SUPABASE_DB_URL"),
+            supabase_url=required("POCKETVERSE_SUPABASE_URL"),
+            service_role_key=required("POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY"),
+            db_url=required("POCKETVERSE_SUPABASE_DB_URL"),
             release_cuda_cache=flag("POCKETVERSE_GPU_RELEASE_CUDA_CACHE", "0"),
         )
 

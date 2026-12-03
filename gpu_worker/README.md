@@ -21,9 +21,9 @@ Python 3.11, CUDA를 지원하는 NVIDIA 드라이버, Docker Desktop이 필요�
 | `POCKETVERSE_GPU_OPTIMIZE` | `1` | TorchInductor 최적화 활성화 |
 | `POCKETVERSE_GPU_LOW_VRAM` | `0` | `1`이면 단계별로 모델을 GPU에 올리고 작업 후 CPU로 복귀 |
 | `POCKETVERSE_GPU_RELEASE_CUDA_CACHE` | `0` | `1`이면 작업 종료 시 CUDA 할당자의 미사용 캐시 반환 |
-| `SUPABASE_URL` | 필수 | 로컬 Supabase API 주소 |
-| `SUPABASE_SERVICE_ROLE_KEY` | 필수 | Storage API 서비스 역할 키 |
-| `SUPABASE_DB_URL` | 필수 | `app.assets`에 쓸 직접 Postgres 접속 문자열 |
+| `POCKETVERSE_SUPABASE_URL` | 필수 | 로컬 Supabase API 주소 |
+| `POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY` | 필수 | Storage API 서비스 역할 키 |
+| `POCKETVERSE_SUPABASE_DB_URL` | 필수 | `app.assets`에 쓸 직접 Postgres 접속 문자열 |
 
 가중치는 `{DATA}/phase1/ai/hub`의 기존 Hugging Face 캐시에서 읽는다. 기존 캐시의 위치를 따로 지정하려면 `HF_HUB_CACHE`에 그 경로를 설정한다. 워커는 오프라인 모드에서 모델을 불러온다. 실행 중 Ctrl+C를 한 번 누르면 현재 작업을 마치고 Redis 상태 키를 지운 뒤 종료한다.
 

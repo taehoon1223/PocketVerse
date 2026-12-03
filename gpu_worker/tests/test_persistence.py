@@ -90,7 +90,7 @@ def test_postgres_parameters_and_safe_failure(monkeypatch, failure):
             if failure == "commit" and exc_type is None:
                 raise psycopg.OperationalError(dsn)
 
-        def execute(self, sql, params):
+        def execute(self, sql, params=None):
             calls.append((sql, params))
             if failure == "insert" and "INSERT" in sql:
                 raise psycopg.errors.ForeignKeyViolation(dsn)
@@ -111,7 +111,8 @@ def test_postgres_parameters_and_safe_failure(monkeypatch, failure):
     else:
         assets.insert(metadata)
         assets.delete(metadata["ownerId"], metadata["assetId"])
-        (lock, (insert_sql, insert), delete_lock, (delete_sql, delete)) = calls
+        (role, lock, (insert_sql, insert), delete_role, delete_lock, (delete_sql, delete)) = calls
+        assert role == delete_role == ("SET LOCAL ROLE service_role", None)
         assert lock == delete_lock and lock[1] == (metadata["assetId"],)
         assert insert_sql.count("%s") == 8 and "INSERT INTO app.assets" in insert_sql
         assert insert[:3] == (metadata["assetId"], metadata["ownerId"], metadata["name"])
