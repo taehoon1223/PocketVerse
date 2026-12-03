@@ -83,7 +83,7 @@
 - **실행 환경:** 이제 Redis는 Compose(`pocketverse-redis-1`)로 실행한다. Docker Desktop이 꺼진 상태에서 `start-redis.ps1`이 Docker를 켜는 경로는 아직 실검증하지 않았다.
 - **경고 (Phase 5 정리 대상):** 웹 빌드의 엔진 청크 크기 경고(2.2 MB, gzip 567 kB)와 Starlette의 httpx 사용 중단 경고
 
-## Phase 3 — 월드 에디터 (진행 중, 2026-12-03 시작)
+## Phase 3 — 월드 에디터 (완료, 2026-12-03)
 
 공통 계약: `docs/phase3/P3-CONTRACT.md`, `shared/environments.json`, `shared/schemas/world.schema.json`
 
@@ -97,12 +97,38 @@
 의존성: P3-ENGINE ∥ P3-BACKEND ∥ P3-WEB(엔진 API가 필요한 부분은 P3-ENGINE 병합 후) → P3-INT
 
 ### Phase 3 종료 기준
-- [ ] 환경 3종에서 실제 Idol Asset 5개 이상을 배치·이동·회전·크기 변경·복제·삭제 (headed Playwright, 실서비스)
-- [ ] 모든 편집 명령의 Undo/Redo
-- [ ] 저장 → 새로고침 → 복원 시 변환 오차 ≤ 1e-4, 이름·환경·설정 유지
-- [ ] 사용 중인 Asset 삭제 시 `409 ASSET_IN_USE`와 사용처 안내
-- [ ] 1080p, 실제 Medium 5개 + 환경, GPU Worker 상주 상태에서 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms, VRAM 기록
-- [ ] backend·engine·web 테스트 통과
+근거 보고서는 `docs/benchmarks/PHASE3_ENGINE.md`(엔진)와 `PHASE3_INT_REPORT.md`(통합)다. 원본은 `.data/phase3/`에 있다.
+
+- [x] 환경 3종에서 실제 Idol Asset 5개 이상을 배치·이동·회전·크기 변경·복제·삭제 (headed Playwright, 실서비스)
+  - 실제 Medium Asset 6개를 생성했다.
+  - 세 환경 모두 오브젝트가 똑바로 서서 바닥·책상·받침대 위에 놓인 것을 Coordinator가 화면으로 확인했다.
+- [x] 모든 편집 명령의 Undo/Redo
+  - 10단계 편집을 모두 Undo한 뒤 다시 Redo했고, 각 단계의 변환 오차가 0이었다.
+- [x] 저장 → 새로고침 → 복원 시 변환 오차 ≤ 1e-4, 이름·환경·설정 유지
+  - 오차는 0이었다. 엔진 문서, HTTP 응답, 디스크 레코드가 일치했다.
+  - 빠진 Asset을 참조하는 월드는 사용자가 확인한 뒤에만 그 오브젝트를 빼고 연다.
+- [x] 사용 중인 Asset 삭제 시 `409 ASSET_IN_USE`와 사용처 안내
+  - 참조를 제거하고 저장한 뒤에는 삭제(`204`)가 성공했다.
+- [x] 1080p, 실제 Medium 5개 + 환경, GPU Worker 상주 상태에서 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms, VRAM 기록
+  - 최초 9회 중 전시장 1회가 1% low 18.79 FPS였다. 150 ms와 100 ms 프레임이 한 번씩 있었다.
+  - 사전에 정한 재측정에서 Worker 상주 5회가 모두 1% low 58.94~59.52 FPS였고, 100 ms를 넘는 프레임은 없었다.
+  - GPU p95는 전 회차 2.03 ms 이하였다.
+- [x] backend·engine·web 테스트 통과
+  - backend 75, gpu_worker CPU 18, ai CPU 24, web Vitest 41, engine Vitest 20이 통과했다.
+  - headed Chrome은 web Mock 11, engine 14, 실서비스 E2E 6이 통과했다.
+
+### Phase 4로 넘기는 사항
+- **(Phase 4 전 필수) GPU Worker 입력 경로 검증:** `inputPath`가 `storage/uploads/{ownerId}` 아래인지 확인하지 않는다. 다중 사용자 전에 고친다(Phase 2에서 이월).
+- **생성 뒤 VRAM:** 생성을 마친 Worker가 상주하면 에디터 렌더링 중 GPU 전용 메모리가 최대 7,743/8,151 MiB(95%)까지 찼다. 모델만 로드한 상태는 약 5,490 MiB였다.
+  - 최초 측정의 지연이 페이징 때문이었는지는 배제하지 못했다.
+  - 작업이 끝날 때 CUDA 캐시를 반납하는 방안을 검토한다. 효과와 다음 작업의 속도 영향은 측정으로 확인한다.
+- **World 동시 편집:** World 저장은 마지막 저장이 이긴다. 여러 기기에서 쓰는 Phase 4에서 버전 확인(예: `If-Match`)을 검토한다.
+- **업로드 원본 보관 정책:** Phase 2에서 이월했다. Phase 4 저장소 전환 때 정한다.
+- **화면 다듬기 (Phase 5):**
+  - 환경 형상이 단순하다.
+  - 바닥 위 그리드가 촘촘하게 겹쳐 보인다.
+  - 방의 기본 배치 지점에서 오브젝트가 겹친다.
+  - 웹 엔진 청크 크기 경고(2.2 MB)와 Starlette 경고가 남아 있다.
 
 ## Phase 4 — 사용자 서비스
 Supabase Auth/DB/Storage, 마이그레이션·RLS, 사용자별 데이터, 공유 링크, 읽기 전용 뷰어.
