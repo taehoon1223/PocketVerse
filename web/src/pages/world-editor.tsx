@@ -251,7 +251,7 @@ function Editor({ record }: { record: WorldRecord }) {
                     {saveError != null && <>
                         <ErrorText>{messageForError(saveError)}</ErrorText>
                         {absentAssets.length > 0 && <div className="editor-missing-assets">
-                            <p>다음 Asset을 찾을 수 없어요. 해당 오브젝트를 제거한 뒤 다시 저장해 주세요.</p>
+                            <p>다음 오브젝트의 원본을 찾을 수 없어요. 해당 오브젝트를 제거한 뒤 다시 저장해 주세요.</p>
                             <ul>{absentAssets.map((id) => <li key={id}>{id}</li>)}</ul>
                         </div>}
                         <Button size="sm" variant="secondary" disabled={!canSave} onClick={() => void save()}>다시 시도</Button>

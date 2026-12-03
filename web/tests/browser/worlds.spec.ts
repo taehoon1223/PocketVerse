@@ -339,6 +339,7 @@ test('reports a missing Asset when a different tab deletes an unsaved reference'
     await library.close();
     await saveButton(page).click();
     await expect(editor(page).getByText('저장 실패', { exact: true })).toBeVisible();
+    await expect(editor(page).getByText('다음 오브젝트의 원본을 찾을 수 없어요.', { exact: false })).toBeVisible();
     await expect(editor(page).getByText(mockAssetId, { exact: true })).toBeVisible();
     await screenshot(page, 'missing-asset-save');
     await toolbar(page).getByRole('button', { name: '삭제' }).click();
