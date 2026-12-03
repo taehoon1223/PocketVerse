@@ -1,0 +1,1587 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "PocketVerse API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/generations": {
+      "post": {
+        "summary": "Create Generation",
+        "operationId": "create_generation_api_v1_generations_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "real",
+                      "synthetic"
+                    ],
+                    "title": "Mode",
+                    "default": "real"
+                  },
+                  "quality": {
+                    "type": "string",
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "ultra"
+                    ],
+                    "title": "Quality",
+                    "default": "medium"
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "maximum": 2147483647.0,
+                    "minimum": 0.0,
+                    "title": "Seed"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "title": "Name"
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "title": "GenerationFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Request Entity Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/generations/{jobId}": {
+      "get": {
+        "summary": "Get Generation",
+        "operationId": "get_generation_api_v1_generations__jobId__get",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Jobid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel Generation",
+        "operationId": "cancel_generation_api_v1_generations__jobId__delete",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Jobid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "summary": "List Assets",
+        "operationId": "list_assets_api_v1_assets_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetList"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{assetId}": {
+      "get": {
+        "summary": "Get Asset",
+        "operationId": "get_asset_api_v1_assets__assetId__get",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Rename Asset",
+        "operationId": "rename_asset_api_v1_assets__assetId__patch",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameAsset"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Asset",
+        "operationId": "delete_asset_api_v1_assets__assetId__delete",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{assetId}/ply": {
+      "get": {
+        "summary": "Asset Ply",
+        "operationId": "asset_ply_api_v1_assets__assetId__ply_get",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Content-SHA256": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{assetId}/preview": {
+      "get": {
+        "summary": "Asset Preview",
+        "operationId": "asset_preview_api_v1_assets__assetId__preview_get",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{assetId}/thumbnail": {
+      "get": {
+        "summary": "Asset Thumbnail",
+        "operationId": "asset_thumbnail_api_v1_assets__assetId__thumbnail_get",
+        "parameters": [
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Assetid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/gpu": {
+      "get": {
+        "summary": "Gpu Status",
+        "operationId": "gpu_status_api_v1_system_gpu_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GpuStatus"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AssetDetails": {
+        "properties": {
+          "asset": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://pocketverse.local/schemas/asset-metadata.schema.json",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "assetId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "ownerId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 80,
+                "minLength": 1
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "source": {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "real",
+                      "synthetic"
+                    ]
+                  },
+                  "quality": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "ultra"
+                    ]
+                  },
+                  "seed": {
+                    "type": "integer"
+                  },
+                  "steps": {
+                    "type": "integer",
+                    "minimum": 1.0
+                  },
+                  "cfgStrength": {
+                    "type": "number"
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "e.g. idol@52e558a"
+                  },
+                  "flux2Vae": {
+                    "type": "string",
+                    "description": "HF repo id or local folder used for the FLUX.2 VAE"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "mode",
+                  "quality",
+                  "seed",
+                  "steps",
+                  "cfgStrength",
+                  "model",
+                  "flux2Vae"
+                ]
+              },
+              "files": {
+                "properties": {
+                  "ply": {
+                    "type": "string"
+                  },
+                  "preview": {
+                    "type": "string"
+                  },
+                  "thumbnail": {
+                    "type": "string"
+                  },
+                  "camera": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "ply"
+                ]
+              },
+              "ply": {
+                "properties": {
+                  "gaussianCount": {
+                    "type": "integer",
+                    "minimum": 1.0
+                  },
+                  "fileSizeBytes": {
+                    "type": "integer",
+                    "minimum": 1.0
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "shDegree": {
+                    "type": "integer",
+                    "maximum": 3.0,
+                    "minimum": 0.0
+                  },
+                  "format": {
+                    "const": "3dgs-ply"
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "gaussianCount",
+                  "fileSizeBytes",
+                  "sha256",
+                  "shDegree",
+                  "format"
+                ]
+              },
+              "bounds": {
+                "properties": {
+                  "min": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "max": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "min",
+                  "max"
+                ]
+              },
+              "normalization": {
+                "properties": {
+                  "position": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  },
+                  "rotation": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 4
+                  },
+                  "scale": {
+                    "items": {
+                      "type": "number"
+                    },
+                    "type": "array",
+                    "maxItems": 3,
+                    "minItems": 3
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "position",
+                  "rotation",
+                  "scale"
+                ],
+                "description": "Transform from raw PLY space to PocketVerse object-local space (applied by the engine; the PLY is never rewritten)."
+              },
+              "metrics": {
+                "properties": {
+                  "totalSeconds": {
+                    "type": "number"
+                  },
+                  "stageSeconds": {
+                    "additionalProperties": {
+                      "type": "number"
+                    },
+                    "type": "object"
+                  },
+                  "peakVramAllocatedMiB": {
+                    "type": "number"
+                  },
+                  "peakVramReservedMiB": {
+                    "type": "number"
+                  }
+                },
+                "type": "object",
+                "description": "Generation metrics (optional)."
+              }
+            },
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "schemaVersion",
+              "assetId",
+              "name",
+              "createdAt",
+              "source",
+              "files",
+              "ply",
+              "bounds",
+              "normalization"
+            ],
+            "title": "PocketVerse Asset Metadata",
+            "description": "meta.json written next to each generated PLY. Owned by the Coordinator; see docs/DATA_MODEL.md section 3."
+          },
+          "urls": {
+            "$ref": "#/components/schemas/AssetUrls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset",
+          "urls"
+        ],
+        "title": "AssetDetails"
+      },
+      "AssetItem": {
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "title": "Assetid"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "createdAt": {
+            "type": "string",
+            "title": "Createdat"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "ultra"
+            ],
+            "title": "Quality"
+          },
+          "gaussianCount": {
+            "type": "integer",
+            "title": "Gaussiancount"
+          },
+          "fileSizeBytes": {
+            "type": "integer",
+            "title": "Filesizebytes"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "title": "Thumbnailurl"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assetId",
+          "name",
+          "createdAt",
+          "quality",
+          "gaussianCount",
+          "fileSizeBytes",
+          "thumbnailUrl"
+        ],
+        "title": "AssetItem"
+      },
+      "AssetList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "AssetList"
+      },
+      "AssetUrls": {
+        "properties": {
+          "ply": {
+            "type": "string",
+            "title": "Ply"
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview"
+          },
+          "thumbnail": {
+            "type": "string",
+            "title": "Thumbnail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ply",
+          "preview",
+          "thumbnail"
+        ],
+        "title": "AssetUrls"
+      },
+      "ErrorDetails": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "details"
+        ],
+        "title": "ErrorDetails"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorDetails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "GenerationParams": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "real",
+              "synthetic"
+            ],
+            "title": "Mode"
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "ultra"
+            ],
+            "title": "Quality"
+          },
+          "seed": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Seed"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "quality",
+          "seed",
+          "name"
+        ],
+        "title": "GenerationParams"
+      },
+      "GpuStatus": {
+        "properties": {
+          "worker": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfflineWorker"
+              },
+              {
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "loading",
+                      "ready",
+                      "busy",
+                      "error"
+                    ]
+                  },
+                  "pid": {
+                    "type": "integer"
+                  },
+                  "startedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updatedAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "modelLoaded": {
+                    "type": "boolean"
+                  },
+                  "device": {
+                    "type": "string"
+                  },
+                  "memoryFraction": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "optimize": {
+                    "type": "boolean"
+                  },
+                  "lowVram": {
+                    "type": "boolean"
+                  },
+                  "currentJobId": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "error": {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "code": {
+                            "enum": [
+                              "GPU_OOM",
+                              "MODEL_UNAVAILABLE",
+                              "JOB_TIMEOUT",
+                              "INPUT_INVALID",
+                              "INTERNAL"
+                            ]
+                          },
+                          "message": {
+                            "type": "string",
+                            "maxLength": 2000
+                          }
+                        },
+                        "additionalProperties": false,
+                        "type": "object",
+                        "required": [
+                          "code",
+                          "message"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false,
+                "type": "object",
+                "required": [
+                  "state",
+                  "pid",
+                  "startedAt",
+                  "updatedAt",
+                  "modelLoaded",
+                  "memoryFraction",
+                  "optimize",
+                  "lowVram",
+                  "currentJobId"
+                ],
+                "description": "JSON value of Redis key pocketverse:gpu-worker (TTL 30 s)"
+              }
+            ],
+            "title": "Worker"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worker",
+          "queue"
+        ],
+        "title": "GpuStatus"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Redis"
+          },
+          "storage": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Storage"
+          },
+          "gpuWorker": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "loading",
+              "ready",
+              "busy",
+              "error",
+              "unknown"
+            ],
+            "title": "Gpuworker"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "redis",
+          "storage",
+          "gpuWorker"
+        ],
+        "title": "Health"
+      },
+      "JobAccepted": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "title": "Jobid"
+          },
+          "status": {
+            "type": "string",
+            "const": "queued",
+            "title": "Status",
+            "default": "queued"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "position"
+        ],
+        "title": "JobAccepted"
+      },
+      "JobDetails": {
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "title": "Jobid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "preprocessing",
+              "encoding",
+              "sampling",
+              "decoding",
+              "saving",
+              "succeeded",
+              "failed",
+              "canceled"
+            ],
+            "title": "Status"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "preprocessing",
+                  "encoding",
+                  "sampling",
+                  "decoding",
+                  "saving"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "progress": {
+            "type": "number",
+            "title": "Progress"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "params": {
+            "$ref": "#/components/schemas/GenerationParams"
+          },
+          "assetId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assetid"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobError"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "queuedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Queuedat"
+          },
+          "startedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Startedat"
+          },
+          "finishedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finishedat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "jobId",
+          "status",
+          "stage",
+          "progress",
+          "position",
+          "params",
+          "assetId",
+          "error",
+          "queuedAt",
+          "startedAt",
+          "finishedAt"
+        ],
+        "title": "JobDetails"
+      },
+      "JobError": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "GPU_OOM",
+              "MODEL_UNAVAILABLE",
+              "JOB_TIMEOUT",
+              "INPUT_INVALID",
+              "INTERNAL"
+            ],
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "JobError"
+      },
+      "OfflineWorker": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "const": "offline",
+            "title": "State",
+            "default": "offline"
+          }
+        },
+        "type": "object",
+        "title": "OfflineWorker"
+      },
+      "QueueStatus": {
+        "properties": {
+          "queued": {
+            "type": "integer",
+            "title": "Queued"
+          },
+          "max": {
+            "type": "integer",
+            "title": "Max"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queued",
+          "max"
+        ],
+        "title": "QueueStatus"
+      },
+      "RenameAsset": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "RenameAsset"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}
