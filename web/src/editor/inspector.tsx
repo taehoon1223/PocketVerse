@@ -4,10 +4,8 @@ import type { ObjectInstance, SnapSettings, Transform, Vec3Tuple, WorldDocument 
 import { Button } from '../components/ui/button';
 import { environments } from '../environments';
 import { eulerToQuaternion, quaternionToEuler } from './editing';
+import type { GridSettings, ObjectPatch } from './engine';
 import { NumberField, TextField } from './fields';
-
-export type ObjectPatch = Partial<Pick<ObjectInstance, 'name' | 'visible' | 'locked'>>;
-export type GridSettings = WorldDocument['settings']['grid'];
 
 export function Toggle({ checked, children, onChange, disabled }: {
     checked: boolean; children: ReactNode; onChange(value: boolean): void; disabled?: boolean;
@@ -31,8 +29,8 @@ function VectorField({ label, values, onChange, disabled }: {
 
 export function ObjectInspector({ selected, disabled, full, transform, update, duplicate, remove, focus }: {
     selected: ObjectInstance; disabled: boolean; full: boolean;
-    transform(patch: Partial<Transform>): void; update?: (patch: ObjectPatch) => void;
-    duplicate(): void; remove(): void; focus?: () => void;
+    transform(patch: Partial<Transform>): void; update(patch: ObjectPatch): void;
+    duplicate(): void; remove(): void; focus(): void;
 }) {
     const [proportional, setProportional] = useState(true);
     const { name, position, rotation, scale, visible, locked } = selected;
@@ -46,8 +44,8 @@ export function ObjectInspector({ selected, disabled, full, transform, update, d
 
     return <>
         <div className="editor-inspector-group">
-            <label>오브젝트 이름<TextField aria-label="오브젝트 이름" value={name} disabled={disabled || !update}
-                onCommit={(next) => update?.({ name: next })} /></label>
+            <label>오브젝트 이름<TextField aria-label="오브젝트 이름" value={name} disabled={disabled}
+                onCommit={(next) => update({ name: next })} /></label>
             {locked && <small>잠금 상태에서는 변환하거나 삭제할 수 없어요.</small>}
         </div>
         <div className="editor-inspector-group">
@@ -63,11 +61,11 @@ export function ObjectInspector({ selected, disabled, full, transform, update, d
             <Toggle checked={proportional} disabled={transformDisabled} onChange={setProportional}><Link2 size={14} /> 비율 고정</Toggle>
         </div>
         <div className="editor-inspector-group">
-            <Toggle checked={visible} disabled={disabled || !update} onChange={(value) => update?.({ visible: value })}>표시</Toggle>
-            <Toggle checked={locked} disabled={disabled || !update} onChange={(value) => update?.({ locked: value })}>잠금</Toggle>
+            <Toggle checked={visible} disabled={disabled} onChange={(value) => update({ visible: value })}>표시</Toggle>
+            <Toggle checked={locked} disabled={disabled} onChange={(value) => update({ locked: value })}>잠금</Toggle>
             <div className="editor-inspector-actions">
                 <Button size="sm" variant="secondary" disabled={disabled || full} onClick={duplicate}><Copy /> 복제</Button>
-                <Button size="sm" variant="secondary" disabled={disabled || !focus || !visible} onClick={focus}><Focus /> 포커스</Button>
+                <Button size="sm" variant="secondary" disabled={disabled || !visible} onClick={focus}><Focus /> 포커스</Button>
                 <Button size="sm" variant="ghost" className="delete-button" disabled={transformDisabled} onClick={remove}><Trash2 /> 삭제</Button>
             </div>
         </div>
@@ -75,21 +73,21 @@ export function ObjectInspector({ selected, disabled, full, transform, update, d
 }
 
 export function WorldInspector({ document, disabled, setEnvironment, setGrid, setSnap }: {
-    document: WorldDocument; disabled: boolean; setEnvironment?: (id: string) => void;
-    setGrid?: (grid: GridSettings) => void; setSnap(snap: SnapSettings): void;
+    document: WorldDocument; disabled: boolean; setEnvironment(id: string): void;
+    setGrid(grid: GridSettings): void; setSnap(snap: SnapSettings): void;
 }) {
     const { grid, snap } = document.settings;
     return <>
         <div className="editor-inspector-group">
-            <label>환경<select className="text-input" value={document.environmentId} disabled={disabled || !setEnvironment}
-                onChange={(event) => setEnvironment?.(event.target.value)}>
+            <label>환경<select className="text-input" value={document.environmentId} disabled={disabled}
+                onChange={(event) => setEnvironment(event.target.value)}>
                 {environments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
         </div>
         <div className="editor-inspector-group">
-            <Toggle checked={grid.visible} disabled={disabled || !setGrid} onChange={(visible) => setGrid?.({ ...grid, visible })}>그리드 표시</Toggle>
-            <label>그리드 간격 (m)<NumberField value={grid.size} positive disabled={disabled || !setGrid}
-                onCommit={(size) => setGrid?.({ ...grid, size })} /></label>
+            <Toggle checked={grid.visible} disabled={disabled} onChange={(visible) => setGrid({ ...grid, visible })}>그리드 표시</Toggle>
+            <label>그리드 간격 (m)<NumberField value={grid.size} positive disabled={disabled}
+                onCommit={(size) => setGrid({ ...grid, size })} /></label>
         </div>
         <div className="editor-inspector-group">
             <Toggle checked={snap.enabled} disabled={disabled} onChange={(enabled) => setSnap({ ...snap, enabled })}>Snap</Toggle>

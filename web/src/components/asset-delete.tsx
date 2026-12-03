@@ -7,8 +7,8 @@ import { assetUsage, messageForError } from '../errors';
 import { ErrorText } from './common';
 import { Button } from './ui/button';
 
-export function AssetDelete({ id, name, compact = false, onDeleted }: {
-    id: string; name: string; compact?: boolean; onDeleted(): void;
+export function AssetDelete({ id, name, compact = false, disabled, onDeleted }: {
+    id: string; name: string; compact?: boolean; disabled?: boolean; onDeleted(): void;
 }) {
     const [open, setOpen] = useState(false);
     const [pending, setPending] = useState(false);
@@ -35,7 +35,7 @@ export function AssetDelete({ id, name, compact = false, onDeleted }: {
         setOpen(next);
     }}>
         <AlertDialog.Trigger asChild>
-            <Button variant="ghost" size={compact ? 'icon-sm' : 'default'} className="delete-button"
+            <Button variant="ghost" size={compact ? 'icon-sm' : 'default'} className="delete-button" disabled={disabled}
                 aria-label={compact ? `${name} 오브젝트 삭제` : undefined} title={compact ? '라이브러리에서 삭제' : undefined}>
                 <Trash2 /> {!compact && '삭제'}
             </Button>

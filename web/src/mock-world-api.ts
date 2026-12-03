@@ -41,7 +41,7 @@ function validateDocument(id: string, world: WorldDocument) {
         typeof grid.visible !== 'boolean' || typeof snap.enabled !== 'boolean' ||
         ![grid.size, snap.translate, snap.rotateDeg, snap.scale].every(positive) || objects.length > 64 ||
         new Set(objects.map(({ instanceId }) => instanceId)).size !== objects.length ||
-        new TextEncoder().encode(JSON.stringify(world)).length > 1_048_576) {
+        new TextEncoder().encode(JSON.stringify(world)).length > 1_000_000) {
         throw new ApiError('VALIDATION_ERROR');
     }
     for (const object of objects) {
@@ -66,6 +66,9 @@ export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
     const simulatedFailures = new Set<string>();
     return {
         async listWorlds(signal) {
+            if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === 'world-list-loading') {
+                await new Promise((resolve) => setTimeout(resolve, 1_500));
+            }
             signal?.throwIfAborted();
             const items = readWorlds().reverse().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 50)
                 .map(({ world: { worldId, name, environmentId, objects }, createdAt, updatedAt }) => ({

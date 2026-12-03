@@ -28,6 +28,8 @@ npm run dev --prefix 'web'
 
 Mock 작업과 축소한 입력 이미지는 현재 브라우저에 저장합니다. 미리보기에는 엔진의 절차적 PLY 픽스처를 사용합니다. 업로드한 사진에 따라 픽스처의 모양은 바뀌지 않습니다.
 
+Mock 월드도 현재 브라우저에 저장합니다. `/worlds?mock=world-list-loading`에서 목록 로딩을 확인할 수 있습니다. 월드 에디터 주소에 `?mock=world-save-failure`를 붙이면 첫 저장이 실패하고 다시 시도할 수 있습니다.
+
 ## 검증
 
 ```powershell
@@ -36,7 +38,7 @@ npm run test:browser --prefix 'web'
 npm run build --prefix 'web'
 ```
 
-브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase2/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
+브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase3/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
 
 ## 실서비스 E2E
 

@@ -9,13 +9,13 @@ import { ErrorText, Loading, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
 import type { AssetSummary } from '../contracts';
 import { TextField } from './fields';
-import type { ObjectPatch } from './inspector';
+import type { ObjectPatch } from './engine';
 
 export const objectLimit = 64;
 
 export function EditorLibrary({ objects, activeId, disabled, add, select, update }: {
     objects: ObjectInstance[]; activeId: string | null; disabled: boolean;
-    add(asset: AssetSummary): void; select(id: string): void; update?: (id: string, patch: ObjectPatch) => void;
+    add(asset: AssetSummary): void; select(id: string): void; update(id: string, patch: ObjectPatch): void;
 }) {
     const { data, error, reload } = useApiResource(api.listAssets);
     const [query, setQuery] = useState('');
@@ -46,7 +46,7 @@ export function EditorLibrary({ objects, activeId, disabled, add, select, update
                             <span className="editor-tile-image"><AssetImage src={item.thumbnailUrl} alt="" /><Plus size={15} /></span>
                             <span>{item.name}</span>
                         </button>
-                        <div className="editor-tile-delete"><AssetDelete id={item.assetId} name={item.name} compact onDeleted={reload} /></div>
+                        <div className="editor-tile-delete"><AssetDelete id={item.assetId} name={item.name} compact disabled={disabled} onDeleted={reload} /></div>
                     </li>)}
                 </ul>}
             </Tabs.Content>
@@ -54,19 +54,19 @@ export function EditorLibrary({ objects, activeId, disabled, add, select, update
                 {objects.length === 0 && <p className="editor-pane-message">배치한 오브젝트가 없어요.</p>}
                 <ul>{objects.map((item) => <li key={item.instanceId} data-active={item.instanceId === activeId}>
                     {editing === item.instanceId ? <TextField autoFocus aria-label={`${item.name} 이름 바꾸기`} value={item.name}
-                        disabled={disabled} onFinish={() => setEditing(null)} onCommit={(name) => update?.(item.instanceId, { name })} /> :
+                        disabled={disabled} onFinish={() => setEditing(null)} onCommit={(name) => update(item.instanceId, { name })} /> :
                         <button type="button" className="editor-object-select" aria-pressed={item.instanceId === activeId}
-                            disabled={disabled} onClick={() => select(item.instanceId)} title={item.name}>
+                            disabled={disabled || !item.visible} onClick={() => select(item.instanceId)} title={item.name}>
                             <ChevronRight size={13} /><Box size={15} /><span>{item.name}</span>
                         </button>}
                     <Button size="icon-xs" variant="ghost" aria-label={`${item.name} 이름 변경`} title="이름 변경"
-                        disabled={disabled || !update} onClick={() => setEditing(item.instanceId)}><Pencil /></Button>
+                        disabled={disabled} onClick={() => setEditing(item.instanceId)}><Pencil /></Button>
                     <Button size="icon-xs" variant="ghost" aria-label={`${item.name} ${item.visible ? '숨기기' : '표시하기'}`}
-                        title={item.visible ? '숨기기' : '표시하기'} disabled={disabled || !update}
-                        onClick={() => update?.(item.instanceId, { visible: !item.visible })}>{item.visible ? <Eye /> : <EyeOff />}</Button>
+                        title={item.visible ? '숨기기' : '표시하기'} disabled={disabled}
+                        onClick={() => update(item.instanceId, { visible: !item.visible })}>{item.visible ? <Eye /> : <EyeOff />}</Button>
                     <Button size="icon-xs" variant="ghost" aria-label={`${item.name} ${item.locked ? '잠금 해제' : '잠그기'}`}
-                        title={item.locked ? '잠금 해제' : '잠그기'} disabled={disabled || !update}
-                        onClick={() => update?.(item.instanceId, { locked: !item.locked })}>{item.locked ? <Lock /> : <Unlock />}</Button>
+                        title={item.locked ? '잠금 해제' : '잠그기'} disabled={disabled}
+                        onClick={() => update(item.instanceId, { locked: !item.locked })}>{item.locked ? <Lock /> : <Unlock />}</Button>
                 </li>)}</ul>
             </Tabs.Content>
         </Tabs.Root>

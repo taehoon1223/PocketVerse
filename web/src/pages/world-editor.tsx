@@ -8,7 +8,7 @@ import { ErrorText, Loading, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
 import type { WorldRecord } from '../contracts';
 import { hasWorldChanges, shortcutCommand } from '../editor/editing';
-import { createEditorEngine, type EditorEngine } from '../editor/engine';
+import { createEditorEngine, type EditorEngine, type HistoryState, type LoadFailure } from '../editor/engine';
 import { ObjectInspector, WorldInspector } from '../editor/inspector';
 import { EditorLibrary, objectLimit } from '../editor/library-panel';
 import { EditorStatus, EditorToolbar } from '../editor/toolbar';
@@ -38,6 +38,8 @@ function Editor({ record }: { record: WorldRecord }) {
     const [stats, setStats] = useState<WorldStats>();
     const [ready, setReady] = useState(false);
     const [loadError, setLoadError] = useState(false);
+    const [loadFailures, setLoadFailures] = useState<LoadFailure[]>([]);
+    const [history, setHistory] = useState<HistoryState>({ canUndo: false, canRedo: false, busy: false });
     const [actionError, setActionError] = useState('');
     const [saveError, setSaveError] = useState<unknown>(null);
     const [saving, setSaving] = useState(false);
@@ -62,12 +64,18 @@ function Editor({ record }: { record: WorldRecord }) {
         void (async () => {
             try {
                 const instance = await createEditorEngine(canvas, controller.signal, {
-                    changed: setScene, selected: select, stats: setStats,
+                    changed: setScene, selected: select, stats: setStats, history: setHistory,
                 });
                 if (controller.signal.aborted) return;
                 engine.current = instance;
-                await instance.load(source);
-                if (!controller.signal.aborted) setReady(true);
+                const failures = await instance.load(source);
+                if (controller.signal.aborted) return;
+                if (failures.length) {
+                    setLoadFailures(failures);
+                    setLoadError(true);
+                    return;
+                }
+                setReady(true);
             } catch {
                 showLoadError();
             }
@@ -76,6 +84,7 @@ function Editor({ record }: { record: WorldRecord }) {
             canvas.removeEventListener('webglcontextlost', showLoadError);
             controller.abort();
             engine.current = null;
+            editInFlight.current = false;
             canvas.remove();
         };
     }, [source, attempt]);
@@ -98,14 +107,16 @@ function Editor({ record }: { record: WorldRecord }) {
         setName(next);
     }
 
-    const disabled = !ready || editing;
+    const busy = editing || history.busy;
+    const disabled = !ready || busy;
     const selected = scene.objects.find((object) => object.instanceId === selectedId);
     const full = scene.objects.length >= objectLimit;
-    const canSave = ready && Boolean(name.trim()) && !editing && !saving;
+    const canSave = !disabled && Boolean(name.trim()) && !saving;
     const saveStatus = saving ? '저장 중' : saveError ? '저장 실패' : dirty ? '저장하지 않은 변경' : '저장됨';
     const toolState = {
-        undo: false, redo: false, duplicate: !disabled && !!selected && !full,
-        remove: !disabled && !!selected && !selected.locked, focus: false,
+        undo: !disabled && history.canUndo, redo: !disabled && history.canRedo,
+        duplicate: !disabled && !!selected && !full,
+        remove: !disabled && !!selected && !selected.locked, focus: !disabled && !!selected?.visible,
     };
 
     function run(operation: (instance: EditorEngine) => void | Promise<unknown>) {
@@ -120,8 +131,10 @@ function Editor({ record }: { record: WorldRecord }) {
             void result.catch((error: unknown) => {
                 if (engine.current === instance) setActionError(messageForError(error));
             }).finally(() => {
-                editInFlight.current = false;
-                if (engine.current === instance) setEditing(false);
+                if (engine.current === instance) {
+                    editInFlight.current = false;
+                    setEditing(false);
+                }
             });
         } catch (error) {
             setActionError(messageForError(error));
@@ -153,9 +166,26 @@ function Editor({ record }: { record: WorldRecord }) {
     }
 
     function tool(command: keyof typeof toolState) {
-        if (!toolState[command] || !selected) return;
+        if (!toolState[command]) return;
+        if (command === 'undo' || command === 'redo') {
+            run((instance) => instance[command]());
+            return;
+        }
+        if (!selected) return;
         if (command === 'duplicate') run((instance) => instance.duplicate(selected.instanceId));
         if (command === 'remove') run((instance) => instance.remove(selected.instanceId));
+        if (command === 'focus') run((instance) => instance.focus(selected.instanceId));
+    }
+
+    function reloadScene(next: WorldDocument) {
+        setLoadError(false);
+        setLoadFailures([]);
+        setReady(false);
+        setEditing(false);
+        setMode('translate');
+        select(null);
+        setSource(next);
+        setAttempt((value) => value + 1);
     }
 
     useEffect(() => {
@@ -182,8 +212,9 @@ function Editor({ record }: { record: WorldRecord }) {
         <div className="editor-body">
             <EditorLibrary objects={scene.objects} activeId={selectedId} disabled={disabled}
                 add={(asset) => { if (!full) run((instance) => instance.add(asset)); }}
-                select={(id) => run((instance) => instance.select(id))} />
-            <section className="editor-stage" aria-label="뷰포트" data-busy={editing}>
+                select={(id) => run((instance) => instance.select(id))}
+                update={(id, patch) => run((instance) => instance.update(id, patch))} />
+            <section className="editor-stage" aria-label="뷰포트" data-ready={ready} data-busy={busy}>
                 <div className="editor-canvas" ref={host} />
                 <span className="editor-stage-label"><Layers3 size={15} /> {environmentName(scene.environmentId)}</span>
                 {ready && scene.objects.length === 0 && <div className="editor-stage-empty">
@@ -191,14 +222,28 @@ function Editor({ record }: { record: WorldRecord }) {
                 </div>}
                 {ready && <p className="editor-stage-hints"><Mouse size={14} /> 우클릭 드래그 회전 · 가운데 드래그 이동 · 휠 확대</p>}
                 {!ready && <div className="editor-stage-overlay">
-                    {loadError ? <><ErrorText>3D 월드를 불러오지 못했어요.</ErrorText>
-                        <Button size="sm" variant="secondary" onClick={() => {
-                            setLoadError(false);
-                            setMode('translate');
-                            setSource(scene);
-                            setAttempt((value) => value + 1);
-                        }}>다시 불러오기</Button>
-                        <Button asChild size="sm" variant="ghost"><Link to="/worlds">월드 목록</Link></Button></> :
+                    {loadError ? <>
+                        {loadFailures.length ? <>
+                            <ErrorText>월드의 일부 오브젝트를 불러오지 못했어요.</ErrorText>
+                            <ul className="editor-load-missing" aria-label="불러오지 못한 오브젝트">
+                                {loadFailures.map(({ instanceId, assetId }) => <li key={instanceId}>
+                                    <strong>{source.objects.find((object) => object.instanceId === instanceId)?.name ?? assetId}</strong>
+                                    <small>{assetId}</small>
+                                </li>)}
+                            </ul>
+                            <Button size="sm" onClick={() => {
+                                const failed = new Set(loadFailures.map(({ instanceId }) => instanceId));
+                                reloadScene({ ...source, objects: source.objects.filter(({ instanceId }) => !failed.has(instanceId)) });
+                            }}>빠진 오브젝트를 빼고 열기</Button>
+                        </> : <>
+                            <ErrorText>3D 월드를 불러오지 못했어요.</ErrorText>
+                            <Button size="sm" variant="secondary" onClick={() => {
+                                const camera = engine.current?.read().camera ?? scene.camera;
+                                reloadScene({ ...scene, camera });
+                            }}>다시 불러오기</Button>
+                        </>}
+                        <Button asChild size="sm" variant="ghost"><Link to="/worlds">목록으로</Link></Button>
+                    </> :
                         <div className="editor-stage-loading" role="status"><LoaderCircle className="animate-spin" /> 3D 월드를 불러오는 중…</div>}
                 </div>}
                 {(actionError || saveError != null) && <div className="editor-error-toast panel">
@@ -217,8 +262,12 @@ function Editor({ record }: { record: WorldRecord }) {
                 <h2>{selected ? '오브젝트 설정' : '월드 설정'}</h2>
                 {selected ? <ObjectInspector key={selected.instanceId} selected={selected} disabled={disabled} full={full}
                     transform={(patch) => run((instance) => instance.setTransform(selected.instanceId, patch))}
-                    duplicate={() => tool('duplicate')} remove={() => tool('remove')} /> :
-                    <WorldInspector document={current} disabled={disabled} setSnap={(snap) => run((instance) => instance.setSnap(snap))} />}
+                    update={(patch) => run((instance) => instance.update(selected.instanceId, patch))}
+                    duplicate={() => tool('duplicate')} remove={() => tool('remove')} focus={() => tool('focus')} /> :
+                    <WorldInspector document={current} disabled={disabled}
+                        setSnap={(snap) => run((instance) => instance.setSnap(snap))}
+                        setGrid={(grid) => run((instance) => instance.setGrid(grid))}
+                        setEnvironment={(id) => run((instance) => instance.setEnvironment(id))} />}
             </aside>
         </div>
         <EditorStatus objectCount={scene.objects.length} stats={ready ? stats : undefined} selection={selected?.name} />

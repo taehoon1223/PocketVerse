@@ -34,6 +34,7 @@
 .world-card-label time { display: block; margin-top: 8px; }
 .world-card-actions { position: absolute; right: 10px; top: 145px; display: flex; gap: 3px; }
 .world-form { margin-top: 17px; display: grid; gap: 15px; }
+.world-form .text-input, .world-editor .text-input { color: #f2e7fb; }
 .world-form > label, .world-form legend { font-size: .875rem; font-weight: 750; }
 .world-form legend { margin-bottom: 8px; }
 .world-form .asset-actions { margin-top: 4px; justify-content: end; }
@@ -104,6 +105,7 @@
 .editor-object-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: #171521; }
 .editor-canvas, .editor-stage-overlay { position: absolute; inset: 0; }
+.editor-stage[data-ready="false"] .editor-canvas { visibility: hidden; }
 .editor-stage[data-busy="true"] .editor-canvas { pointer-events: none; }
 .editor-canvas canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .editor-stage-label, .editor-stage-hints { position: absolute; left: 12px; display: flex; align-items: center; gap: 6px; border: 1px solid #544361; border-radius: 8px; background: #211929e8; color: #ebdaf6; padding: 5px 8px; pointer-events: none; }
@@ -114,6 +116,10 @@
 .editor-stage-empty span { color: var(--lavender); }
 .editor-stage-overlay { display: grid; place-content: center; justify-items: center; gap: 11px; text-align: center; background: #16131ee8; padding: 20px; }
 .editor-stage-loading { display: flex; align-items: center; gap: 10px; color: var(--lavender); }
+.editor-load-missing { max-height: min(205px, 26vh); overflow: auto; width: min(340px, 100%); padding-inline: 10px; text-align: left; }
+.editor-load-missing li { display: grid; gap: 2px; padding: 5px 0; overflow-wrap: anywhere; }
+.editor-load-missing li + li { border-top: 1px solid var(--border); }
+.editor-load-missing small { color: var(--muted); }
 .editor-error-toast { position: absolute; z-index: 1; right: 12px; bottom: 48px; max-width: min(365px, calc(100% - 24px)); display: grid; justify-items: start; gap: 8px; padding: 12px; border-radius: 10px; }
 .editor-missing-assets { min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
 .editor-missing-assets ul { padding-left: 17px; list-style: disc; }
