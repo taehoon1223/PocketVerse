@@ -1,6 +1,6 @@
 # PocketVerse 데이터 모델
 
-상태: v1 초안 (2026-12-02, Coordinator). Phase 1 검증 결과로 `[검증 필요]` 항목을 확정한다.
+상태: v2 (2026-12-03, Coordinator). Phase 1 검증으로 좌표계·Idol PLY 축·normalization 규칙을 확정했다 (`docs/benchmarks/PHASE1_INT_REPORT.md`).
 기계가 읽는 정의는 `shared/schemas/*.schema.json`이며, 이 문서와 스키마가 다르면 **스키마가 우선**이다. 스키마 변경은 Coordinator만 한다.
 
 ## 1. 좌표계와 단위 (PocketVerse World Space)

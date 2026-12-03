@@ -8,7 +8,7 @@
 - 브랜치: `main`(Coordinator 문서·통합 결과만), Worker 브랜치(`phase<N>-<role>` 등 Orca가 생성), 로컬 통합 브랜치 `integration/phase<N>`.
 - **원격 Push와 `main` Merge는 사용자 승인 후에만** 수행한다.
 
-## Phase 1 — 기술 검증 (현재)
+## Phase 1 — 기술 검증 (완료, 2026-12-03)
 
 목표: 8 GB GPU에서 Idol이 실제 PLY를 만들고, PlayCanvas가 여러 PLY를 동시에 표시·변환할 수 있음을 증명한다. 로그인·Supabase·복잡한 UI는 하지 않는다.
 
@@ -23,14 +23,26 @@
 공유 데이터 위치: `D:\Side_project\PocketVerse\.data\` (Git 제외). AI 결과는 `.data/phase1/ai/outputs/`에 둔다.
 
 ### Phase 1 종료 기준
-- [ ] RTX 5060에서 Idol 실제 추론으로 PLY 생성 (최소 Low/Medium, 가능하면 High/Ultra)
-- [ ] 품질별 생성 시간, 피크 VRAM, 파일 크기 측정표
-- [ ] OOM 처리 후 다음 작업 정상 실행 확인
-- [ ] PlayCanvas에서 PLY 렌더링, 5개 동시 표시, 선택·이동·회전·크기 변경 동작
-- [ ] 품질별·개수별 렌더링 FPS 측정표
-- [ ] 축 보정 상수와 피벗 규칙 확정 (`DATA_MODEL.md` 갱신)
-- [ ] 기본 품질 프리셋 결정
-- [ ] 사용자 조치: DINOv3 접근 승인 (`LICENSE_REVIEW.md` §4)
+근거 보고서: `docs/benchmarks/PHASE1_AI_BENCHMARK.md`(AI), `PHASE1_ENGINE_BENCHMARK.md`(엔진), `PHASE1_INT_REPORT.md`(통합).
+
+- [x] RTX 5060에서 Idol 실제 추론으로 PLY 생성. Low부터 Ultra(262,144개)까지 입력 3장 × 4품질, 웜 48/48 성공.
+- [x] 품질별 생성 시간, 피크 VRAM, 파일 크기 측정표. 권장 구성의 Medium은 70.18초, reserved 5,922 MiB, 4,456,863 B.
+- [x] OOM 처리 후 다음 작업 정상 실행 확인. 상주·저VRAM 모드 모두 실제 모델 OOM 뒤 같은 러너로 재생성했다.
+  - 할당기 테스트를 고친 뒤 상주 모드 GPU 전체 테스트는 다시 돌리지 않았다(저VRAM 4/4는 통과).
+- [x] PlayCanvas에서 PLY 렌더링, 실제 Idol PLY 5개 동시 표시, 선택·이동·회전·크기 변경, 복제·삭제, 저장·복원(오차 ≤ 1e-4).
+- [x] 품질별·개수별 렌더링 측정표. 지표는 vsync 60 Hz FPS·1% low와 GPU 타이머 p95다.
+  - 1080p 5개 배치에서 Ultra 픽스처(1,310,720개)까지 1% low 59.46 FPS, GPU p95 1.90 ms로 기준을 통과했다.
+  - 실제 High·Ultra 출력의 렌더링은 미측정이다.
+- [x] 축 보정 상수와 피벗 규칙 확정. `DATA_MODEL.md` normalization v2(Idol PLY는 y-down, 입력 시점 정렬)이며, 실제 출력 5개로 화면 확인했다.
+- [x] 기본 품질 프리셋 결정: **Medium**. 실행 설정은 `optimize=True`, `low_vram=False`, `set_per_process_memory_fraction(0.78)`(모델 로드 전)이다.
+- [x] 사용자 조치: DINOv3 접근 승인 (2026-12-02 확인)
+
+### Phase 2로 넘기는 사항
+- **추론 시간:** Medium 1장에 약 70초(첫 실행은 컴파일 포함 약 100~125초)다. 진행 상태 UI와 작업 큐가 이를 전제로 해야 한다. 생성 시간은 품질과 거의 무관하다(샘플링이 대부분).
+- **메모리 상한:** GPU Worker는 모델 로드 전에 메모리 상한 0.78을 적용한다. 데스크톱이 VRAM을 많이 쓰면 저VRAM 모드로 대체한다. 상한이 없으면 WDDM 공유 메모리로 넘쳐 인코딩이 느려졌다.
+- **normalization v2:** 생성 시 `_camera.json`의 yaw·pitch로 계산한다(`ai/src/pocketverse_ai/metadata.py`). 기존 Asset 재계산은 `ai/scripts/update_normalization.py`를 쓴다.
+- **아쉬운 점 1:** P1-INT용 PLY 생성 스크립트가 `.data`에만 있다. Phase 2의 `gpu_worker/`가 정식 생성 경로가 된다.
+- **아쉬운 점 2:** Chrome 벤치마크에서 창 가림·절전으로 약 1 Hz 스로틀링이 관측됐다. 회피 설정은 `engine/scripts/`에 있다. Phase 5 재측정 때도 같은 설정을 쓴다.
 
 ## Phase 2 — 이미지 생성 파이프라인
 Backend Engineer: FastAPI(`/generations`, `/assets`), 업로드 검증, Redis + RQ, Docker Compose(Redis), `.env.example`.
