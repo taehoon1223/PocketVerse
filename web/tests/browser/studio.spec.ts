@@ -3,6 +3,9 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
+import { mockSession } from './world-browser-helpers';
+
+test.use({ storageState: mockSession });
 
 const screenshotDir = join(evidenceDir, 'screenshots');
 const fixtureName = 'mock-ceramic-orbit.png';
@@ -50,6 +53,7 @@ async function generate(page: Page, path: string, name: string, useDrop = false)
     await expect(page.getByAltText('업로드할 사진 미리보기')).toBeVisible();
     await page.getByLabel('이름 선택').fill(name);
     await page.getByLabel('시드 선택').fill('42');
+    await page.getByRole('checkbox', { name: '이 사진을 사용할 권리가 있어요' }).check();
     if (useDrop) await screenshot(page, '01-create-uploaded');
     await page.getByRole('button', { name: '3D 오브젝트 만들기' }).click();
     await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]+$/);

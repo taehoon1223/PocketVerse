@@ -1,5 +1,5 @@
 import type { GizmoMode, ObjectInstance, SnapSettings, Transform, WorldDocument, WorldEvents, WorldStats } from '@pocketverse/engine';
-import { api } from '../api';
+import { createPlyResolver, loadOwnedPly } from '../asset-files';
 import type { AssetSummary } from '../contracts';
 
 interface EngineListeners {
@@ -23,13 +23,8 @@ declare global {
 export async function createEditorEngine(canvas: HTMLCanvasElement, signal: AbortSignal, listeners: EngineListeners) {
     const { PocketWorld, WorldLoadError } = await import('@pocketverse/engine');
     signal.throwIfAborted();
-    const world = await PocketWorld.create({
-        canvas,
-        async resolveAsset(id) {
-            const { asset, urls } = await api.getAsset(id, signal);
-            return { url: urls.ply, normalization: asset.normalization };
-        },
-    });
+    const ply = createPlyResolver(signal, (id) => loadOwnedPly(id, signal));
+    const world = await PocketWorld.create({ canvas, resolveAsset: ply.resolveAsset });
     const release = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
     const destroy = () => {
         world.destroy();
@@ -54,6 +49,8 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
     });
     world.on('historyChanged', listeners.history);
     world.on('stats', listeners.stats);
+    world.on('objectLoaded', ({ assetId }) => ply.release(assetId));
+    world.on('objectError', ({ assetId }) => ply.release(assetId));
 
     return {
         read: () => world.getWorldState(),
@@ -63,6 +60,8 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
             } catch (error) {
                 if (error instanceof WorldLoadError) return error.failures.map(({ instanceId, assetId }) => ({ instanceId, assetId }));
                 throw error;
+            } finally {
+                ply.releaseAll();
             }
             listeners.stats(world.getStats());
             return [];

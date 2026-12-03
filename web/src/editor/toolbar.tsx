@@ -1,5 +1,6 @@
 import { ArrowLeft, Copy, Focus, Keyboard, Magnet, Move, Redo2, RotateCw, Save, Scaling, Trash2, Undo2 } from 'lucide-react';
 import { Link } from 'react-router';
+import type { ReactNode } from 'react';
 import type { GizmoMode, WorldStats } from '@pocketverse/engine';
 import { numberFormat } from '../components/common';
 import { Button } from '../components/ui/button';
@@ -11,10 +12,10 @@ const modes = [
 
 type Tool = 'undo' | 'redo' | 'duplicate' | 'remove' | 'focus';
 
-export function EditorToolbar({ name, onName, mode, onMode, snap, onSnap, toolState, run, pending, save, saveDisabled, saveStatus }: {
+export function EditorToolbar({ name, onName, mode, onMode, snap, onSnap, toolState, run, pending, save, saveDisabled, saveStatus, share }: {
     name: string; onName(value: string): void; mode: GizmoMode; onMode(mode: GizmoMode): void;
     snap: boolean; onSnap(): void; toolState: Record<Tool, boolean>; run(tool: Tool): void;
-    pending: boolean; save(): void; saveDisabled: boolean; saveStatus: string;
+    pending: boolean; save(): void; saveDisabled: boolean; saveStatus: string; share: ReactNode;
 }) {
     return <div className="editor-toolbar">
         <div className="editor-title">
@@ -40,6 +41,7 @@ export function EditorToolbar({ name, onName, mode, onMode, snap, onSnap, toolSt
         </div>
         <div className="editor-save">
             <span role="status" data-state={saveStatus}>{saveStatus}</span>
+            {share}
             <Button size="sm" title="저장 (Ctrl+S)" disabled={saveDisabled} onClick={save}><Save /> 저장</Button>
         </div>
     </div>;

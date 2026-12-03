@@ -8,6 +8,12 @@ export const canvas = (page: Page) => page.getByLabel('월드 3D 뷰포트');
 export const saveButton = (page: Page) => editor(page).getByRole('button', { name: '저장', exact: true });
 export const status = (page: Page) => editor(page).locator('.editor-status');
 
+export const mockSession = {
+    cookies: [],
+    origins: [{ origin: 'http://127.0.0.1:5173',
+        localStorage: [{ name: 'pocketverse:mock:session', value: 'mock-editor@example.test' }] }],
+};
+
 export async function createWorld(page: Page, name: string, environment: string) {
     await page.getByRole('button', { name: '새 월드' }).click();
     const dialog = page.getByRole('dialog', { name: '새 월드 만들기' });

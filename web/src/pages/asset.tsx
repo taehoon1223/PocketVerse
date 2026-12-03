@@ -47,11 +47,12 @@ export function AssetPage({ id }: { id: string }) {
             <Button variant="secondary" onClick={reload}>다시 불러오기</Button>
         </section> : <Loading>오브젝트 정보를 불러오는 중…</Loading>)}
         {data && asset && <div className="asset-grid">
-            <Preview id={asset.assetId} normalization={asset.normalization} url={data.urls.ply} />
+            <Preview detail={data} />
             <aside className="asset-aside">
                 <section className="panel reference-panel">
                     <div><h2>입력 사진</h2><p>생성에 사용한 이미지</p></div>
-                    <div className="reference-image"><AssetImage src={data.urls.preview} alt="생성에 사용한 사진" /></div>
+                    <div className="reference-image"><AssetImage id={id} kind="preview" src={data.urls.preview}
+                        expiresAt={data.urlsExpireAt} alt="생성에 사용한 사진" /></div>
                 </section>
                 <section className="panel metadata-panel">
                     <h2>오브젝트 정보</h2>

@@ -1,5 +1,6 @@
 import type { WorldDocument } from '@pocketverse/engine';
-import type { Api, WorldInput, WorldRecord } from './contracts';
+import type { Api, SharedAsset, WorldInput, WorldRecord } from './contracts';
+import { authorization, expireSession } from './auth';
 import { defaultCamera, environments } from './environments';
 import { ApiError } from './errors';
 
@@ -7,7 +8,8 @@ const key = 'pocketverse:mock:worlds';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 function readWorlds(): WorldRecord[] {
-    return JSON.parse(localStorage.getItem(key) ?? '[]');
+    const records: WorldRecord[] = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return records.map((record) => ({ ...record, revision: record.revision ?? 1, share: record.share ?? null }));
 }
 
 function writeWorlds(records: WorldRecord[]) {
@@ -61,8 +63,9 @@ export function assertMockAssetUnused(assetId: string) {
     if (worlds.length) throw new ApiError('ASSET_IN_USE', { worlds });
 }
 
-export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
-    'listWorlds' | 'createWorld' | 'getWorld' | 'saveWorld' | 'renameWorld' | 'deleteWorld'> {
+export function mockWorldApi(getAsset: (id: string) => SharedAsset | undefined): Pick<Api,
+    'listWorlds' | 'createWorld' | 'getWorld' | 'saveWorld' | 'renameWorld' | 'deleteWorld' |
+    'createShare' | 'revokeShare' | 'getSharedWorld'> {
     const simulatedFailures = new Set<string>();
     return {
         async listWorlds(signal) {
@@ -90,7 +93,7 @@ export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
                     },
                     objects: [],
                 },
-                createdAt: now, updatedAt: now,
+                createdAt: now, updatedAt: now, revision: 1, share: null,
             };
             writeWorlds([...readWorlds(), record]);
             return record;
@@ -99,18 +102,32 @@ export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
             signal?.throwIfAborted();
             return requireWorld(readWorlds(), id);
         },
-        async saveWorld(id, world) {
+        async saveWorld(id, world, revision) {
             const records = readWorlds();
             const record = requireWorld(records, id);
+            const scenario = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mock');
+            const simulation = scenario + ':' + id;
+            if (scenario === 'world-save-unauthorized' && !simulatedFailures.has(simulation)) {
+                simulatedFailures.add(simulation);
+                expireSession((await authorization()).epoch);
+                throw new ApiError('UNAUTHORIZED');
+            }
+            if (scenario === 'world-conflict' && !simulatedFailures.has(simulation)) {
+                simulatedFailures.add(simulation);
+                record.revision++;
+                record.updatedAt = new Date().toISOString();
+                writeWorlds(records);
+            }
+            if (revision !== record.revision) throw new ApiError('WORLD_CONFLICT', { revision: record.revision });
             validateDocument(id, world);
-            const missing = [...new Set(world.objects.map(({ assetId }) => assetId))].filter((assetId) => !hasAsset(assetId));
+            const missing = [...new Set(world.objects.map(({ assetId }) => assetId))].filter((assetId) => !getAsset(assetId));
             if (missing.length) throw new ApiError('VALIDATION_ERROR', { missingAssetIds: missing });
-            if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === 'world-save-failure' &&
-                !simulatedFailures.has(id)) {
-                simulatedFailures.add(id);
+            if (scenario === 'world-save-failure' && !simulatedFailures.has(simulation)) {
+                simulatedFailures.add(simulation);
                 throw new ApiError('INTERNAL');
             }
             record.world = world;
+            record.revision++;
             record.updatedAt = new Date().toISOString();
             writeWorlds(records);
             return record;
@@ -120,6 +137,7 @@ export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
             const record = requireWorld(records, id);
             validateName(name);
             record.world.name = name;
+            record.revision++;
             record.updatedAt = new Date().toISOString();
             writeWorlds(records);
             return record;
@@ -128,6 +146,34 @@ export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
             const records = readWorlds();
             const record = requireWorld(records, id);
             writeWorlds(records.filter((item) => item !== record));
+        },
+        async createShare(id) {
+            const records = readWorlds();
+            const record = requireWorld(records, id);
+            if (!record.share) {
+                const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+                record.share = { token, url: '/s/' + token };
+                writeWorlds(records);
+            }
+            return record.share;
+        },
+        async revokeShare(id) {
+            const records = readWorlds();
+            requireWorld(records, id).share = null;
+            writeWorlds(records);
+        },
+        async getSharedWorld(token, signal) {
+            signal?.throwIfAborted();
+            const record = readWorlds().find(({ share }) => share?.token === token);
+            if (!record) throw new ApiError('NOT_FOUND');
+            const assets: Record<string, SharedAsset> = {};
+            for (const { assetId } of record.world.objects) {
+                if (assets[assetId]) continue;
+                const asset = getAsset(assetId);
+                if (!asset) throw new ApiError('NOT_FOUND');
+                assets[assetId] = asset;
+            }
+            return { world: record.world, assets };
         },
     };
 }

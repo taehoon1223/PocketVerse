@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
-import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
+import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
+
+test.use({ storageState: mockSession });
 
 const screenshotDir = join(evidenceDir, 'screenshots');
 const mockAssetId = '4a372159-093e-4b96-a7f0-a99f2a07add1';
@@ -160,7 +162,9 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
         const records: WorldRecord[] = JSON.parse(localStorage.getItem('pocketverse:mock:worlds')!);
         return records.find(({ world }) => world.worldId === id)!.world;
     }, beforeSave.worldId);
-    expect(saved).toEqual(beforeSave);
+    expect({ ...saved, camera: beforeSave.camera }).toEqual(beforeSave);
+    // The two reads can land on different render frames while the orbit camera settles.
+    expect(cameraDelta(beforeSave.camera, saved.camera)).toBeLessThanOrEqual(1e-12);
     await page.reload();
     await expect(saveButton(page)).toBeEnabled();
     await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();

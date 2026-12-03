@@ -53,6 +53,7 @@ async function submit(page: Page) {
     const accepted = page.waitForResponse((response) => response.request().method() === 'POST' &&
         new URL(response.url()).pathname === api + '/generations');
     const clickedAt = Date.now();
+    await page.getByRole('checkbox', { name: '이 사진을 사용할 권리가 있어요' }).check();
     await page.getByRole('button', { name: '3D 오브젝트 만들기' }).click();
     const response = await accepted;
     return { clickedAt, receivedAt: Date.now(), response };

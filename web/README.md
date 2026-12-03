@@ -10,6 +10,17 @@ npm run dev --prefix 'web'
 
 브라우저에서 `http://127.0.0.1:5173`을 엽니다. 기본 모드는 실제 API를 쓰며 Vite가 `/api`를 `http://127.0.0.1:8000`으로 전달합니다. 웹 빌드에서는 같은 출처에서 `/api/v1`에 접근합니다. 웹 개발 서버와 웹 빌드 명령은 먼저 로컬 엔진 패키지를 빌드합니다.
 
+## 로컬 인증과 공유
+
+백엔드 담당자가 실행한 로컬 Supabase 스택의 공개 설정을 Git에서 제외되는 `web/.env.local`에 입력합니다.
+
+```dotenv
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<로컬 anon 또는 publishable 공개 키>
+```
+
+이메일과 비밀번호로 가입하거나 로그인하면 처음 요청한 화면으로 이동합니다. 월드 에디터에서 링크를 만들면 `/s/:token`에서 저장된 월드를 볼 수 있습니다. 링크를 열 때 로그인은 필요하지 않습니다. 썸네일·미리보기·PLY 서명 URL은 만료 30초 전부터 갱신합니다.
+
 ## Mock 모드
 
 ```powershell
@@ -30,6 +41,8 @@ Mock 작업과 축소한 입력 이미지는 현재 브라우저에 저장합니
 
 Mock 월드도 현재 브라우저에 저장합니다. `/worlds?mock=world-list-loading`에서 목록 로딩을 확인할 수 있습니다. 월드 에디터 주소에 `?mock=world-save-failure`를 붙이면 첫 저장이 실패하고 다시 시도할 수 있습니다.
 
+Mock 로그인 또는 가입에는 테스트 이메일과 비밀번호를 입력합니다. 월드 에디터 주소에 `?mock=world-conflict` 또는 `?mock=world-save-unauthorized`를 붙이면 각각 첫 저장의 충돌 또는 세션 만료를 확인할 수 있습니다. Mock 공유 링크는 월드가 저장된 브라우저에서 열 수 있습니다.
+
 ## 검증
 
 ```powershell
@@ -38,9 +51,19 @@ npm run test:browser --prefix 'web'
 npm run build --prefix 'web'
 ```
 
-브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase3/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
+브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 실행 중에는 프로젝트 공용 GPU 잠금을 잡습니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase4/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
 
-## 실서비스 E2E
+실행 중인 로컬 Supabase Auth에서 가입·로그인·로그아웃·세션 갱신을 검증하려면 다음 명령을 실행합니다. 이 테스트는 Vite를 시작하며 GPU를 쓰지 않습니다.
+
+```powershell
+$env:POCKETVERSE_E2E_REAL = 'phase4'
+$env:POCKETVERSE_E2E_AUTH_ONLY = '1'
+npm run test:browser --prefix 'web' -- -g 'phase4-real-auth:'
+```
+
+Phase 4 백엔드 API가 실행 중이면 공용 GPU 잠금을 잡고 `POCKETVERSE_E2E_REAL=phase4`, `POCKETVERSE_E2E_AUTH_ONLY=0`으로 `-g 'phase4-real-auth-share:'`를 실행합니다. 월드 저장·충돌, 익명 공유, 401 처리를 확인하며 Vite는 테스트가 시작합니다. 시험 계정 이메일은 증거 경로의 `test-accounts.log`에 기록합니다.
+
+## Phase 2·3 실서비스 E2E
 
 Compose Redis, 백엔드, GPU 작업기, 실제 API 모드의 Vite를 켠 상태에서 실행합니다. GPU 작업은 프로젝트의 공용 GPU 잠금 아래에서 진행합니다. 실서비스 테스트는 Vite를 따로 띄우지 않으며, 기본 데이터 경로의 `phase1/ai/inputs/obj-stand-mixer.png`를 읽습니다.
 

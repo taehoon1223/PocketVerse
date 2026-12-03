@@ -1,16 +1,24 @@
 import type { Api } from './contracts';
+import { authorization, expireSession, isMock } from './auth';
 import { ApiError } from './errors';
 import { mockApi } from './mock-api';
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, anonymous = false): Promise<T> {
+    const auth = anonymous ? null : await authorization();
+    const headers = new Headers(init.headers);
+    if (auth) headers.set('Authorization', 'Bearer ' + auth.token);
     let response: Response;
     try {
-        response = await fetch('/api/v1' + path, init);
+        response = await fetch('/api/v1' + path, { ...init, headers });
     } catch (error) {
         if (init?.signal?.aborted) throw error;
         throw new ApiError('NETWORK');
     }
     if (!response.ok) {
+        if (response.status === 401) {
+            if (auth && !init.signal?.aborted) expireSession(auth.epoch);
+            throw new ApiError('UNAUTHORIZED');
+        }
         const body = await response.json().catch(() => null);
         throw new ApiError(body?.error?.code ?? (response.status === 404 ? 'NOT_FOUND' : 'INTERNAL'), body?.error?.details);
     }
@@ -21,8 +29,8 @@ const generationPath = (id: string) => '/generations/' + encodeURIComponent(id);
 const assetPath = (id: string) => '/assets/' + encodeURIComponent(id);
 const worldPath = (id: string) => '/worlds/' + encodeURIComponent(id);
 
-function json(method: 'POST' | 'PUT' | 'PATCH', body: object): RequestInit {
-    return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+function json(method: 'POST' | 'PUT' | 'PATCH', body: object, headers?: Record<string, string>): RequestInit {
+    return { method, headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) };
 }
 
 const realApi: Api = {
@@ -45,10 +53,13 @@ const realApi: Api = {
     listWorlds: (signal) => request('/worlds?limit=50', { signal }),
     createWorld: (input) => request('/worlds', json('POST', input)),
     getWorld: (id, signal) => request(worldPath(id), { signal }),
-    saveWorld: (id, world) => request(worldPath(id), json('PUT', world)),
+    saveWorld: (id, world, revision) => request(worldPath(id), json('PUT', world, { 'If-Match': `"${revision}"` })),
     renameWorld: (id, name) => request(worldPath(id), json('PATCH', { name })),
     deleteWorld: (id) => request(worldPath(id), { method: 'DELETE' }),
+    createShare: (id) => request(worldPath(id) + '/share', { method: 'POST' }),
+    revokeShare: (id) => request(worldPath(id) + '/share', { method: 'DELETE' }),
+    getSharedWorld: (token, signal) => request('/shared/' + encodeURIComponent(token), { signal, cache: 'no-store' }, true),
 };
 
-export const isMock = import.meta.env.VITE_API_MODE === 'mock';
+export { isMock };
 export const api = isMock ? mockApi : realApi;
