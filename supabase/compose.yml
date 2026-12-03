@@ -1,0 +1,102 @@
+# Adapted from Supabase self-hosting docker/docker-compose.yml. See README.md.
+name: pocketverse-supabase
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.11.0.006@sha256:c141fd17ac6a76c4323e90b3aee8ff1a23d2e89e547c2b963cfadc309c079cc2
+    ports:
+      - "127.0.0.1:54322:5432"
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POCKETVERSE_SUPABASE_DB_PASSWORD:?run start-supabase.ps1}
+      PGPASSWORD: ${POCKETVERSE_SUPABASE_DB_PASSWORD:?run start-supabase.ps1}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./migrations:/pocketverse/migrations:ro
+      - ./apply-migrations.sh:/pocketverse/apply-migrations.sh:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres]
+      interval: 2s
+      timeout: 5s
+      retries: 40
+
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.197.0@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: http://127.0.0.1:54321
+      GOTRUE_SITE_URL: http://127.0.0.1:5173
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POCKETVERSE_SUPABASE_DB_PASSWORD}@db:5432/postgres
+      GOTRUE_JWT_SECRET: ${POCKETVERSE_SUPABASE_JWT_SECRET:?run start-supabase.ps1}
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_ISSUER: http://127.0.0.1:54321/auth/v1
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:9999/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  storage:
+    image: public.ecr.aws/supabase/storage-api:v1.84.19@sha256:a0420573837ee08c0afdc9cd01f90b4b8027579da99e0b9a159fe912ef756c99
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${POCKETVERSE_SUPABASE_ANON_KEY:?run start-supabase.ps1}
+      SERVICE_KEY: ${POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY:?run start-supabase.ps1}
+      AUTH_JWT_SECRET: ${POCKETVERSE_SUPABASE_JWT_SECRET:?run start-supabase.ps1}
+      DATABASE_URL: postgres://supabase_storage_admin:${POCKETVERSE_SUPABASE_DB_PASSWORD}@db:5432/postgres
+      FILE_SIZE_LIMIT: "64000000"
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: pocketverse
+      REGION: local
+      TENANT_ID: pocketverse
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+      S3_PROTOCOL_ENABLED: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:5000/status"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  gateway:
+    image: public.ecr.aws/supabase/kong:2.8.1@sha256:1b53405d8680a09d6f44494b7990bf7da2ea43f84a258c59717d4539abf09f6d
+    depends_on:
+      auth:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:54321:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /home/kong/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "off"
+    volumes:
+      - ./kong.yml:/home/kong/kong.yml:ro
+    healthcheck:
+      test: [CMD, kong, health]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db-data:
+  storage-data:
