@@ -35,7 +35,7 @@ class Settings:
     supabase_url: str = field(repr=False)
     service_role_key: str = field(repr=False)
     db_url: str = field(repr=False)
-    release_cuda_cache: bool = False
+    release_cuda_cache: bool = True
 
     @classmethod
     def from_env(cls):
@@ -66,7 +66,7 @@ class Settings:
             supabase_url=required("POCKETVERSE_SUPABASE_URL"),
             service_role_key=required("POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY"),
             db_url=required("POCKETVERSE_SUPABASE_DB_URL"),
-            release_cuda_cache=flag("POCKETVERSE_GPU_RELEASE_CUDA_CACHE", "0"),
+            release_cuda_cache=flag("POCKETVERSE_GPU_RELEASE_CUDA_CACHE", "1"),
         )
 
 

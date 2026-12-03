@@ -20,7 +20,7 @@ Python 3.11, CUDA를 지원하는 NVIDIA 드라이버, Docker Desktop이 필요�
 | `POCKETVERSE_GPU_MEMORY_FRACTION` | `0.78` | Idol 로드 전에 적용하는 CUDA 할당자 메모리 상한 |
 | `POCKETVERSE_GPU_OPTIMIZE` | `1` | TorchInductor 최적화 활성화 |
 | `POCKETVERSE_GPU_LOW_VRAM` | `0` | `1`이면 단계별로 모델을 GPU에 올리고 작업 후 CPU로 복귀 |
-| `POCKETVERSE_GPU_RELEASE_CUDA_CACHE` | `0` | `1`이면 작업 종료 시 CUDA 할당자의 미사용 캐시 반환 |
+| `POCKETVERSE_GPU_RELEASE_CUDA_CACHE` | `1` | `0`이면 성공한 작업의 CUDA 할당자 캐시 유지 |
 | `POCKETVERSE_SUPABASE_URL` | 필수 | 로컬 Supabase API 주소 |
 | `POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY` | 필수 | Storage API 서비스 역할 키 |
 | `POCKETVERSE_SUPABASE_DB_URL` | 필수 | `app.assets`에 쓸 직접 Postgres 접속 문자열 |

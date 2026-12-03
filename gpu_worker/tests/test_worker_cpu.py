@@ -314,6 +314,19 @@ def test_worker_failure_logs_exclude_credentials(fixture_job, monkeypatch, caplo
     assert key not in diagnostic and dsn not in diagnostic
 
 
+@pytest.mark.parametrize(("value", "enabled"), [(None, True), ("0", False)])
+def test_release_cuda_cache_default_and_opt_out(monkeypatch, value, enabled):
+    name = "POCKETVERSE_GPU_RELEASE_CUDA_CACHE"
+    if value is None:
+        monkeypatch.delenv(name, raising=False)
+    else:
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_URL", "http://127.0.0.1:54321")
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY", "fixture-key")
+    monkeypatch.setenv("POCKETVERSE_SUPABASE_DB_URL", "fixture-db-url")
+    assert worker.Settings.from_env().release_cuda_cache is enabled
+
+
 def test_worker_status_and_single_instance(monkeypatch):
     redis = FakeRedis()
     monkeypatch.setattr(status, "HEARTBEAT_INTERVAL", 0.02)
