@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import { api } from '../api';
+import { AssetDelete } from '../components/asset-delete';
 import { AssetImage } from '../components/asset-image';
 import { dateFormat, EmptyState, ErrorText, HomeLink, Loading, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
@@ -21,7 +22,7 @@ export function LibraryPage() {
             사진 한 장으로 첫 3D 오브젝트를 만들어 보세요.
         </EmptyState>}
         {data && data.items.length > 0 && <ul className="library-grid">
-            {data.items.map((item) => <li key={item.assetId}>
+            {data.items.map((item) => <li key={item.assetId} className="asset-card-item">
                 <Link className="panel asset-card" to={'/assets/' + item.assetId}>
                     <div className="asset-thumb">
                         <AssetImage src={item.thumbnailUrl} alt="" />
@@ -32,6 +33,7 @@ export function LibraryPage() {
                         <p>{dateFormat.format(new Date(item.createdAt))} <span>·</span> {(item.fileSizeBytes / 1_000_000).toFixed(1)} MB</p>
                     </div>
                 </Link>
+                <div className="asset-card-delete"><AssetDelete id={item.assetId} name={item.name} compact onDeleted={reload} /></div>
             </li>)}
         </ul>}
     </div>;

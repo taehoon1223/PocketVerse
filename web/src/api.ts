@@ -12,13 +12,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     }
     if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new ApiError(body?.error?.code ?? (response.status === 404 ? 'NOT_FOUND' : 'INTERNAL'));
+        throw new ApiError(body?.error?.code ?? (response.status === 404 ? 'NOT_FOUND' : 'INTERNAL'), body?.error?.details);
     }
     return response.status === 204 ? undefined as T : response.json();
 }
 
 const generationPath = (id: string) => '/generations/' + encodeURIComponent(id);
 const assetPath = (id: string) => '/assets/' + encodeURIComponent(id);
+const worldPath = (id: string) => '/worlds/' + encodeURIComponent(id);
+
+function json(method: 'POST' | 'PUT' | 'PATCH', body: object): RequestInit {
+    return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
 
 const realApi: Api = {
     generate(input, signal) {
@@ -35,10 +40,14 @@ const realApi: Api = {
     getGpu: (signal) => request('/system/gpu', { signal }),
     listAssets: (signal) => request('/assets?limit=50', { signal }),
     getAsset: (id, signal) => request(assetPath(id), { signal }),
-    renameAsset: (id, name) => request(assetPath(id), {
-        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }),
-    }),
+    renameAsset: (id, name) => request(assetPath(id), json('PATCH', { name })),
     deleteAsset: (id) => request(assetPath(id), { method: 'DELETE' }),
+    listWorlds: (signal) => request('/worlds?limit=50', { signal }),
+    createWorld: (input) => request('/worlds', json('POST', input)),
+    getWorld: (id, signal) => request(worldPath(id), { signal }),
+    saveWorld: (id, world) => request(worldPath(id), json('PUT', world)),
+    renameWorld: (id, name) => request(worldPath(id), json('PATCH', { name })),
+    deleteWorld: (id) => request(worldPath(id), { method: 'DELETE' }),
 };
 
 export const isMock = import.meta.env.VITE_API_MODE === 'mock';

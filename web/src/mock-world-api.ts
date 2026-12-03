@@ -1,0 +1,130 @@
+import type { WorldDocument } from '@pocketverse/engine';
+import type { Api, WorldInput, WorldRecord } from './contracts';
+import { defaultCamera, environments } from './environments';
+import { ApiError } from './errors';
+
+const key = 'pocketverse:mock:worlds';
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+function readWorlds(): WorldRecord[] {
+    return JSON.parse(localStorage.getItem(key) ?? '[]');
+}
+
+function writeWorlds(records: WorldRecord[]) {
+    localStorage.setItem(key, JSON.stringify(records));
+}
+
+function requireWorld(records: WorldRecord[], id: string) {
+    const record = uuid.test(id) && records.find(({ world }) => world.worldId === id);
+    if (!record) throw new ApiError('NOT_FOUND');
+    return record;
+}
+
+function validateName(name: string) {
+    if (!name.trim() || Array.from(name).length > 80) throw new ApiError('VALIDATION_ERROR');
+}
+
+function requireEnvironment({ environmentId }: WorldInput) {
+    const environment = environments.find(({ id }) => id === environmentId);
+    if (!environment) throw new ApiError('VALIDATION_ERROR');
+    return environment;
+}
+
+function validateDocument(id: string, world: WorldDocument) {
+    validateName(world.name);
+    requireEnvironment(world);
+    const { camera, settings: { grid, snap, background }, objects } = world;
+    const numbers = (tuple: number[], size: number) => tuple.length === size && Array.from(tuple).every(Number.isFinite);
+    const positive = (value: number) => Number.isFinite(value) && value > 0;
+    if (world.schemaVersion !== 1 || world.worldId !== id || !numbers(camera.position, 3) || !numbers(camera.target, 3) ||
+        !positive(camera.fovDeg) || camera.fovDeg > 179 || !/^#[0-9a-f]{6}$/i.test(background) ||
+        typeof grid.visible !== 'boolean' || typeof snap.enabled !== 'boolean' ||
+        ![grid.size, snap.translate, snap.rotateDeg, snap.scale].every(positive) || objects.length > 64 ||
+        new Set(objects.map(({ instanceId }) => instanceId)).size !== objects.length ||
+        new TextEncoder().encode(JSON.stringify(world)).length > 1_048_576) {
+        throw new ApiError('VALIDATION_ERROR');
+    }
+    for (const object of objects) {
+        validateName(object.name);
+        if (!uuid.test(object.instanceId) || !uuid.test(object.assetId) || !numbers(object.position, 3) ||
+            !numbers(object.rotation, 4) || !numbers(object.scale, 3) ||
+            typeof object.visible !== 'boolean' || typeof object.locked !== 'boolean') {
+            throw new ApiError('VALIDATION_ERROR');
+        }
+    }
+}
+
+export function assertMockAssetUnused(assetId: string) {
+    const worlds = readWorlds().filter(({ world }) => world.objects.some((object) => object.assetId === assetId))
+        .map(({ world: { worldId, name } }) => ({ worldId, name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'ko') || a.worldId.localeCompare(b.worldId));
+    if (worlds.length) throw new ApiError('ASSET_IN_USE', { worlds });
+}
+
+export function mockWorldApi(hasAsset: (id: string) => boolean): Pick<Api,
+    'listWorlds' | 'createWorld' | 'getWorld' | 'saveWorld' | 'renameWorld' | 'deleteWorld'> {
+    const simulatedFailures = new Set<string>();
+    return {
+        async listWorlds(signal) {
+            signal?.throwIfAborted();
+            const items = readWorlds().reverse().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 50)
+                .map(({ world: { worldId, name, environmentId, objects }, createdAt, updatedAt }) => ({
+                    worldId, name, environmentId, objectCount: objects.length, createdAt, updatedAt,
+                }));
+            return { items };
+        },
+        async createWorld(input) {
+            validateName(input.name);
+            const environment = requireEnvironment(input);
+            const now = new Date().toISOString();
+            const record: WorldRecord = {
+                world: {
+                    schemaVersion: 1, worldId: crypto.randomUUID(), name: input.name, environmentId: environment.id,
+                    camera: defaultCamera(environment),
+                    settings: {
+                        background: environment.background, grid: { visible: true, size: 0.1 },
+                        snap: { enabled: false, translate: 0.1, rotateDeg: 15, scale: 0.1 },
+                    },
+                    objects: [],
+                },
+                createdAt: now, updatedAt: now,
+            };
+            writeWorlds([...readWorlds(), record]);
+            return record;
+        },
+        async getWorld(id, signal) {
+            signal?.throwIfAborted();
+            return requireWorld(readWorlds(), id);
+        },
+        async saveWorld(id, world) {
+            const records = readWorlds();
+            const record = requireWorld(records, id);
+            validateDocument(id, world);
+            const missing = [...new Set(world.objects.map(({ assetId }) => assetId))].filter((assetId) => !hasAsset(assetId));
+            if (missing.length) throw new ApiError('VALIDATION_ERROR', { missingAssetIds: missing });
+            if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('mock') === 'world-save-failure' &&
+                !simulatedFailures.has(id)) {
+                simulatedFailures.add(id);
+                throw new ApiError('INTERNAL');
+            }
+            record.world = world;
+            record.updatedAt = new Date().toISOString();
+            writeWorlds(records);
+            return record;
+        },
+        async renameWorld(id, name) {
+            const records = readWorlds();
+            const record = requireWorld(records, id);
+            validateName(name);
+            record.world.name = name;
+            record.updatedAt = new Date().toISOString();
+            writeWorlds(records);
+            return record;
+        },
+        async deleteWorld(id) {
+            const records = readWorlds();
+            const record = requireWorld(records, id);
+            writeWorlds(records.filter((item) => item !== record));
+        },
+    };
+}
