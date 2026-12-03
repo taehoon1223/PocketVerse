@@ -1,6 +1,9 @@
 import logging
+from datetime import datetime, timezone
 from functools import partial
-from typing import Annotated, BinaryIO
+from threading import Lock
+from typing import Annotated, Any, BinaryIO
+from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -11,17 +14,24 @@ from starlette.responses import StreamingResponse
 
 from .config import Settings
 from .contracts import (
-    AssetDetails, AssetItem, AssetList, AssetUrls, ErrorResponse, GenerationFields,
-    GenerationParams, GpuStatus, Health, JobAccepted, JobDetails, RenameAsset,
+    WORLD_DOCUMENT_SCHEMA, WORLD_VALIDATOR, AssetDetails, AssetItem, AssetList,
+    AssetUrls, CreateWorld, ErrorResponse, GenerationFields, GenerationParams,
+    GpuStatus, Health, JobAccepted, JobDetails, RenameAsset, RenameWorld, WorldItem,
+    WorldList, WorldRecord,
 )
 from .errors import ApiError, not_found, validation_error
 from .jobs import GenerationQueue
-from .storage import AssetKind, AssetStore, LocalAssetStore
+from .storage import AssetKind, AssetStore, LocalAssetStore, read_json
 from .uploads import generation_form
+from .worlds import LocalWorldStore, WorldStore, has_utf8_names, load_environments, world_path_id
 
 PREFIX = "/api/v1"
 LOG = logging.getLogger(__name__)
 ERROR_MODEL = {"model": ErrorResponse}
+MAX_WORLD_BYTES = 1_000_000
+# Keep reference validation and file updates in the same critical section.
+WORLD_ASSET_LOCK = Lock()
+WorldPath = Annotated[str, Depends(world_path_id)]
 MULTIPART_SCHEMA = GenerationFields.model_json_schema()
 for field in ("seed", "name"):
     prop = MULTIPART_SCHEMA["properties"][field]
@@ -56,11 +66,28 @@ def file_responses(media_type: str, *, ply: bool = False) -> dict:
     return {200: response, **errors(404)}
 
 
-def create_app(settings: Settings | None = None, *, redis: Redis | None = None, assets: AssetStore | None = None) -> FastAPI:
+async def read_world_body(request: Request) -> Any:
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > MAX_WORLD_BYTES:
+            raise ApiError(422, "VALIDATION_ERROR", "World document exceeds 1,000,000 bytes.")
+        body.extend(chunk)
+    try:
+        return read_json(body)
+    except (ValueError, RecursionError):
+        raise ApiError(422, "VALIDATION_ERROR", "Expected a valid JSON World document.") from None
+
+
+def create_app(
+    settings: Settings | None = None, *, redis: Redis | None = None,
+    assets: AssetStore | None = None, worlds: WorldStore | None = None,
+) -> FastAPI:
     settings = settings if settings is not None else Settings.from_env()
     data_dir = settings.data_dir.expanduser().resolve()
+    environments = load_environments()
     redis = redis if redis is not None else Redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2)
     assets = assets if assets is not None else LocalAssetStore(data_dir)
+    worlds = worlds if worlds is not None else LocalWorldStore(data_dir)
     jobs = GenerationQueue(settings, redis, data_dir)
     app = FastAPI(
         title="PocketVerse API", version="1.0.0", redirect_slashes=False,
@@ -130,9 +157,14 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None, 
     def rename_asset(assetId: str, body: RenameAsset) -> AssetDetails:
         return asset_details(assets.rename(assetId, body.name))
 
-    @app.delete(f"{PREFIX}/assets/{{assetId}}", status_code=204, responses=errors(404, 422))
+    @app.delete(f"{PREFIX}/assets/{{assetId}}", status_code=204, responses=errors(404, 409, 422))
     def delete_asset(assetId: str) -> Response:
-        assets.delete(assetId)
+        with WORLD_ASSET_LOCK:
+            assets.get(assetId)
+            references = worlds.references(assetId.lower())
+            if references:
+                raise ApiError(409, "ASSET_IN_USE", "Asset is used by saved Worlds.", {"worlds": references})
+            assets.delete(assetId)
         return Response(status_code=204)
 
     def serve_asset(asset_id: str, kind: AssetKind, media_type: str) -> Response:
@@ -154,6 +186,91 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None, 
     @app.get(f"{PREFIX}/assets/{{assetId}}/thumbnail", response_class=Response, responses=file_responses("image/webp"))
     def asset_thumbnail(assetId: str) -> Response:
         return serve_asset(assetId, "thumbnail", "image/webp")
+
+    @app.get(f"{PREFIX}/worlds", responses=errors(422))
+    def list_worlds(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> WorldList:
+        with WORLD_ASSET_LOCK:
+            records = worlds.list(limit)
+        return WorldList(items=[
+            WorldItem(
+                worldId=record.world["worldId"], name=record.world["name"],
+                environmentId=record.world["environmentId"], objectCount=len(record.world["objects"]),
+                createdAt=record.createdAt, updatedAt=record.updatedAt,
+            )
+            for record in records
+        ])
+
+    @app.post(f"{PREFIX}/worlds", status_code=201, responses=errors(422))
+    def create_world(body: CreateWorld) -> WorldRecord:
+        environment = environments.get(body.environmentId)
+        if environment is None:
+            raise ApiError(422, "VALIDATION_ERROR", "Unknown environmentId.")
+        with WORLD_ASSET_LOCK:
+            now = datetime.now(timezone.utc)
+            return worlds.save(WorldRecord(
+                world={
+                    "schemaVersion": 1, "worldId": str(uuid4()), "name": body.name,
+                    "environmentId": body.environmentId, "camera": environment["camera"],
+                    "settings": {
+                        "background": environment["background"], "grid": {"visible": True, "size": 0.1},
+                        "snap": {"enabled": False, "translate": 0.1, "rotateDeg": 15, "scale": 0.1},
+                    },
+                    "objects": [],
+                },
+                createdAt=now, updatedAt=now,
+            ))
+
+    @app.get(f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422))
+    def get_world(worldId: WorldPath) -> WorldRecord:
+        with WORLD_ASSET_LOCK:
+            return worlds.get(worldId)
+
+    @app.put(
+        f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422),
+        openapi_extra={"requestBody": {"required": True, "content": {"application/json": {"schema": WORLD_DOCUMENT_SCHEMA}}}},
+    )
+    def replace_world(worldId: WorldPath, body: Annotated[Any, Depends(read_world_body)]) -> WorldRecord:
+        with WORLD_ASSET_LOCK:
+            record = worlds.get(worldId)
+            schema_error = next(WORLD_VALIDATOR.iter_errors(body), None)
+            if schema_error is not None:
+                raise validation_error([{
+                    "loc": ["body", *schema_error.path], "msg": schema_error.message, "type": "json_schema",
+                }])
+            if body["worldId"] != worldId:
+                raise ApiError(422, "VALIDATION_ERROR", "worldId must match the request path.")
+            if body["environmentId"] not in environments:
+                raise ApiError(422, "VALIDATION_ERROR", "Unknown environmentId.")
+            if not has_utf8_names(body):
+                raise ApiError(422, "VALIDATION_ERROR", "World and instance names must be valid UTF-8.")
+            objects = body["objects"]
+            if len({obj["instanceId"].lower() for obj in objects}) != len(objects):
+                raise ApiError(422, "VALIDATION_ERROR", "instanceId values must be unique.")
+            missing = []
+            for asset_id in sorted({obj["assetId"] for obj in objects}):
+                try:
+                    assets.get(asset_id)
+                except ApiError as exc:
+                    if exc.code != "NOT_FOUND":
+                        raise
+                    missing.append(asset_id)
+            if missing:
+                raise ApiError(422, "VALIDATION_ERROR", "Referenced Assets do not exist.", {"missingAssetIds": missing})
+            return worlds.save(WorldRecord(world=body, createdAt=record.createdAt, updatedAt=datetime.now(timezone.utc)))
+
+    @app.patch(f"{PREFIX}/worlds/{{worldId}}", responses=errors(404, 422))
+    def rename_world(worldId: WorldPath, body: RenameWorld) -> WorldRecord:
+        with WORLD_ASSET_LOCK:
+            record = worlds.get(worldId)
+            record.world["name"] = body.name
+            record.updatedAt = datetime.now(timezone.utc)
+            return worlds.save(record)
+
+    @app.delete(f"{PREFIX}/worlds/{{worldId}}", status_code=204, responses=errors(404, 422))
+    def delete_world(worldId: WorldPath) -> Response:
+        with WORLD_ASSET_LOCK:
+            worlds.delete(worldId)
+        return Response(status_code=204)
 
     @app.get(f"{PREFIX}/system/gpu")
     def gpu_status() -> GpuStatus:

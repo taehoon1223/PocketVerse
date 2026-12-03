@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,7 +13,7 @@ from rq.serializers import JSONSerializer
 
 from backend.app import create_app
 from backend.config import REPO_ROOT, Settings
-from backend.contracts import ASSET_VALIDATOR, job_validator
+from backend.contracts import job_validator
 from backend.jobs import GENERATOR, JOB_TTL, WORKER_KEY
 from backend.uploads import MAX_IMAGE_BYTES
 
@@ -205,35 +204,6 @@ def test_cancel_rejects_started_and_jobs_outside_waiting_list(client, queued_job
     queued_job.set_status(status)
     assert_error(client.delete(f"{GENERATIONS}/{queued_job.id}"), 409, "JOB_NOT_CANCELABLE")
     assert queued_job.get_status() == status
-
-
-@pytest.fixture
-def fixture_asset(tmp_path):
-    storage = tmp_path / "storage" / "assets" / "local"
-    ply = b"ply\nformat binary_little_endian 1.0\nend_header\n\x00\x01\xff"
-
-    def publish(created_at=ISO_TIME):
-        asset_id = str(uuid4())
-        folder = storage / asset_id
-        folder.mkdir(parents=True)
-        meta = {
-            "schemaVersion": 1, "assetId": asset_id, "ownerId": None, "name": "Asset fixture", "createdAt": created_at,
-            "source": {"mode": "synthetic", "quality": "medium", "seed": 42, "steps": 4,
-                       "cfgStrength": 3, "model": "idol@52e558a", "flux2Vae": "fixture"},
-            "files": {"ply": "model.ply", "preview": "preview.png", "thumbnail": "thumb.webp", "camera": "camera.json"},
-            "ply": {"gaussianCount": 1, "fileSizeBytes": len(ply), "sha256": hashlib.sha256(ply).hexdigest(),
-                    "shDegree": 0, "format": "3dgs-ply"},
-            "bounds": {"min": [0, 0, 0], "max": [1, 1, 1]},
-            "normalization": {"position": [0, 0, 0], "rotation": [1, 0, 0, 0], "scale": [1, 1, 1]},
-        }
-        ASSET_VALIDATOR.validate(meta)
-        (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
-        (folder / "model.ply").write_bytes(ply)
-        (folder / "preview.png").write_bytes(b"preview fixture")
-        (folder / "thumb.webp").write_bytes(b"thumbnail fixture")
-        return folder, meta, ply
-
-    return publish
 
 
 def test_asset_list_filters_and_sorts(client, fixture_asset):

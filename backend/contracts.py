@@ -3,16 +3,18 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from jsonschema import Draft202012Validator
-from pydantic import BaseModel, ConfigDict, Field, WithJsonSchema
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, WithJsonSchema
 
 from .config import REPO_ROOT
 
 SCHEMA_DIR = REPO_ROOT / "shared" / "schemas"
 JOB_SCHEMA = json.loads((SCHEMA_DIR / "generation-job.schema.json").read_text(encoding="utf-8"))
 ASSET_SCHEMA = json.loads((SCHEMA_DIR / "asset-metadata.schema.json").read_text(encoding="utf-8"))
+WORLD_SCHEMA = json.loads((SCHEMA_DIR / "world.schema.json").read_text(encoding="utf-8"))
 FORMAT_CHECKER = Draft202012Validator.FORMAT_CHECKER
 
 ASSET_VALIDATOR = Draft202012Validator(ASSET_SCHEMA, format_checker=FORMAT_CHECKER)
+WORLD_VALIDATOR = Draft202012Validator(WORLD_SCHEMA, format_checker=FORMAT_CHECKER)
 
 
 def job_validator(definition: str) -> Draft202012Validator:
@@ -35,8 +37,11 @@ Quality = Literal["low", "medium", "high", "ultra"]
 Stage = Literal["preprocessing", "encoding", "sampling", "decoding", "saving"]
 Status = Literal["queued", "preprocessing", "encoding", "sampling", "decoding", "saving", "succeeded", "failed", "canceled"]
 Name = Annotated[str, Field(min_length=1, max_length=80)]
+EnvironmentId = Annotated[str, Field(pattern=WORLD_SCHEMA["properties"]["environmentId"]["pattern"])]
 Seed = Annotated[int, Field(ge=0, le=2147483647)]
 AssetMetadata = Annotated[dict[str, Any], WithJsonSchema(inline_schema(ASSET_SCHEMA, ASSET_SCHEMA["$defs"]))]
+WORLD_DOCUMENT_SCHEMA = inline_schema(WORLD_SCHEMA, WORLD_SCHEMA["$defs"])
+WorldDocument = Annotated[dict[str, Any], WithJsonSchema(WORLD_DOCUMENT_SCHEMA)]
 WorkerStatus = Annotated[
     dict[str, Any], WithJsonSchema(inline_schema(JOB_SCHEMA["$defs"]["workerStatus"], JOB_SCHEMA["$defs"]))
 ]
@@ -110,6 +115,35 @@ class AssetDetails(BaseModel):
 class RenameAsset(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
+
+
+class WorldRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    world: WorldDocument
+    createdAt: AwareDatetime
+    updatedAt: AwareDatetime
+
+
+class WorldItem(BaseModel):
+    worldId: str
+    name: Name
+    environmentId: EnvironmentId
+    objectCount: int
+    createdAt: AwareDatetime
+    updatedAt: AwareDatetime
+
+
+class WorldList(BaseModel):
+    items: list[WorldItem]
+
+
+class RenameWorld(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Name
+
+
+class CreateWorld(RenameWorld):
+    environmentId: EnvironmentId
 
 
 class OfflineWorker(BaseModel):
