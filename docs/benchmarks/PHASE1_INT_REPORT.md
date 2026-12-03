@@ -23,7 +23,7 @@ Sandbox의 `?manifest`가 P1-AI 매니페스트와 각 `meta.json`을 읽는다.
 
 SDK `52e558a`의 `idol/camera.py`는 내부 카메라 방향을 `yaw = atan2(dx, dy)`, `pitch = asin(dz)`로 인코딩한다. 내부 방향은 `(cos p·sin yaw, cos p·cos yaw, sin p)`다. 같은 커밋의 `idol/gaussian.py` `save_ply`가 `(x, y, z)`를 `(x, −z, y)`로 저장하므로, PLY 카메라 방향은 `(cos p·sin yaw, −sin p, cos p·cos yaw)`다. 내부 +Z가 파일 −Y가 되어 identity에서 실제 출력이 뒤집혔다.
 
-수정 전 화면에서 탐험가의 모자가 아래로 향했다. P1-ENGINE 초기 픽스처는 PLY y-up을 가정했으므로 실제 SDK의 내보내기 축을 검증하지 못했다. [수정 전 identity 비교](data/int/before-v2-fig-explorer.png)
+수정 전 화면에서 탐험가의 모자가 아래로 향했다. P1-ENGINE 초기 픽스처는 PLY y-up을 가정했으므로 실제 SDK의 내보내기 축을 검증하지 못했다. 수정 전 identity 비교: `report-v2/before-v2-fig-explorer.png`
 
 DATA_MODEL v2는 X축 180° 보정 `[1, 0, 0, 0]`을 정의한다. 입력 yaw가 있는 정상 사례에서 `θ = yaw − π`이고, 자산의 최종 회전은 `[cos(θ/2), 0, −sin(θ/2), 0]`이다. `cos(pitch) < 0.25`이면 축 보정만 사용한다. AI Worker 커밋 `9503e9d`가 기존 5개 `meta.json`의 회전과 바닥 중심 평행이동을 갱신했다. 엔진은 이 값을 사용했고 메타데이터가 없는 PLY에는 축 보정과 `[−cX, maxY, cZ]`를 적용한다.
 
@@ -31,11 +31,11 @@ DATA_MODEL v2는 X축 180° 보정 `[1, 0, 0, 0]`을 정의한다. 입력 yaw가
 
 | 실제 자산 | 입력 yaw | 입력 pitch | 재검증한 시점 단서 |
 | --- | ---: | ---: | --- |
-| fig-explorer | 61.91° | 1.41° | 모자가 위, 부츠가 아래에 있고 입력과 같은 얼굴·귀가 보인다. [비교](data/int/1-fig-explorer.png) |
-| food-donut | 78.71° | 24.96° | +Z 측면에서도 아이싱이 위에 있다. 디코딩 위치에서 입력과 같은 윗면과 구멍이 드러난다. [비교](data/int/2-food-donut.png) |
-| obj-stand-mixer | 40.21° | 13.78° | 모터와 받침의 위아래가 맞고, 입력과 같은 방향에서 볼과 지지대가 보인다. [비교](data/int/3-obj-stand-mixer.png) |
-| fur-trunk-steamer | 126.56° | 13.68° | 디코딩 위치에서 입력과 같은 짧은 옆면, 전면 잠금장치와 뚜껑이 보인다. [비교](data/int/4-fur-trunk-steamer.png) |
-| obj-watering-can | 125.44° | 10.83° | 손잡이가 위로 향하고 노즐이 왼쪽에 보인다. 반지름 1000과 FOV 약 0.097°의 예측값을 사용했다. [비교](data/int/5-obj-watering-can.png) |
+| fig-explorer | 61.91° | 1.41° | 모자가 위, 부츠가 아래에 있고 입력과 같은 얼굴·귀가 보인다. `report-v2/1-fig-explorer.png` |
+| food-donut | 78.71° | 24.96° | +Z 측면에서도 아이싱이 위에 있다. 디코딩 위치에서 입력과 같은 윗면과 구멍이 드러난다. `report-v2/2-food-donut.png` |
+| obj-stand-mixer | 40.21° | 13.78° | 모터와 받침의 위아래가 맞고, 입력과 같은 방향에서 볼과 지지대가 보인다. `report-v2/3-obj-stand-mixer.png` |
+| fur-trunk-steamer | 126.56° | 13.68° | 디코딩 위치에서 입력과 같은 짧은 옆면, 전면 잠금장치와 뚜껑이 보인다. `report-v2/4-fur-trunk-steamer.png` |
+| obj-watering-can | 125.44° | 10.83° | 손잡이가 위로 향하고 노즐이 왼쪽에 보인다. 반지름 1000과 FOV 약 0.097°의 예측값을 사용했다. `report-v2/5-obj-watering-can.png` |
 
 픽스처 4종은 내부 z-up에서 비대칭 표식을 만든 뒤 실제 SDK와 같은 위치 변환 및 wxyz 내보내기 쿼터니언을 적용했다. 보정된 +Z 정면에서 초록 표식은 흰색보다 위, 빨간 표식은 오른쪽에 있었다. 파란 표식은 정면에서 15,276픽셀, 후면에서 0픽셀이었다. [v2 픽스처 해시](data/int/fixture-manifest.json) [v2 축 픽셀 검사](data/int/fixture-axis-pixels.json)
 
@@ -67,7 +67,8 @@ DATA_MODEL v2는 X축 180° 보정 `[1, 0, 0, 0]`을 정의한다. 입력 yaw가
 
 - `engine/src/`에 Idol v2 축과 대체 피벗을 적용했다. `engine/scripts/make-fixtures.mjs`는 SDK 파일 좌표와 회전 순서를 따른다.
 - `engine/sandbox/`와 `engine/vite.config.ts`에 매니페스트 로딩과 벤치마크 타이머를 추가했다. `engine/tests/`, `engine/scripts/` 및 Playwright 설정에 통합·성능 검증과 GPU 잠금 실행을 추가했다.
-- `docs/benchmarks/data/int/`에 비교 PNG 6장과 작은 확인 결과 JSON을 저장했다. 실제 PLY와 모델 입력 원본 파일은 `.data`에 있다.
+- `docs/benchmarks/data/int/`에는 작은 확인 결과 JSON만 저장했다. 실제 PLY와 모델 입력 원본 파일은 `.data`에 있다.
+- 비교 PNG 6장은 SDK 예제 이미지와 그로부터 생성한 렌더를 담고 있다. `LICENSE_REVIEW.md` §3에 따라 저장소에 넣지 않고 로컬 `D:\Side_project\PocketVerse\.data\phase1\int\evidence\report-v2\`에만 둔다. 이 보고서의 `report-v2/…` 표기는 이 폴더를 가리킨다. (Coordinator 수정, 2026-12-03)
 
 | 명령 | 결과 |
 | --- | --- |
