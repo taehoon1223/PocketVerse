@@ -95,6 +95,24 @@ def test_world_crud_and_defaults(client, fixture_asset):
     assert client.get(f"{ASSETS}/{asset_id}").status_code == 200
 
 
+def test_world_saves_mixed_transform_numbers(client, fixture_asset):
+    record = create_world(client)
+    document = record["world"]
+    asset_id, _, _ = fixture_asset()
+    obj = {**instance(asset_id), "position": [0, 0, 0.4], "scale": [1, 1, 1], "rotation": [0, 0, 0, 1]}
+    document["objects"] = [obj]
+    url = f"{WORLDS}/{document['worldId']}"
+
+    saved = client.put(url, json=document, headers={"If-Match": f'"{record["revision"]}"'})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["revision"] == record["revision"] + 1
+
+    retrieved = client.get(url)
+    assert retrieved.status_code == 200, retrieved.text
+    assert retrieved.json() == saved.json()
+    assert retrieved.json()["world"]["objects"] == [obj]
+
+
 @pytest.mark.parametrize("body", [
     {"name": "", "environmentId": "env.desk"},
     {"name": "World fixture", "environmentId": "env.unknown"},

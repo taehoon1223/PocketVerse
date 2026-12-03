@@ -162,8 +162,11 @@ class WorldStore:
                        (world_id, instance_id, asset_id, name, position, rotation, scale, visible, locked, sort_order)
                        values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
                     [
-                        (world_id, obj["instanceId"], obj["assetId"], obj["name"], obj["position"],
-                         obj["rotation"], obj["scale"], obj["visible"], obj["locked"], index)
+                        (world_id, obj["instanceId"], obj["assetId"], obj["name"],
+                         [float(value) for value in obj["position"]],
+                         [float(value) for value in obj["rotation"]],
+                         [float(value) for value in obj["scale"]],
+                         obj["visible"], obj["locked"], index)
                         for index, obj in enumerate(objects)
                     ],
                 )
