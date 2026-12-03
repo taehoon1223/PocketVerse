@@ -1,8 +1,8 @@
-import { ChevronLeft, Pencil, Trash2 } from 'lucide-react';
-import { AlertDialog } from 'radix-ui';
+import { ChevronLeft, Pencil } from 'lucide-react';
 import { useCallback, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
+import { AssetDelete } from '../components/asset-delete';
 import { AssetImage } from '../components/asset-image';
 import { dateFormat, ErrorText, Loading, numberFormat, useApiResource } from '../components/common';
 import { Preview } from '../components/preview';
@@ -16,16 +16,14 @@ export function AssetPage({ id }: { id: string }) {
     const { data, error, setData, reload } = useApiResource(load);
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState('');
-    const [action, setAction] = useState<'rename' | 'delete' | null>(null);
+    const [renaming, setRenaming] = useState(false);
     const [renameError, setRenameError] = useState('');
-    const [deleteError, setDeleteError] = useState('');
-    const [confirming, setConfirming] = useState(false);
 
     async function rename(event: FormEvent) {
         event.preventDefault();
-        if (!name.trim() || action || !data) return;
+        if (!name.trim() || renaming || !data) return;
         setRenameError('');
-        setAction('rename');
+        setRenaming(true);
         try {
             const { asset } = await api.renameAsset(id, name.trim());
             setData({ ...data, asset: { ...data.asset, name: asset.name } });
@@ -33,20 +31,7 @@ export function AssetPage({ id }: { id: string }) {
         } catch (error) {
             setRenameError(messageForError(error));
         } finally {
-            setAction(null);
-        }
-    }
-
-    async function remove() {
-        if (action) return;
-        setDeleteError('');
-        setAction('delete');
-        try {
-            await api.deleteAsset(id);
-            void navigate('/assets', { replace: true });
-        } catch (error) {
-            setDeleteError(messageForError(error));
-            setAction(null);
+            setRenaming(false);
         }
     }
 
@@ -79,41 +64,19 @@ export function AssetPage({ id }: { id: string }) {
                     </dl>
                     {editing ? <form onSubmit={rename} className="rename-form">
                         <label>오브젝트 이름
-                            <input className="text-input" autoFocus maxLength={80} value={name} disabled={action === 'rename'}
+                            <input className="text-input" autoFocus maxLength={80} value={name} disabled={renaming}
                                 onChange={(event) => setName(event.target.value)} />
                         </label>
                         {renameError && <ErrorText>{renameError}</ErrorText>}
                         <div className="asset-actions">
-                            <Button type="button" variant="ghost" disabled={action === 'rename'} onClick={() => setEditing(false)}>취소</Button>
-                            <Button type="submit" disabled={Boolean(action) || !name.trim() || name.trim() === asset.name}>저장</Button>
+                            <Button type="button" variant="ghost" disabled={renaming} onClick={() => setEditing(false)}>취소</Button>
+                            <Button type="submit" disabled={renaming || !name.trim() || name.trim() === asset.name}>저장</Button>
                         </div>
                     </form> : <div className="asset-actions">
                         <Button variant="outline" onClick={() => { setName(asset.name); setRenameError(''); setEditing(true); }}>
                             <Pencil /> 이름 변경
                         </Button>
-                        <AlertDialog.Root open={confirming} onOpenChange={(open) => {
-                            if (action === 'delete') return;
-                            if (open) setDeleteError('');
-                            setConfirming(open);
-                        }}>
-                            <AlertDialog.Trigger asChild><Button variant="ghost" className="delete-button"><Trash2 /> 삭제</Button></AlertDialog.Trigger>
-                            <AlertDialog.Portal>
-                                <AlertDialog.Overlay className="dialog-overlay" />
-                                <AlertDialog.Content className="panel dialog-content" onEscapeKeyDown={(event) => {
-                                    if (action === 'delete') event.preventDefault();
-                                }}>
-                                    <AlertDialog.Title>오브젝트를 삭제할까요?</AlertDialog.Title>
-                                    <AlertDialog.Description>‘{asset.name}’이 라이브러리에서 삭제돼요. 삭제한 오브젝트는 복구할 수 없어요.</AlertDialog.Description>
-                                    {deleteError && <ErrorText>{deleteError}</ErrorText>}
-                                    <div className="asset-actions">
-                                        <AlertDialog.Cancel asChild><Button variant="secondary" disabled={action === 'delete'}>취소</Button></AlertDialog.Cancel>
-                                        <Button variant="destructive" disabled={Boolean(action)} onClick={() => void remove()}>
-                                            {action === 'delete' ? '삭제 중…' : '오브젝트 삭제'}
-                                        </Button>
-                                    </div>
-                                </AlertDialog.Content>
-                            </AlertDialog.Portal>
-                        </AlertDialog.Root>
+                        <AssetDelete id={id} name={asset.name} onDeleted={() => void navigate('/assets', { replace: true })} />
                     </div>}
                 </section>
             </aside>

@@ -1,6 +1,7 @@
 import { qualities, type Api, type AssetDetail, type GenerationInput, type Job } from './contracts';
 import { ApiError } from './errors';
 import { decodeImage } from './validation';
+import { assertMockAssetUnused, mockWorldApi } from './mock-world-api';
 
 type MockScenario = 'success' | 'oom' | 'offline' | 'loading';
 interface MockJob {
@@ -118,6 +119,7 @@ function findMockAsset(id: string, jobs: MockJob[]) {
 }
 
 export const mockApi: Api = {
+    ...mockWorldApi((id) => mockSnapshots(readMockJobs()).some(({ mock, job }) => job.assetId === id && !mock.deleted)),
     async generate(input: GenerationInput, signal) {
         const scenario = scenarioForLocation();
         const preview = await makeMockThumbnail(input.image);
@@ -179,7 +181,9 @@ export const mockApi: Api = {
     },
     async deleteAsset(id) {
         const jobs = readMockJobs();
-        findMockAsset(id, jobs).mock.deleted = true;
+        const { mock } = findMockAsset(id, jobs);
+        assertMockAssetUnused(id);
+        mock.deleted = true;
         writeMockJobs(jobs);
     },
 };

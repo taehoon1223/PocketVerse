@@ -124,6 +124,8 @@ test('renders the uploaded object on hardware and releases five WebGL contexts o
     await expect(startAuto).toBeVisible();
     const beforeDrag = PNG.sync.read(await canvas.screenshot());
     await page.mouse.move(box.x + box.width / 2 + 95, box.y + box.height / 2, { steps: 12 });
+    // Camera controls sample pressed buttons and pointer deltas at frame boundaries.
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await page.mouse.up();
     await expect(startAuto).toBeVisible();
     let dragChangedPixels = 0;
