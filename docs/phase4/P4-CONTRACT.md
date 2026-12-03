@@ -1,6 +1,6 @@
 # Phase 4 공통 계약 (Supabase · Backend · GPU Worker · Web)
 
-상태: v1.1 (2026-12-03, Coordinator. §0 실행 방식 변경). P4-BACKEND, P4-GPU, P4-WEB가 함께 따르는 정본이다. 변경은 Coordinator만 한다.
+상태: v1.2 (2026-12-03, Coordinator. v1.1 §0 실행 방식 변경, v1.2 §4 공유 응답의 소유자 정보 범위 명확화). P4-BACKEND, P4-GPU, P4-WEB가 함께 따르는 정본이다. 변경은 Coordinator만 한다.
 
 기계 검증용 정본:
 - `shared/schemas/generation-job.schema.json` (요청 v2)
@@ -115,6 +115,7 @@ app.world_objects (world_id uuid → app.worlds ON DELETE CASCADE, instance_id u
   - `GET /shared/{token}`(인증 없음): 응답은 `{ world: WorldDocument, assets: { [assetId]: { name, normalization, urls, urlsExpireAt } } }`이다.
     - 그 World가 참조하는 Asset만 담는다.
     - 소유자 정보는 담지 않는다.
+      - 소유자 정보는 `ownerId`·`owner_id` 필드, 이메일, 프로필을 말한다. 서명 URL 경로에 들어가는 소유자 UUID는 알려진 제약으로 둔다(v1.2, ARCHITECTURE D10).
     - 토큰이 없거나 폐기됐으면 `404`다.
 - **OpenAPI:** 스냅샷을 갱신한다.
 
