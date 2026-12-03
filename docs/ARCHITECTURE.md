@@ -100,6 +100,9 @@ class PocketWorld {
   - `preview: true`이면 왼쪽 드래그가 궤도 회전이 되고, 그리드와 클릭 선택이 꺼진다.
   - 미리보기마다 새 캔버스를 쓴다. `destroy()`가 WebGL 컨텍스트까지 해제하기 때문이다(`WEBGL_lose_context`, headed Chrome에서 5/5 확인).
   - 구현 위치는 `engine/src/pocket-world.ts`, `preview-camera.ts`다.
+- **에디터 API (P3-ENGINE, 2026-12-03):**
+  - 추가된 것: `ENVIRONMENTS`, `createWorldDocument`, `WorldLoadError`, `setEnvironment`, `updateObject`, `setGrid`, `focusObject`, `undo`/`redo`, 이벤트 `historyChanged`·`worldChanged`
+  - 정본은 `docs/phase3/P3-CONTRACT.md` §2다. 환경별 배치 지점과 기본 크기는 `docs/benchmarks/PHASE3_ENGINE.md`에 있다.
 - `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
 - `resolveAsset`은 Phase 2 이후 API 응답(`GET /assets/{id}`, `GET /shared/{token}`의 `assets` 맵)이 URL과 `normalization`을 한 번에 주는 구조와 맞춘 단일 resolver다. (P1-ENGINE 리뷰, 2026-12-02 확정: `resolveAssetUrl` + `resolveNormalization` 두 개를 통합)
 

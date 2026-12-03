@@ -92,7 +92,7 @@
 | P3-ENGINE | 3D Engine Engineer (Codex) | `docs/phase3/P3-ENGINE.md` | 환경 3종, Undo/Redo, 오브젝트 속성·배치 API, `docs/benchmarks/PHASE3_ENGINE.md` |
 | P3-BACKEND | Backend Engineer (Codex) | `docs/phase3/P3-BACKEND.md` | World CRUD, Asset 참조 무결성, OpenAPI 갱신 |
 | P3-WEB | Frontend Engineer (Codex) | `docs/phase3/P3-WEB.md` | 월드 목록, 에디터(라이브러리·계층·Inspector·도구·상태 막대) |
-| P3-INT | Coordinator 지시 | 세 작업 완료 후 작성 | 로컬 `integration/phase3`에서 실서비스 에디터 E2E와 성능 측정 |
+| P3-INT | Frontend Engineer (P3-WEB Worker 연속) | `docs/phase3/P3-INT.md` | 로컬 `integration/phase3`에서 실서비스 에디터 E2E와 성능 측정, `docs/benchmarks/PHASE3_INT_REPORT.md` |
 
 의존성: P3-ENGINE ∥ P3-BACKEND ∥ P3-WEB(엔진 API가 필요한 부분은 P3-ENGINE 병합 후) → P3-INT
 
