@@ -2,10 +2,17 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFile, mkdir, readdir, rmdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { engineData, integrationData } from './paths.mjs';
+import { engineData, integrationData, phase3Data } from './paths.mjs';
 
-const integration = process.argv[2] === 'int';
-const output = integration ? integrationData : engineData;
+const mode = process.argv[2];
+const integration = mode === 'int';
+const phase3 = mode === 'phase3' || mode === 'phase3-browser';
+const output = phase3 ? phase3Data : integration ? integrationData : engineData;
+const testFile = {
+    int: 'int-performance.spec.ts',
+    phase3: 'phase3-performance.spec.ts',
+    'phase3-browser': 'phase3.spec.ts|sandbox.spec.ts|int-integration.spec.ts',
+}[mode] ?? 'benchmark.spec.ts';
 
 const lock = resolve('D:/Side_project/PocketVerse/.data/locks/gpu-benchmark');
 const owner = join(lock, 'owner.txt');
@@ -40,15 +47,19 @@ while (true) {
 const started = new Date().toISOString();
 const recordGpu = (phase) => appendFile(log, `\n${phase} ${new Date().toISOString()}\n${execFileSync('nvidia-smi', { encoding: 'utf8' })}`);
 try {
-    await writeFile(owner, `${integration ? 'P1-INT' : 'P1-ENGINE'}\n${started}\n`);
+    await writeFile(owner, `${phase3 ? 'P3-ENGINE' : integration ? 'P1-INT' : 'P1-ENGINE'}\n${started}\n`);
     await recordGpu('START');
-    const keepDisplayAwake = integration && process.platform === 'win32';
+    const keepDisplayAwake = (integration || phase3) && process.platform === 'win32';
     const executable = keepDisplayAwake ? 'powershell.exe' : process.execPath;
     const args = keepDisplayAwake
-        ? ['-NoProfile', '-File', 'scripts/int-playwright.ps1', '-Node', process.execPath, '-TestFile', 'int-performance.spec.ts']
-        : ['node_modules/@playwright/test/cli.js', 'test', integration ? 'int-performance.spec.ts' : 'benchmark.spec.ts'];
+        ? ['-NoProfile', '-File', 'scripts/int-playwright.ps1', '-Node', process.execPath, '-TestFile', testFile]
+        : ['node_modules/@playwright/test/cli.js', 'test', testFile];
     const child = spawn(executable, args, {
-        env: { ...process.env, POCKETVERSE_ENGINE_BENCHMARK: integration ? 'int' : '1' },
+        env: {
+            ...process.env,
+            POCKETVERSE_ENGINE_BENCHMARK: phase3 ? mode : integration ? 'int' : '1',
+            ...(phase3 ? { POCKETVERSE_ENGINE_PHASE3_OUTPUT: '1' } : {}),
+        },
         stdio: 'inherit',
         windowsHide: true,
     });

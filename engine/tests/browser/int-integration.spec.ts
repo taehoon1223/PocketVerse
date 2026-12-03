@@ -57,7 +57,7 @@ test('verifies five real Idol PLY downloads, floor pivots, selection and world e
         if (response.ok() && path.endsWith('.ply')) downloads.set(path, response.body());
     });
     await mkdir(evidence, { recursive: true });
-    await page.goto('/sandbox/?manifest');
+    await page.goto('/sandbox/?phase1&manifest');
     await expect(page.locator('#stats')).toContainText('5 objects · 327,680 Gaussians');
     await waitForFrames(page);
     const initial = await state(page);
@@ -164,7 +164,7 @@ test('verifies five real Idol PLY downloads, floor pivots, selection and world e
     await expect(page.locator('#stats')).toContainText('6 objects');
     const duplicate = (await state(page)).objects.find(({ instanceId }) => !initial.objects.some((o) => o.instanceId === instanceId))!;
     expect(duplicate.assetId).toBe(original.assetId);
-    expectTransformClose(duplicate, scaled);
+    expectTransformClose(duplicate, { ...scaled, position: [scaled.position[0] + 0.1, scaled.position[1], scaled.position[2]] });
     await page.keyboard.press('Delete');
     await expect(page.locator('#stats')).toContainText('5 objects');
     expect((await state(page)).objects.some(({ instanceId }) => instanceId === duplicate.instanceId)).toBe(false);
@@ -194,7 +194,7 @@ test('captures the input and normalized Idol PLY at +Z and the decoded camera', 
     const errors = watchErrors(page);
     await mkdir(evidence, { recursive: true });
     await page.setViewportSize({ width: 640, height: 640 });
-    await page.goto('/sandbox/?manifest&measure');
+    await page.goto('/sandbox/?phase1&manifest&measure');
     const manifest = JSON.parse(await readFile(integrationManifest, 'utf8')) as { plyPath: string }[];
     const assets = await page.evaluate(async () => {
         const { integrationAssets, world } = await import('/sandbox/' + 'main.ts') as typeof import('../../sandbox/main.js');
@@ -234,7 +234,7 @@ test('captures the input and normalized Idol PLY at +Z and the decoded camera', 
                 const camera = (sandboxApplication().root.findByName('Orbit camera') as Entity).camera!;
                 camera.nearClip = clips.near;
                 camera.farClip = clips.far;
-                await world.addObject({ assetId });
+                await world.addObject({ assetId, transform: { position: [0, 0, 0], scale: [1, 1, 1] } });
                 world.setCamera({ position: [target[0], target[1], target[2] + radius], target, fovDeg: fov });
             }, { assetId: asset.assetId, target, radius, fov, clips });
             await page.bringToFront();

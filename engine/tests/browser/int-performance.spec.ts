@@ -65,7 +65,7 @@ test('measure 60 Hz FPS and WebGL GPU time for five assets', async ({ baseURL },
             const page = await browser.newPage({ baseURL, viewport: size, deviceScaleFactor: 1 });
             page.on('pageerror', (error) => errors.push(error.message));
             page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-            await page.goto('/sandbox/?manifest&measure');
+            await page.goto('/sandbox/?phase1&manifest&measure');
             await page.bringToFront();
             await page.mouse.move(8, 8);
             return await action(page);

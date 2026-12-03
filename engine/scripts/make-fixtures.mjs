@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { integrationData } from './paths.mjs';
+import { integrationData, phase3Data } from './paths.mjs';
 
 export const fixtureCounts = [32768, 65536, 131072, 262144];
 const properties = 'x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3'.split(' ');
@@ -53,7 +53,7 @@ export function makeFixture(count) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const output = join(integrationData, 'fixtures');
+    const output = join(process.argv[2] === 'phase3' ? phase3Data : integrationData, 'fixtures');
     await mkdir(output, { recursive: true });
     const manifest = [];
     for (const count of fixtureCounts) {
