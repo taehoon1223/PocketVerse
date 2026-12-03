@@ -1,5 +1,6 @@
 import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from shutil import rmtree
 from time import perf_counter, sleep
@@ -15,12 +16,28 @@ from rq.timeouts import JobTimeoutException
 from pocketverse_ai import GenerationError, IdolRunner
 
 from .contracts import timestamp, validator
+from .persistence import Assets, AssetWriteError, Storage, StorageError
 
 SCHEMA = "generation-job.schema.json"
 ASSET_FILES = {"ply": "model.ply", "preview": "preview.png", "thumbnail": "thumb.webp", "camera": "camera.json"}
+CONTENT_TYPES = {
+    "model.ply": "application/octet-stream", "preview.png": "image/png", "thumb.webp": "image/webp",
+    "camera.json": "application/json", "meta.json": "application/json",
+}
 STAGE_PROGRESS = {"preprocessing": 0.0, "encoding": 0.01, "sampling": 0.02, "decoding": 0.98, "saving": 0.99}
 logger = logging.getLogger(__name__)
-runtime: tuple[IdolRunner, Path] | None = None
+
+
+@dataclass(frozen=True)
+class Runtime:
+    runner: IdolRunner
+    data: Path
+    storage: Storage
+    assets: Assets
+    release_cuda_cache: bool
+
+
+runtime: Runtime | None = None
 
 
 class Progress:
@@ -57,16 +74,14 @@ class Progress:
         self.report("sampling", start + (end - start) * step / steps)
 
 
-def validate_input(request, job_id) -> Path:
+def validate_input(request, job_id) -> str:
     try:
         validator(SCHEMA, "request").validate(request)
-    except ValidationError as exc:
-        field = "/".join(map(str, exc.absolute_path)) or "request"
-        raise GenerationError("INPUT_INVALID", f"Invalid generation request at {field}: {exc.message[:500]}") from exc
-    path = Path(request["inputPath"])
-    if request["jobId"] != job_id or not path.is_absolute() or "\0" in request["inputPath"]:
-        raise GenerationError("INPUT_INVALID", "Expected the RQ job ID and an absolute input file path.")
-    return path
+    except ValidationError:
+        raise GenerationError("INPUT_INVALID", "Invalid generation request v2.") from None
+    if request["jobId"] != job_id:
+        raise GenerationError("INPUT_INVALID", "The request job ID does not match the RQ job ID.")
+    return f"{request['ownerId']}/{job_id}/original.{request['inputExt']}"
 
 
 def error_code(exc: Exception) -> str:
@@ -82,20 +97,48 @@ def error_code(exc: Exception) -> str:
     return "INTERNAL"
 
 
+def release_cuda_cache():
+    try:
+        if torch.cuda.is_initialized():
+            torch.cuda.synchronize()
+            torch.cuda.empty_cache()
+    except JobTimeoutException:
+        raise
+    except Exception:
+        logger.warning("Could not release unused CUDA allocations.")
+
+
+def rollback_publication(rt: Runtime, owner_id: str, asset_id: str, keys: list[str], row_may_exist: bool):
+    for attempt in range(2):
+        try:
+            if row_may_exist:
+                rt.assets.delete(owner_id, asset_id)
+                row_may_exist = False
+            rt.storage.remove("assets", keys)
+            return
+        except Exception:
+            if attempt == 1:
+                logger.error("Could not roll back asset %s for owner %s.", asset_id, owner_id)
+
+
 def generate(**request):
     job = get_current_job()
     progress = Progress(job)
-    staging = published = None
+    staging = None
+    keys = []
+    row_may_exist = False
+    rt = runtime
     try:
-        image = validate_input(request, job.id)
-        if runtime is None:
+        upload_key = validate_input(request, job.id)
+        if rt is None:
             raise GenerationError("MODEL_UNAVAILABLE", "The worker has no loaded Idol model.")
-        runner, data = runtime
+        owner_id = request["ownerId"]
         asset_id = str(uuid4())
-        assets = data / "storage" / "assets" / "local"
-        staging = assets / ".staging" / asset_id
+        staging = rt.data / "gpu-staging" / asset_id
         staging.mkdir(parents=True)
-        result = runner.generate(
+        image = staging / f"original.{request['inputExt']}"
+        image.write_bytes(rt.storage.download("uploads", upload_key))
+        result = rt.runner.generate(
             image, request["mode"], request["quality"], request["seed"],
             on_progress=progress.stage_started, on_sampling_step=progress.sampling_step, out_dir=staging,
         )
@@ -105,36 +148,54 @@ def generate(**request):
         with Image.open(staging / ASSET_FILES["preview"]) as preview:
             thumb = ImageOps.pad(preview.convert("RGBA"), (256, 256), Image.Resampling.LANCZOS)
             thumb.save(staging / ASSET_FILES["thumbnail"], format="WEBP")
-        metadata = {**result.metadata, "assetId": asset_id, "ownerId": None,
+        metadata = {**result.metadata, "assetId": asset_id, "ownerId": owner_id,
                     "name": request["name"], "files": ASSET_FILES}
         validator("asset-metadata.schema.json").validate(metadata)
-        result.metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
-                                        encoding="utf-8")
+        (staging / "meta.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+                                         encoding="utf-8")
+        for filename, content_type in CONTENT_TYPES.items():
+            key = f"{owner_id}/{asset_id}/{filename}"
+            # A write can reach Storage even when its response fails.
+            keys.append(key)
+            rt.storage.upload("assets", key, staging / filename, content_type)
+        row_may_exist = True
+        try:
+            rt.assets.insert(metadata)
+        except AssetWriteError as exc:
+            row_may_exist = exc.may_have_committed
+            raise
+        rmtree(staging)
+        staging = None
+        if rt.release_cuda_cache:
+            release_cuda_cache()
         progress.wait_to_write()
-        published = assets / asset_id
-        staging.rename(published)
         progress.fraction = 1.0
         progress.save(assetId=asset_id)
         return {"assetId": asset_id}
     except Exception as exc:
         code = error_code(exc)
-        if code in {"GPU_OOM", "JOB_TIMEOUT"}:
-            clear_frames(exc.__traceback__)
+        clear_frames(exc.__traceback__)
+        if keys:
+            rollback_publication(rt, owner_id, asset_id, keys, row_may_exist)
+        if staging is not None:
             try:
-                if torch.cuda.is_initialized():
-                    torch.cuda.synchronize()
-                    torch.cuda.empty_cache()
-            except Exception:
-                logger.exception("Could not clear CUDA allocations after %s", code)
-        try:
-            if staging is not None:
-                if published is not None and not staging.exists():
-                    rmtree(published)
-                elif staging.exists():
-                    rmtree(staging)
-        except OSError:
-            logger.exception("Could not remove incomplete asset %s", staging)
+                rmtree(staging)
+            except FileNotFoundError:
+                pass
+            except OSError:
+                logger.error("Could not remove staging for asset %s.", asset_id)
+        if code in {"GPU_OOM", "JOB_TIMEOUT"} or (rt is not None and rt.release_cuda_cache):
+            release_cuda_cache()
+        if isinstance(exc, (GenerationError, StorageError, AssetWriteError, JobTimeoutException)):
+            message = str(exc)[:2000]
+        else:
+            message = f"Generation failed ({type(exc).__name__})."
         progress.fraction = min(progress.fraction, STAGE_PROGRESS["saving"])
-        progress.wait_to_write()
-        progress.save(error={"code": code, "message": (str(exc) or type(exc).__name__)[:2000]})
-        raise
+        try:
+            progress.wait_to_write()
+            progress.save(error={"code": code, "message": message})
+        except Exception:
+            logger.error("Could not write generation failure status (%s).", code)
+        if isinstance(exc, JobTimeoutException):
+            raise JobTimeoutException(message) from None
+        raise GenerationError(code, message) from None
