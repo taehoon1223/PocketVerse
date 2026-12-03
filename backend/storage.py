@@ -52,7 +52,7 @@ def discard_upload(path: Path) -> None:
     path.parent.rmdir()
 
 
-def read_json(data: bytes) -> Any:
+def read_json(data: bytes | bytearray) -> Any:
     return json.loads(data, parse_constant=reject_non_json_number, parse_float=finite_float)
 
 
@@ -65,6 +65,18 @@ def finite_float(value: str) -> float:
     if not math.isfinite(number):
         reject_non_json_number(value)
     return number
+
+
+def write_json(path: Path, value: dict) -> None:
+    tmp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.stem}-", delete=False)
+    temporary = Path(tmp.name)
+    try:
+        with tmp:
+            json.dump(value, tmp, ensure_ascii=True, indent=2, allow_nan=False)
+            tmp.write("\n")
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 class LocalAssetStore:
@@ -115,15 +127,7 @@ class LocalAssetStore:
     def rename(self, asset_id: str, name: str) -> Metadata:
         path, metadata = self._read(asset_id)
         metadata["name"] = name
-        tmp = NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, prefix=".meta-", delete=False)
-        temporary = Path(tmp.name)
-        try:
-            with tmp:
-                json.dump(metadata, tmp, ensure_ascii=True, indent=2, allow_nan=False)
-                tmp.write("\n")
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        write_json(path, metadata)
         return metadata
 
     def delete(self, asset_id: str) -> None:
