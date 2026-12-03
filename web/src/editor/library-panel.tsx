@@ -44,7 +44,7 @@ export function EditorLibrary({ objects, activeId, disabled, add, select, update
                         <button className="editor-asset-tile" type="button" disabled={disabled || full}
                             aria-label={`${item.name} 추가`} title={`${item.name} 추가`} onClick={() => add(item)}>
                             <span className="editor-tile-image"><AssetImage id={item.assetId} kind="thumbnail"
-                                src={item.urls?.thumbnail ?? item.thumbnailUrl} expiresAt={item.urlsExpireAt} alt="" /><Plus size={15} /></span>
+                                src={item.thumbnailUrl} expiresAt={item.urlsExpireAt} alt="" /><Plus size={15} /></span>
                             <span>{item.name}</span>
                         </button>
                         <div className="editor-tile-delete"><AssetDelete id={item.assetId} name={item.name} compact disabled={disabled} onDeleted={reload} /></div>

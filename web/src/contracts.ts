@@ -49,8 +49,7 @@ export interface AssetSummary {
     quality: Quality;
     gaussianCount: number;
     fileSizeBytes: number;
-    thumbnailUrl?: string;
-    urls?: AssetFiles['urls'];
+    thumbnailUrl: string;
     urlsExpireAt?: string;
 }
 

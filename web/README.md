@@ -56,12 +56,12 @@ npm run build --prefix 'web'
 실행 중인 로컬 Supabase Auth에서 가입·로그인·로그아웃·세션 갱신을 검증하려면 다음 명령을 실행합니다. 이 테스트는 Vite를 시작하며 GPU를 쓰지 않습니다.
 
 ```powershell
-$env:POCKETVERSE_E2E_REAL = '1'
+$env:POCKETVERSE_E2E_REAL = 'phase4'
 $env:POCKETVERSE_E2E_AUTH_ONLY = '1'
 npm run test:browser --prefix 'web' -- -g 'phase4-real-auth:'
 ```
 
-Phase 4 백엔드 API와 실제 모드의 Vite가 실행 중이면 공용 GPU 잠금을 잡고 `POCKETVERSE_E2E_REAL=1`, `POCKETVERSE_E2E_AUTH_ONLY=0`으로 `-g 'phase4-real-auth-share:'`를 실행합니다.
+Phase 4 백엔드 API가 실행 중이면 공용 GPU 잠금을 잡고 `POCKETVERSE_E2E_REAL=phase4`, `POCKETVERSE_E2E_AUTH_ONLY=0`으로 `-g 'phase4-real-auth-share:'`를 실행합니다. 월드 저장·충돌, 익명 공유, 401 처리를 확인하며 Vite는 테스트가 시작합니다. 시험 계정 이메일은 증거 경로의 `test-accounts.log`에 기록합니다.
 
 ## Phase 2·3 실서비스 E2E
 
