@@ -2,6 +2,7 @@ import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from shutil import rmtree
 from time import perf_counter
 
 import torch
@@ -11,13 +12,17 @@ from redis.backoff import NoBackoff
 from redis.exceptions import RedisError
 from redis.retry import Retry
 from rq import Queue, SimpleWorker
+from rq.executions import Execution
+from rq.job import JobStatus
+from rq.job_lifecycle import record_job_failure
 from rq.serializers import JSONSerializer
+from rq.utils import now
 
-from pocketverse_ai import IdolRunner
+from pocketverse_ai import GenerationError, IdolRunner
 from pocketverse_ai.config import DEFAULT_DATA_DIR, phase_data_dir
 
 from . import jobs
-from .contracts import validator
+from .contracts import timestamp, validator
 from .persistence import PostgresAssets, SupabaseStorage
 from .status import WorkerStatus
 
@@ -81,10 +86,46 @@ class GPUWorker(SimpleWorker):
         checker = validator(jobs.SCHEMA, "workerStatus").format_checker
         if checker.conforms(job.id, "uuid"):
             self.status.update(state="busy", currentJobId=job.id)
-        try:
-            super().execute_job(job, queue)
-        finally:
-            self.status.update(state="ready", currentJobId=None)
+        super().execute_job(job, queue)
+        self.status.update(state="ready", currentJobId=None)
+
+
+def recover_started(queue, storage, data, status):
+    # Automatic RQ cleanup would discard expired entries before we can recover their uploads.
+    for job_id, execution_id in queue.started_job_registry.get_job_and_execution_ids(cleanup=False):
+        status.require_lease()
+        job = queue.fetch_job(job_id)
+        execution = Execution(id=execution_id, job_id=job_id, connection=queue.connection,
+                              worker_name=job.worker_name if job else "")
+        if job is None:
+            queue.started_job_registry.remove_execution(execution)
+            continue
+        with queue.connection.pipeline() as pipeline:
+            if job.get_status() == JobStatus.STARTED:
+                try:
+                    key = jobs.validate_input(job.kwargs, job.id)
+                except GenerationError:
+                    pass
+                else:
+                    jobs.remove_original(storage, job.id, key)
+                status.require_lease()
+                previous = job.meta.get("pocketverse", {})
+                message = "GPU worker stopped during generation."
+                job.meta["pocketverse"] = {
+                    "stage": previous.get("stage", "preprocessing"), "progress": previous.get("progress", 0),
+                    "updatedAt": timestamp(), "error": {"code": "WORKER_LOST", "message": message},
+                }
+                job.ended_at = now()
+                job.save(pipeline=pipeline)
+                record_job_failure(job, f"WORKER_LOST: {message}", pipeline)
+            execution.delete(job, pipeline)
+            pipeline.execute()
+    staging = data / "gpu-staging"
+    if staging.is_dir() and staging.resolve().parent == data.resolve():
+        for path in staging.iterdir():
+            if path.is_dir() and path.resolve().parent == staging.resolve():
+                status.require_lease()
+                rmtree(path)
 
 
 def run(settings: Settings) -> int:
@@ -100,6 +141,8 @@ def run(settings: Settings) -> int:
 
         keep_status = False
         try:
+            queue = Queue(QUEUE_NAME, connection=queue_redis, serializer=JSONSerializer)
+            recover_started(queue, storage, settings.data, status)
             try:
                 os.environ.setdefault("HF_HUB_CACHE", str(phase_data_dir().resolve() / "hub"))
                 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -114,10 +157,11 @@ def run(settings: Settings) -> int:
                 keep_status = True
                 return 1
 
-            jobs.runtime = jobs.Runtime(runner, settings.data, storage, assets, settings.release_cuda_cache)
-            queue = Queue(QUEUE_NAME, connection=queue_redis, serializer=JSONSerializer)
+            jobs.runtime = jobs.Runtime(runner, settings.data, storage, assets, settings.release_cuda_cache, status)
             status.update(state="ready", modelLoaded=True, device=device)
             GPUWorker(queue, queue_redis, status).work()
+            if status.lost.is_set():
+                return 1
         finally:
             jobs.runtime = None
             status.close(keep_status=keep_status)

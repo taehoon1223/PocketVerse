@@ -11,12 +11,13 @@ import torch
 from fakeredis import FakeRedis
 from PIL import Image
 from rq import Queue
-from rq.job import Job
+from rq.executions import Execution
+from rq.job import Job, JobStatus
 from rq.serializers import JSONSerializer
 from rq.timeouts import JobTimeoutException
 
 from gpu_worker import jobs, status, worker
-from gpu_worker.contracts import validator
+from gpu_worker.contracts import timestamp, validator
 from gpu_worker.persistence import AssetWriteError
 from pocketverse_ai import GenerationError
 from pocketverse_ai.metadata import write_metadata
@@ -133,8 +134,9 @@ def fixture_job(monkeypatch, tmp_path):
         save_meta(job)
         saved = Job.fetch(job.id, connection=redis, serializer=JSONSerializer).meta["pocketverse"]
         validator(jobs.SCHEMA, "progress").validate(saved)
-        active = json.loads(redis.get(status.STATUS_KEY))
-        assert active["state"] == "busy" and active["currentJobId"] == job.id
+        if not lease.lost.is_set():
+            active = json.loads(redis.get(status.STATUS_KEY))
+            assert active["state"] == "busy" and active["currentJobId"] == job.id
         updates.append((now, saved))
 
     def enqueue(request_override=None):
@@ -146,8 +148,9 @@ def fixture_job(monkeypatch, tmp_path):
         try:
             lease.update(state="ready", modelLoaded=True)
             worker.GPUWorker(queue, redis, lease).work(burst=True)
-            ready = json.loads(redis.get(status.STATUS_KEY))
-            assert ready["state"] == "ready" and ready["currentJobId"] is None
+            if not lease.lost.is_set():
+                ready = json.loads(redis.get(status.STATUS_KEY))
+                assert ready["state"] == "ready" and ready["currentJobId"] is None
         finally:
             signal.signal(signal.SIGINT, sigint)
             signal.signal(signal.SIGTERM, sigterm)
@@ -159,9 +162,10 @@ def fixture_job(monkeypatch, tmp_path):
     monkeypatch.setattr(Job, "save_meta", observe_meta)
     monkeypatch.setattr(jobs, "perf_counter", lambda: now)
     monkeypatch.setattr(jobs, "sleep", advance)
-    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(FakeRunner(advance), tmp_path, persistence, persistence, False))
+    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(FakeRunner(advance), tmp_path, persistence, persistence, False, lease))
     return SimpleNamespace(enqueue=enqueue, updates=updates, request=request, advance=advance,
-                           persistence=persistence, staging=tmp_path / "gpu-staging", upload_key=upload_key)
+                           persistence=persistence, staging=tmp_path / "gpu-staging", upload_key=upload_key,
+                           redis=redis, lease=lease, queue=queue)
 
 
 def test_atomic_publish_and_progress(fixture_job):
@@ -181,6 +185,7 @@ def test_atomic_publish_and_progress(fixture_job):
         ("download", "uploads", fixture.upload_key),
         *(("upload", "assets", f"{owner_id}/{asset_id}/{filename}") for filename in jobs.CONTENT_TYPES),
         ("insert",),
+        ("remove", "uploads", fixture.upload_key),
     ]
     assert metadata["files"] == jobs.ASSET_FILES
     assert metadata["name"] == fixture.request["name"] and metadata["source"]["seed"] == fixture.request["seed"]
@@ -240,6 +245,7 @@ def test_unreadable_input(fixture_job):
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INPUT_INVALID"
     assert not list(fixture_job.staging.iterdir())
+    assert fixture_job.persistence.events[-1] == ("remove", "uploads", fixture_job.upload_key)
 
 
 @pytest.mark.parametrize(("error", "code"), [
@@ -252,11 +258,12 @@ def test_unreadable_input(fixture_job):
 def test_failed_job_removes_staging(monkeypatch, tmp_path, fixture_job, error, code):
     runner = FakeRunner(fixture_job.advance, error=error, invalid_metadata=error is None)
     fake = fixture_job.persistence
-    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(runner, tmp_path, fake, fake, False))
+    monkeypatch.setattr(jobs, "runtime", jobs.Runtime(runner, tmp_path, fake, fake, False, fixture_job.lease))
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == code
     assert not list(fixture_job.staging.iterdir())
-    assert set(fake.objects) == {("uploads", fixture_job.upload_key)} and not fake.rows
+    assert not fake.objects and not fake.rows
+    assert fake.events[-1] == ("remove", "uploads", fixture_job.upload_key)
 
 
 @pytest.mark.parametrize("failure", ["upload", "insert", "commit"])
@@ -271,10 +278,11 @@ def test_failed_publication_removes_objects_and_row(fixture_job, failure):
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INTERNAL"
     assert not list(fixture_job.staging.iterdir())
-    assert set(fake.objects) == {("uploads", fixture_job.upload_key)} and not fake.rows
+    assert not fake.objects and not fake.rows
     assert sum(event[0] == "upload" for event in fake.events) == (3 if failure == "upload" else 5)
     assert [event[0] for event in fake.events if event[0] in {"insert", "delete", "remove"}] == {
-        "upload": ["remove"], "insert": ["insert", "remove"], "commit": ["insert", "delete", "remove"],
+        "upload": ["remove", "remove"], "insert": ["insert", "remove", "remove"],
+        "commit": ["insert", "delete", "remove", "remove"],
     }[failure]
 
 
@@ -292,7 +300,7 @@ def test_rolls_back_asset_if_terminal_status_write_fails(monkeypatch, fixture_jo
     job = fixture_job.enqueue()
     assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INTERNAL"
     assert not fixture_job.persistence.rows
-    assert set(fixture_job.persistence.objects) == {("uploads", fixture_job.upload_key)}
+    assert not fixture_job.persistence.objects
     assert [event[0] for event in fixture_job.persistence.events[-2:]] == ["delete", "remove"]
 
 
@@ -373,6 +381,115 @@ def test_worker_that_lost_its_lease_cannot_overwrite_new_owner():
         assert json.loads(redis.get(status.STATUS_KEY))["state"] == "ready"
     finally:
         new.close()
+
+
+@pytest.mark.parametrize("invalid_image", [False, True])
+def test_original_delete_failure_keeps_result(monkeypatch, fixture_job, caplog, invalid_image):
+    fixture = fixture_job
+    if invalid_image:
+        fixture.persistence.objects["uploads", fixture.upload_key] = b"fixture invalid image"
+
+    def fail_remove(bucket, keys):
+        assert (bucket, keys) == ("uploads", [fixture.upload_key])
+        raise RuntimeError(f"fixture private detail: {fixture.upload_key}")
+
+    monkeypatch.setattr(fixture.persistence, "remove", fail_remove)
+    job = fixture.enqueue()
+    if invalid_image:
+        assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "INPUT_INVALID"
+    else:
+        assert job.is_finished and job.return_value()["assetId"] in fixture.persistence.rows
+    assert ("uploads", fixture.upload_key) in fixture.persistence.objects
+    assert f"job {job.id} in uploads" in caplog.text
+    assert fixture.upload_key not in caplog.text and "fixture private detail" not in caplog.text
+
+
+@pytest.mark.parametrize("invalid_image", [False, True])
+def test_worker_status_orders_rq_transitions(monkeypatch, fixture_job, invalid_image):
+    fixture = fixture_job
+    prepared = Job.prepare_for_execution
+    update = fixture.lease.update
+    events = []
+    if invalid_image:
+        fixture.persistence.objects["uploads", fixture.upload_key] = b"fixture invalid image"
+
+    def observe_prepare(job, worker_name, pipeline):
+        events.append("started")
+        state = json.loads(fixture.redis.get(status.STATUS_KEY))
+        assert state["state"] == "busy" and state["currentJobId"] == job.id
+        assert job.get_status() == JobStatus.QUEUED
+        prepared(job, worker_name, pipeline)
+
+    def observe_update(**fields):
+        if fields.get("state") == "ready":
+            state = json.loads(fixture.redis.get(status.STATUS_KEY))
+            if state["state"] == "busy":
+                events.append("ready")
+                persisted = fixture.queue.fetch_job(fixture.request["jobId"])
+                assert persisted.get_status() == (JobStatus.FAILED if invalid_image else JobStatus.FINISHED)
+        update(**fields)
+
+    monkeypatch.setattr(Job, "prepare_for_execution", observe_prepare)
+    monkeypatch.setattr(fixture.lease, "update", observe_update)
+    fixture.enqueue()
+    assert events == ["started", "ready"]
+    assert fixture.persistence.events[-1] == ("remove", "uploads", fixture.upload_key)
+
+
+@pytest.mark.parametrize("execution_ttl", [900, 0])
+def test_restart_recovers_started_job_and_staging(fixture_job, execution_ttl):
+    fixture = fixture_job
+    queue = fixture.queue
+    request = fixture.request
+    job = queue.enqueue("gpu_worker.jobs.generate", kwargs=request, job_id=request["jobId"])
+    waiting = queue.enqueue("gpu_worker.jobs.generate", kwargs={**request, "jobId": str(uuid4())})
+    queue.remove(job)
+    job.meta = {"pocketverse": {"stage": "sampling", "progress": 0.25, "updatedAt": timestamp()}}
+    job.save()
+    with fixture.redis.pipeline() as pipeline:
+        execution = Execution.create(job, execution_ttl, pipeline=pipeline)
+        job.prepare_for_execution("fixture-lost", pipeline)
+        pipeline.execute()
+    (fixture.staging / "fixture-leftover").mkdir(parents=True)
+    (fixture.staging / "fixture-leftover" / "fixture.txt").touch()
+    assert fixture.lease.start()
+    try:
+        worker.recover_started(queue, fixture.persistence, fixture.staging.parent, fixture.lease)
+        worker.recover_started(queue, fixture.persistence, fixture.staging.parent, fixture.lease)
+    finally:
+        fixture.lease.close()
+    job.refresh()
+    assert job.is_failed
+    assert job.meta["pocketverse"]["error"]["code"] == "WORKER_LOST"
+    assert job.meta["pocketverse"]["stage"] == "sampling" and job.meta["pocketverse"]["progress"] == 0.25
+    assert "WORKER_LOST" in job.latest_result().exc_string
+    assert job.id in queue.failed_job_registry
+    assert not queue.started_job_registry.get_job_ids(cleanup=False) and not fixture.redis.exists(execution.key)
+    assert fixture.persistence.events == [("remove", "uploads", fixture.upload_key)]
+    assert not list(fixture.staging.iterdir())
+    assert queue.job_ids == [waiting.id] and waiting.is_queued
+
+
+def test_lost_lease_blocks_publication_and_stops_worker(monkeypatch, fixture_job):
+    fixture = fixture_job
+    generate = jobs.runtime.runner.generate
+    waiting_id = str(uuid4())
+
+    def lose_lease(*args, **kwargs):
+        result = generate(*args, **kwargs)
+        fixture.queue.enqueue("gpu_worker.jobs.generate", job_id=waiting_id,
+                              kwargs={**fixture.request, "jobId": waiting_id})
+        fixture.redis.delete(status.STATUS_KEY)
+        return result
+
+    monkeypatch.setattr(jobs.runtime.runner, "generate", lose_lease)
+    job = fixture.enqueue()
+    assert fixture.lease.lost.is_set()
+    assert job.is_failed and job.meta["pocketverse"]["error"]["code"] == "WORKER_LOST"
+    assert [event[0] for event in fixture.persistence.events] == ["download", "remove"]
+    assert not fixture.persistence.objects and not fixture.persistence.rows
+    assert not list(fixture.staging.iterdir())
+    assert fixture.queue.job_ids == [waiting_id]
 
 
 def test_load_failure_leaves_status_with_ttl(monkeypatch, tmp_path):

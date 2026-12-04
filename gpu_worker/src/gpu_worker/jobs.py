@@ -17,6 +17,7 @@ from pocketverse_ai import GenerationError, IdolRunner
 
 from .contracts import timestamp, validator
 from .persistence import Assets, AssetWriteError, Storage, StorageError
+from .status import LeaseLost, WorkerStatus
 
 SCHEMA = "generation-job.schema.json"
 ASSET_FILES = {"ply": "model.ply", "preview": "preview.png", "thumbnail": "thumb.webp", "camera": "camera.json"}
@@ -35,6 +36,7 @@ class Runtime:
     storage: Storage
     assets: Assets
     release_cuda_cache: bool
+    status: WorkerStatus
 
 
 runtime: Runtime | None = None
@@ -85,6 +87,8 @@ def validate_input(request, job_id) -> str:
 
 
 def error_code(exc: Exception) -> str:
+    if isinstance(exc, LeaseLost):
+        return "WORKER_LOST"
     if isinstance(exc, JobTimeoutException):
         return "JOB_TIMEOUT"
     if isinstance(exc, torch.cuda.OutOfMemoryError):
@@ -121,12 +125,20 @@ def rollback_publication(rt: Runtime, owner_id: str, asset_id: str, keys: list[s
                 logger.error("Could not roll back asset %s for owner %s.", asset_id, owner_id)
 
 
+def remove_original(storage: Storage, job_id: str, upload_key: str):
+    try:
+        storage.remove("uploads", [upload_key])
+    except Exception:
+        logger.warning("Could not delete original for job %s in uploads.", job_id)
+
+
 def generate(**request):
     job = get_current_job()
     progress = Progress(job)
     staging = None
     keys = []
     row_may_exist = False
+    upload_key = None
     rt = runtime
     try:
         upload_key = validate_input(request, job.id)
@@ -154,10 +166,12 @@ def generate(**request):
         (staging / "meta.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
                                          encoding="utf-8")
         for filename, content_type in CONTENT_TYPES.items():
+            rt.status.require_lease()
             key = f"{owner_id}/{asset_id}/{filename}"
             # A write can reach Storage even when its response fails.
             keys.append(key)
             rt.storage.upload("assets", key, staging / filename, content_type)
+        rt.status.require_lease()
         row_may_exist = True
         try:
             rt.assets.insert(metadata)
@@ -169,11 +183,17 @@ def generate(**request):
         if rt.release_cuda_cache:
             release_cuda_cache()
         progress.wait_to_write()
+        rt.status.require_lease()
+        remove_original(rt.storage, job.id, upload_key)
+        upload_key = None
+        rt.status.require_lease()
         progress.fraction = 1.0
         progress.save(assetId=asset_id)
         return {"assetId": asset_id}
     except Exception as exc:
         code = error_code(exc)
+        if rt is not None and rt.status.lost.is_set():
+            code = "WORKER_LOST"
         clear_frames(exc.__traceback__)
         if keys:
             rollback_publication(rt, owner_id, asset_id, keys, row_may_exist)
@@ -186,7 +206,11 @@ def generate(**request):
                 logger.error("Could not remove staging for asset %s.", asset_id)
         if code in {"GPU_OOM", "JOB_TIMEOUT"} or (rt is not None and rt.release_cuda_cache):
             release_cuda_cache()
-        if isinstance(exc, (GenerationError, StorageError, AssetWriteError, JobTimeoutException)):
+        if rt is not None and upload_key is not None:
+            remove_original(rt.storage, job.id, upload_key)
+        if code == "WORKER_LOST":
+            message = "GPU worker lost its status lease."
+        elif isinstance(exc, (GenerationError, StorageError, AssetWriteError, JobTimeoutException)):
             message = str(exc)[:2000]
         else:
             message = f"Generation failed ({type(exc).__name__})."
@@ -196,6 +220,6 @@ def generate(**request):
             progress.save(error={"code": code, "message": message})
         except Exception:
             logger.error("Could not write generation failure status (%s).", code)
-        if isinstance(exc, JobTimeoutException):
+        if code == "JOB_TIMEOUT":
             raise JobTimeoutException(message) from None
         raise GenerationError(code, message) from None
