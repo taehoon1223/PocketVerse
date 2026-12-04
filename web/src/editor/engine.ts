@@ -1,6 +1,7 @@
 import type { GizmoMode, ObjectInstance, SnapSettings, Transform, WorldDocument, WorldEvents, WorldStats } from '@pocketverse/engine';
 import { createPlyResolver, loadOwnedPly } from '../asset-files';
 import type { AssetSummary } from '../contracts';
+import { createViewportEngine } from '../viewport-engine';
 
 interface EngineListeners {
     changed(document: WorldDocument): void;
@@ -21,10 +22,8 @@ declare global {
 }
 
 export async function createEditorEngine(canvas: HTMLCanvasElement, signal: AbortSignal, listeners: EngineListeners) {
-    const { PocketWorld, WorldLoadError } = await import('@pocketverse/engine');
-    signal.throwIfAborted();
     const ply = createPlyResolver(signal, (id) => loadOwnedPly(id, signal));
-    const world = await PocketWorld.create({ canvas, resolveAsset: ply.resolveAsset });
+    const { world, WorldLoadError } = await createViewportEngine({ canvas, resolveAsset: ply.resolveAsset }, signal);
     const release = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
     const destroy = () => {
         world.destroy();

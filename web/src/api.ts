@@ -58,6 +58,17 @@ const realApi: Api = {
     deleteWorld: (id) => request(worldPath(id), { method: 'DELETE' }),
     createShare: (id) => request(worldPath(id) + '/share', { method: 'POST' }),
     revokeShare: (id) => request(worldPath(id) + '/share', { method: 'DELETE' }),
+    async getSharedFile(path, signal) {
+        const response = await fetch(path, { signal, cache: 'no-store', credentials: 'omit' }).catch(() => {
+            signal.throwIfAborted();
+            throw new ApiError('NETWORK');
+        });
+        if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new ApiError(body?.error?.code ?? (response.status === 404 ? 'NOT_FOUND' : 'INTERNAL'));
+        }
+        return response.blob();
+    },
     getSharedWorld: (token, signal) => request('/shared/' + encodeURIComponent(token), { signal, cache: 'no-store' }, true),
 };
 

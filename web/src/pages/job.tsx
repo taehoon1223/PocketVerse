@@ -2,7 +2,7 @@ import { Check, ChevronLeft, CircleStop, Clock, Cpu, Layers, LoaderCircle, Orbit
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
-import { ErrorText, HomeLink, Loading } from '../components/common';
+import { EmptyState, ErrorText, HomeLink, Loading, ResourceError } from '../components/common';
 import { Button } from '../components/ui/button';
 import { stages, type GpuStatus, type Job } from '../contracts';
 import { useDraft } from '../draft';
@@ -36,6 +36,7 @@ export function JobPage({ id }: { id: string }) {
     const [job, setJob] = useState<Job>();
     const [gpu, setGpu] = useState<GpuStatus>();
     const [gpuError, setGpuError] = useState('');
+    const [missing, setMissing] = useState(false);
     const [pollError, setPollError] = useState('');
     const [cancelError, setCancelError] = useState('');
     const [canceling, setCanceling] = useState(false);
@@ -59,6 +60,7 @@ export function JobPage({ id }: { id: string }) {
             },
             (error) => {
                 if (error instanceof ApiError && error.code === 'NOT_FOUND') {
+                    setMissing(true);
                     terminal = true;
                     clearTimeout(timer);
                 }
@@ -109,11 +111,13 @@ export function JobPage({ id }: { id: string }) {
             <h1>생성 진행 상태</h1>
             {job && <p>{job.params.name}</p>}
         </div>
-        {!job && (pollError ? <section className="panel state-card">
-            <ErrorText>{pollError}</ErrorText>
-            <Button variant="secondary" onClick={() => { setPollError(''); setAttempt((value) => value + 1); }}>다시 불러오기</Button>
-        </section> : <Loading>작업 상태를 불러오는 중…</Loading>)}
-        {job && <div className="job-grid">
+        {missing ? <EmptyState title="생성 작업을 찾을 수 없어요" action={<HomeLink>새로 만들기</HomeLink>}>
+            작업 주소를 확인해 주세요.
+        </EmptyState> : !job && (pollError ? <ResourceError message={pollError} retry={() => {
+            setPollError('');
+            setAttempt((value) => value + 1);
+        }} /> : <Loading>작업 상태를 불러오는 중…</Loading>)}
+        {job && !missing && <div className="job-grid">
             <section className="panel job-panel" aria-label="작업 진행">
                 <div className="job-heading">
                     <span className={'state-icon' + (failed ? ' failed' : succeeded ? ' succeeded' : '')}><Icon size={27} /></span>
@@ -134,7 +138,12 @@ export function JobPage({ id }: { id: string }) {
                         </li>;
                     })}
                 </ol>
-                {pollError && <ErrorText>{pollError}</ErrorText>}
+                {pollError && <div>
+                    <ErrorText>{pollError}</ErrorText>
+                    <Button variant="secondary" onClick={() => { setPollError(''); setAttempt((value) => value + 1); }}>
+                        다시 불러오기
+                    </Button>
+                </div>}
                 {cancelError && <ErrorText>{cancelError}</ErrorText>}
                 {failed && <ErrorText>{messageForCode(job.error?.code ?? 'INTERNAL')}</ErrorText>}
                 <div className="job-actions">

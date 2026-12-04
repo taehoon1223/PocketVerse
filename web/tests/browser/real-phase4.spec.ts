@@ -1,3 +1,4 @@
+import type { SharedWorld } from '../../src/contracts';
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -337,15 +338,17 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     const viewerHardware = await hardware(viewer, '공유 월드 3D 뷰어');
     await screenshot(viewer, '07-anonymous-viewer');
     const sharedPath = new URL(prefix + '/shared/' + token, page.url()).href;
-    const shared = await json<{ world: WorldDocument; assets: Record<string, { urls: { ply: string }; urlsExpireAt: string }> }>(
-        await anonymous.request.get(sharedPath));
-    expect(JSON.stringify(shared)).not.toMatch(/"ownerId"|"owner_id"|@example\.test/i);
+    const shared = await json<SharedWorld>(await anonymous.request.get(sharedPath));
+    expect(JSON.stringify(shared)).not.toMatch(/"ownerId"|"owner_id"|"urlsExpireAt"|@example\.test/i);
+    expect(JSON.stringify(shared)).not.toContain(a.user.id);
     expect(Object.keys(shared.assets).sort()).toEqual([figJob.assetId, donutJob.assetId].sort());
     expect(shared.assets[mixerJob.assetId!]).toBeUndefined();
     expect(shared.world).toEqual(afterRemoval.world);
-    const sharedAsset = shared.assets[figJob.assetId!];
-    const directOwnerIdInSignedPaths = Object.values(shared.assets).some((asset) =>
-        Object.values(asset.urls).some((url) => new URL(url).pathname.includes(a.user.id)));
+    for (const [id, { urls }] of Object.entries(shared.assets)) {
+        expect(urls).toEqual(Object.fromEntries(['ply', 'preview', 'thumbnail'].map((kind) =>
+            [kind, `${prefix}/shared/${token}/assets/${id}/${kind}`])));
+    }
+    const sharedPly = new URL(shared.assets[figJob.assetId!].urls.ply, sharedPath).href;
     for (const [method, endpoint] of [['PUT', path], ['GET', '/assets/' + figJob.assetId]]) {
         const response = await anonymous.request.fetch(new URL(prefix + endpoint, page.url()).href, { method });
         await capture('anonymous', method, endpoint, response, 401);
@@ -356,10 +359,11 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await expect(viewer.getByRole('heading', { name: '링크가 없거나 더 이상 공유되지 않아요' })).toBeVisible();
     await screenshot(viewer, '08-revoked');
     await capture('anonymous', 'GET', '/shared/<revoked>', await anonymous.request.get(sharedPath), 404);
-    const stillSigned = (await anonymous.request.get(sharedAsset.urls.ply)).status();
+    const revokedFile = await anonymous.request.get(sharedPly);
+    await capture('anonymous', 'GET', '/shared/<revoked>/assets/<asset>/ply', revokedFile, 404);
     await artifact('share-evidence', {
-        assetIds: Object.keys(shared.assets), explicitOwnerFields: 0, directOwnerIdInSignedPaths,
-        urlsExpireAt: sharedAsset.urlsExpireAt, afterRevokeSignedStatus: stillSigned, renderer: viewerHardware.renderer,
+        assetIds: Object.keys(shared.assets), explicitOwnerFields: 0, afterRevokeFileStatus: revokedFile.status(),
+        renderer: viewerHardware.renderer,
     });
     await anonymous.close();
     await share.getByRole('button', { name: '닫기' }).click();

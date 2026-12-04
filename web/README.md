@@ -19,7 +19,7 @@ VITE_SUPABASE_URL=http://127.0.0.1:54321
 VITE_SUPABASE_ANON_KEY=<로컬 anon 또는 publishable 공개 키>
 ```
 
-이메일과 비밀번호로 가입하거나 로그인하면 처음 요청한 화면으로 이동합니다. 월드 에디터에서 링크를 만들면 `/s/:token`에서 저장된 월드를 볼 수 있습니다. 링크를 열 때 로그인은 필요하지 않습니다. 썸네일·미리보기·PLY 서명 URL은 만료 30초 전부터 갱신합니다.
+이메일과 비밀번호로 가입하거나 로그인하면 처음 요청한 화면으로 이동합니다. 월드 에디터에서 링크를 만들면 `/s/:token`에서 저장된 월드를 볼 수 있습니다. 링크를 열 때 로그인은 필요하지 않습니다. 공유 뷰어는 응답의 상대 경로로 백엔드에서 파일을 읽습니다. 링크를 폐기하면 이후 파일 요청은 실패합니다. 내 라이브러리의 썸네일·미리보기·PLY 서명 URL은 만료 30초 전부터 갱신합니다.
 
 ## Mock 모드
 
@@ -34,8 +34,13 @@ npm run dev --prefix 'web'
 | --- | --- |
 | `/` | 대기 후 단계별 진행과 성공 |
 | `/?mock=oom` | 샘플링 중 GPU 메모리 부족 |
+| `/?mock=worker-lost` | 생성 중 작업기 중단과 브라우저 사진으로 다시 시도 |
+| `/assets?mock=network` | 서버 연결 실패 |
+| `/assets?mock=service-unavailable` | 서버 구성 요소 장애 |
 | `/?mock=loading` | GPU 작업기 모델 로딩 후 생성 |
 | `/?mock=offline` | GPU 작업기 오프라인 상태로 대기 |
+
+라이브러리와 에디터의 검색은 앞뒤 공백을 무시하고 이름에 검색어가 포함되는지 대소문자 구분 없이 비교합니다.
 
 Mock 작업과 축소한 입력 이미지는 현재 브라우저에 저장합니다. 미리보기에는 엔진의 절차적 PLY 픽스처를 사용합니다. 업로드한 사진에 따라 픽스처의 모양은 바뀌지 않습니다.
 
@@ -47,11 +52,14 @@ Mock 로그인 또는 가입에는 테스트 이메일과 비밀번호를 입력
 
 ```powershell
 npm test --prefix 'web'
+node 'web/node_modules/playwright/cli.js' install firefox
 npm run test:browser --prefix 'web'
 npm run build --prefix 'web'
 ```
 
-브라우저 테스트는 설치된 Chrome을 GPU가 켜진 headed 모드로 실행하고 Mock 서버를 시작합니다. 실행 중에는 프로젝트 공용 GPU 잠금을 잡습니다. 스크린샷은 `POCKETVERSE_DATA_DIR/phase4/web/screenshots/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다.
+Mock 브라우저 테스트는 설치된 Chrome과 Edge, Playwright Firefox를 headed 모드로 실행합니다. 프로젝트 공용 GPU 잠금 `locks/gpu-benchmark`를 잡고 실행하세요. FPS 확인은 Chrome 프로젝트에서만 합니다. 브라우저별 화면과 지연 로딩 요청 목록은 `POCKETVERSE_DATA_DIR/phase5/web/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다. Safari와 WebKit은 미검증입니다.
+
+로그인·라이브러리·월드 목록에서는 PlayCanvas를 내려받지 않습니다. 엔진은 오브젝트 미리보기, 월드 에디터, 공유 뷰어에서 불러옵니다. WebGL2를 사용할 수 없거나 엔진 생성이 실패하면 뷰포트에서 안내와 다시 불러오기 동작을 제공합니다.
 
 실행 중인 로컬 Supabase Auth에서 가입·로그인·로그아웃·세션 갱신을 검증하려면 다음 명령을 실행합니다. 이 테스트는 Vite를 시작하며 GPU를 쓰지 않습니다.
 

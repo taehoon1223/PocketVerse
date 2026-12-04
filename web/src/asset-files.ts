@@ -1,6 +1,7 @@
 import type { Normalization } from '@pocketverse/engine';
+import { ApiError } from './errors';
 import { api } from './api';
-import type { AssetFiles } from './contracts';
+import type { AssetFiles, SharedWorld } from './contracts';
 
 const refreshMarginMs = 30_000;
 
@@ -35,6 +36,18 @@ export async function fetchSignedPly(initial: PlyFile, refresh: () => Promise<Pl
 
 export function createPlyResolver(signal: AbortSignal, load: (id: string) => Promise<PlyFile>,
     refresh: (id: string) => Promise<PlyFile> = load) {
+    return blobResolver(signal, async (id) => fetchSignedPly(await load(id), () => refresh(id), signal));
+}
+
+export function createSharedPlyResolver(assets: SharedWorld['assets'], signal: AbortSignal) {
+    return blobResolver(signal, async (id) => {
+        if (!Object.hasOwn(assets, id)) throw new ApiError('NOT_FOUND');
+        const { urls, normalization } = assets[id];
+        return { blob: await api.getSharedFile(urls.ply, signal), normalization };
+    });
+}
+
+function blobResolver(signal: AbortSignal, read: (id: string) => Promise<{ blob: Blob; normalization?: Normalization }>) {
     const urls = new Map<string, string>();
     function release(id: string) {
         const url = urls.get(id);
@@ -44,7 +57,7 @@ export function createPlyResolver(signal: AbortSignal, load: (id: string) => Pro
     signal.addEventListener('abort', () => { for (const id of urls.keys()) release(id); }, { once: true });
     return {
         async resolveAsset(id: string) {
-            const { blob, normalization } = await fetchSignedPly(await load(id), () => refresh(id), signal);
+            const { blob, normalization } = await read(id);
             signal.throwIfAborted();
             const url = URL.createObjectURL(blob);
             urls.set(id, url);

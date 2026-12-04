@@ -1,7 +1,7 @@
 import { Box, CircleAlert, LoaderCircle } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { messageForError } from '../errors';
+import { ApiError, messageForError } from '../errors';
 import { Button } from './ui/button';
 
 export function Loading({ children }: { children: ReactNode }) {
@@ -10,6 +10,13 @@ export function Loading({ children }: { children: ReactNode }) {
 
 export function ErrorText({ children }: { children: ReactNode }) {
     return <p className="error-text" role="alert"><CircleAlert /> <span>{children}</span></p>;
+}
+
+export function ResourceError({ message, retry }: { message: string; retry: () => void }) {
+    return <section className="state-card resource-error">
+        <ErrorText>{message}</ErrorText>
+        <Button variant="secondary" onClick={retry}>다시 불러오기</Button>
+    </section>;
 }
 
 export function EmptyState({ title, children, action }: { title: string; children: ReactNode; action: ReactNode }) {
@@ -26,13 +33,15 @@ export function HomeLink({ children = '생성 화면으로' }: { children?: Reac
 }
 
 export function useApiResource<T>(load: (signal: AbortSignal) => Promise<T>) {
-    const [result, setResult] = useState<{ data?: T; error?: string }>({});
+    const [result, setResult] = useState<{ data?: T; error?: string; missing?: boolean }>({});
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
         void load(controller.signal).then(
             (data) => { if (!controller.signal.aborted) setResult({ data }); },
-            (error: unknown) => { if (!controller.signal.aborted) setResult({ error: messageForError(error) }); },
+            (error: unknown) => { if (!controller.signal.aborted) setResult({
+                error: messageForError(error), missing: error instanceof ApiError && error.code === 'NOT_FOUND',
+            }); },
         );
         return () => controller.abort();
     }, [load, attempt]);

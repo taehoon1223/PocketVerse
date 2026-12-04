@@ -8,6 +8,8 @@ export const errorMessages = {
     MODEL_UNAVAILABLE: '생성 모델을 불러오지 못했어요. GPU 작업기의 상태를 확인해 주세요.',
     JOB_TIMEOUT: '생성 시간이 초과됐어요. 다시 시도해 주세요.',
     INPUT_INVALID: 'GPU 작업기가 사진을 읽지 못했어요. 다른 사진으로 시도해 주세요.',
+    SERVICE_UNAVAILABLE: '잠시 서버 구성 요소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
+    WORKER_LOST: '생성 중에 GPU 작업기가 멈췄어요. 다시 시도해 주세요.',
     INTERNAL: '처리 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
     NOT_FOUND: '요청한 항목을 찾을 수 없어요.',
     UNAUTHORIZED: '다시 로그인해 주세요',

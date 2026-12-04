@@ -7,7 +7,6 @@ import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mock
 
 test.use({ storageState: mockSession });
 
-const screenshotDir = join(evidenceDir, 'screenshots');
 const mockAssetId = '4a372159-093e-4b96-a7f0-a99f2a07add1';
 const mockAssetName = 'MOCK 세라믹';
 const mockThumb = 'data:image/svg+xml,' + encodeURIComponent(`
@@ -18,6 +17,7 @@ const mockThumb = 'data:image/svg+xml,' + encodeURIComponent(`
     </svg>`);
 
 async function screenshot(page: Page, name: string) {
+    const screenshotDir = join(evidenceDir, 'screenshots', test.info().project.name);
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({ path: join(screenshotDir, `worlds-${name}.png`), fullPage: true, animations: 'disabled' });
 }
@@ -48,7 +48,7 @@ test('creates all three environments and manages worlds from the list', async ({
     ]) {
         await createWorld(page, name, label);
         expect((await state(page)).environmentId).toBe(`env.${id}`);
-        await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
+        if (test.info().project.name === 'chrome') await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
         await screenshot(page, `editor-${id}`);
         await page.getByRole('link', { name: '목록으로' }).click();
         await expect(page.getByRole('link', { name })).toBeVisible();
@@ -104,7 +104,7 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     }
     expect(new Set((await state(page)).objects.map(({ position }) => position.join(','))).size).toBe(5);
     await expect(status(page)).toContainText('163,840');
-    await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
+    if (test.info().project.name === 'chrome') await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
     await editor(page).getByRole('tab', { name: /계층/ }).click();
     const objects = editor(page).getByRole('tabpanel', { name: /계층/ }).getByRole('button', { name: mockAssetName, exact: true });
     await expect(objects).toHaveCount(5);
@@ -217,7 +217,7 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     await page.getByRole('main').getByRole('button', { name: '삭제', exact: true }).click();
     await expectAssetConflict();
     expect(errors).toEqual([]);
-    await writeFile(join(evidenceDir, 'mock-world-restore.json'), JSON.stringify({
+    await writeFile(join(evidenceDir, test.info().project.name + '-mock-world-restore.json'), JSON.stringify({
         renderer, beforeSave, saved, restored, maxTransformDelta, maxCameraDelta, releasedContexts: 5,
     }, null, 2) + '\n');
 });

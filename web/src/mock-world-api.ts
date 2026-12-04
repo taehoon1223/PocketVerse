@@ -1,5 +1,5 @@
 import type { WorldDocument } from '@pocketverse/engine';
-import type { Api, SharedAsset, WorldInput, WorldRecord } from './contracts';
+import type { Api, AssetDetail, SharedAsset, WorldInput, WorldRecord } from './contracts';
 import { authorization, expireSession } from './auth';
 import { defaultCamera, environments } from './environments';
 import { ApiError } from './errors';
@@ -63,9 +63,15 @@ export function assertMockAssetUnused(assetId: string) {
     if (worlds.length) throw new ApiError('ASSET_IN_USE', { worlds });
 }
 
-export function mockWorldApi(getAsset: (id: string) => SharedAsset | undefined): Pick<Api,
+function requireSharedWorld(token: string) {
+    const record = readWorlds().find(({ share }) => share?.token === token);
+    if (!record) throw new ApiError('NOT_FOUND');
+    return record.world;
+}
+
+export function mockWorldApi(getAsset: (id: string) => AssetDetail | undefined): Pick<Api,
     'listWorlds' | 'createWorld' | 'getWorld' | 'saveWorld' | 'renameWorld' | 'deleteWorld' |
-    'createShare' | 'revokeShare' | 'getSharedWorld'> {
+    'createShare' | 'revokeShare' | 'getSharedWorld' | 'getSharedFile'> {
     const simulatedFailures = new Set<string>();
     return {
         async listWorlds(signal) {
@@ -162,18 +168,32 @@ export function mockWorldApi(getAsset: (id: string) => SharedAsset | undefined):
             requireWorld(records, id).share = null;
             writeWorlds(records);
         },
+        async getSharedFile(path, signal) {
+            signal.throwIfAborted();
+            const match = /^\/api\/v1\/shared\/([\w-]+)\/assets\/([\w-]+)\/(ply|preview|thumbnail)$/.exec(path);
+            if (!match) throw new ApiError('NOT_FOUND');
+            const [, token, id, kind] = match;
+            const world = requireSharedWorld(token);
+            const detail = world.objects.some(({ assetId }) => assetId === id) && getAsset(id);
+            if (!detail) throw new ApiError('NOT_FOUND');
+            const response = await fetch(detail.urls[kind as keyof SharedAsset['urls']], { signal });
+            if (!response.ok) throw new ApiError('INTERNAL');
+            return response.blob();
+        },
         async getSharedWorld(token, signal) {
             signal?.throwIfAborted();
-            const record = readWorlds().find(({ share }) => share?.token === token);
-            if (!record) throw new ApiError('NOT_FOUND');
+            const world = requireSharedWorld(token);
             const assets: Record<string, SharedAsset> = {};
-            for (const { assetId } of record.world.objects) {
+            for (const { assetId } of world.objects) {
                 if (assets[assetId]) continue;
-                const asset = getAsset(assetId);
-                if (!asset) throw new ApiError('NOT_FOUND');
-                assets[assetId] = asset;
+                const detail = getAsset(assetId);
+                if (!detail) throw new ApiError('NOT_FOUND');
+                const { asset } = detail;
+                const base = `/api/v1/shared/${token}/assets/${assetId}`;
+                assets[assetId] = { name: asset.name, normalization: asset.normalization,
+                    urls: { ply: base + '/ply', preview: base + '/preview', thumbnail: base + '/thumbnail' } };
             }
-            return { world: record.world, assets };
+            return { world, assets };
         },
     };
 }
