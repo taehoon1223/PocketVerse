@@ -9,7 +9,7 @@ import { waitForFrames } from './world-helpers.js';
 for (const browserName of ['chrome', 'msedge', 'firefox']) {
     test(`renders five actual Medium PLYs on ${browserName}`, async ({ baseURL }, testInfo) => {
         test.setTimeout(90000);
-        const browser = browserName === 'firefox' ? await firefox.launch({ headless: false }) :
+        const browser = browserName === 'firefox' ? await firefox.launch({ headless: false, channel: undefined, args: [] }) :
             await chromium.launch({ ...testInfo.project.use.launchOptions, headless: false, channel: browserName });
         const out = join(phase5Data, 'screenshots', browserName);
         const consoleLog: { type: string; text: string }[] = [];
