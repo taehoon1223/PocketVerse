@@ -35,7 +35,7 @@ export function requireEnvironment(id: string): EnvironmentInfo {
 const layouts: Record<string, { scale: number; points: Vec3Tuple[] }> = {
     'env.room': {
         scale: 0.9,
-        points: [[0, 0, 0], [-1, 0, 0.25], [0.85, 0, 0.55], [-0.6, 0, -0.95], [0.55, 0, -1.1]],
+        points: [[0, 0, 0], [-0.45, 0, 1.23], [1.35, 0, -0.25], [-1.82, 0, 0.92], [1.14, 0, -1.74]],
     },
     'env.desk': {
         scale: 0.29,
