@@ -21,7 +21,8 @@ export async function createWorld(page: Page, name: string, environment: string)
     await dialog.getByRole('radio', { name: new RegExp(`^${environment}`) }).check();
     await dialog.getByRole('button', { name: '월드 만들기' }).click();
     await expect(page).toHaveURL(/\/worlds\/[a-f0-9-]+$/);
-    await expect(saveButton(page)).toBeEnabled();
+    // The first editor visit also downloads and initializes the PlayCanvas chunk.
+    await expect(saveButton(page)).toBeEnabled({ timeout: 15_000 });
     await expect(editor(page).getByLabel('월드 이름')).toHaveValue(name);
     await expect(page.getByText('왼쪽 라이브러리에서 오브젝트를 추가해 보세요.')).toBeVisible();
 }
