@@ -246,6 +246,26 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await authenticate(bPage, bAccount, '가입');
     const b = await settingsSession(bPage);
     await artifact('accounts', { a: a.user.id, b: b.user.id });
+    if (phase5Repo) {
+        let resume!: () => void;
+        const wait = new Promise<void>((resolve) => { resume = resolve; });
+        await bPage.route(/\/api\/v1\/assets\?limit=/, async (route) => {
+            await wait;
+            await route.continue();
+        }, { times: 1 });
+        try {
+            await bPage.goto(new URL('/assets', page.url()).href);
+            await expect(bPage.getByRole('status', { name: '' }).filter({ hasText: '라이브러리를 불러오는 중…' })).toBeVisible();
+            await screenshot(bPage, 'B-library-loading');
+        } finally {
+            resume();
+        }
+        await expect(bPage.getByRole('heading', { name: '아직 오브젝트가 없어요' })).toBeVisible();
+        await screenshot(bPage, 'B-library-empty');
+        await bPage.goto(new URL('/worlds', page.url()).href);
+        await expect(bPage.getByRole('heading', { name: '아직 월드가 없어요' })).toBeVisible();
+        await screenshot(bPage, 'B-worlds-empty');
+    }
     const bJob = await create(http, b, watering, 'low');
     const extra = 'obj-watering-can Medium';
     const ultra = 'food-donut Ultra';

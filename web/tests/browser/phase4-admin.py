@@ -12,6 +12,9 @@ import jwt
 import psycopg
 from dotenv import dotenv_values
 from psycopg.rows import dict_row
+from rq.exceptions import NoSuchJobError
+from rq.job import Job, JobStatus
+from rq.serializers import JSONSerializer
 
 
 root = Path(os.environ["POCKETVERSE_INT_REPO"]) if "POCKETVERSE_INT_REPO" in os.environ else Path(__file__).resolve().parents[3]
@@ -45,6 +48,23 @@ def main(action, *args):
             "role": "authenticated", "exp": int(time.time()) - 60,
         }, config["POCKETVERSE_SUPABASE_JWT_SECRET"], algorithm="HS256")
 
+    if action == "remove-test-job":
+        from backend.config import Settings
+        from backend.jobs import QUEUE_NAME
+
+        owner, job_id = map(lambda value: str(UUID(value)), args)
+        with Settings.from_env().redis_connection() as redis:
+            try:
+                job = Job.fetch(job_id, connection=redis, serializer=JSONSerializer)
+            except NoSuchJobError:
+                return {"removed": 0}
+            if job.origin != QUEUE_NAME or job.kwargs.get("ownerId") != owner:
+                raise ValueError("Expected a job owned by the test account")
+            if job.get_status() not in {JobStatus.FAILED, JobStatus.FINISHED, JobStatus.CANCELED, JobStatus.STOPPED}:
+                raise ValueError("Test job is still active")
+            job.delete()
+            return {"removed": int(not redis.exists(Job.key_for(job_id)))}
+
     with psycopg.connect(config["POCKETVERSE_SUPABASE_DB_URL"], row_factory=dict_row) as conn:
         if action == "world":
             conn.execute("set local role service_role")
@@ -62,6 +82,11 @@ def main(action, *args):
         owner = UUID(args[0])
         if action == "uploads":
             return [row["name"] for row in storage_rows(conn, owner, UUID(args[1]))]
+        if action == "age-upload":
+            names = [row["name"] for row in storage_rows(conn, owner, UUID(args[1]))]
+            conn.execute("""UPDATE storage.objects SET created_at = now() - interval '1 hour'
+                WHERE bucket_id = 'uploads' AND name = any(%s)""", (names,))
+            return len(names)
         if action == "asset":
             conn.execute("set local role service_role")
             asset = UUID(args[1])

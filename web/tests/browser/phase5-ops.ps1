@@ -29,7 +29,7 @@ switch ($Action) {
         }
         if ($Action -eq 'timeout') { $env:POCKETVERSE_JOB_TIMEOUT_S='5' }
         else { Remove-Item Env:POCKETVERSE_JOB_TIMEOUT_S -ErrorAction SilentlyContinue }
-        $args = @{
+        $backendLaunch = @{
             FilePath = $backendPython
             ArgumentList = '-m','uvicorn','backend.app:app','--host','127.0.0.1','--port','8000','--no-access-log'
             WorkingDirectory = $Repo
@@ -38,7 +38,7 @@ switch ($Action) {
             RedirectStandardOutput = Join-Path $logs 'backend.out.log'
             RedirectStandardError = Join-Path $logs 'backend.err.log'
         }
-        $process = Start-Process @args
+        $process = Start-Process @backendLaunch
         @{ id=$process.Id; started=$process.StartTime.ToUniversalTime().Ticks.ToString() } |
             ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $logs 'backend.pid')
         $deadline = (Get-Date).AddSeconds(30)

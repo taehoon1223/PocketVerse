@@ -170,6 +170,7 @@ test('P5-INT handles timeout, cancellation, worker loss, restart and Storage cle
         const activeCleanup = await register(page, 'P5 INT active during cleanup');
         await wait(activeCleanup, 'sampling');
         expect(uploads(activeCleanup)).toHaveLength(1);
+        expect(admin('age-upload', owner, activeCleanup)).toBe(1);
         const applied = cleanup(true);
         expect(applied.orphan_assets.ids).toContain(orphan);
         expect(applied.uploads.ids).not.toContain(activeCleanup);
