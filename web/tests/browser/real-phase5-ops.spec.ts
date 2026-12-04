@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { closeSync, openSync } from 'node:fs';
 import { mkdir, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,10 +19,15 @@ const adminScript = fileURLToPath(new URL('./phase4-admin.py', import.meta.url))
 const backendPython = () => join(repo, 'backend/.venv/Scripts/python.exe');
 
 function operation(action: string, service?: string) {
-    return execFileSync('powershell.exe', [
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', control, '-Repo', repo, '-Evidence', evidenceDir, '-Action', action,
-        ...(service ? ['-Service', service] : []),
-    ], { cwd: repo, encoding: 'utf8', timeout: 220_000 });
+    const log = openSync(join(evidenceDir, ['operation', action, service].filter(Boolean).join('-') + '.log'), 'a');
+    try {
+        execFileSync('powershell.exe', [
+            '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', control, '-Repo', repo, '-Evidence', evidenceDir, '-Action', action,
+            ...(service ? ['-Service', service] : []),
+        ], { cwd: repo, stdio: ['ignore', log, log], timeout: 220_000 });
+    } finally {
+        closeSync(log);
+    }
 }
 
 function admin<T>(action: string, ...params: string[]) {
@@ -146,8 +152,7 @@ test('P5-INT handles timeout, cancellation, worker loss, restart and Storage cle
             await writeFile(join(evidenceDir, `worker-before-kill.${stream}.log`), source);
         }
         await release();
-        const restart = operation('start');
-        await writeFile(join(evidenceDir, 'worker-restart.log'), restart);
+        operation('start');
         await acquire();
         const recovered = { utc: new Date().toISOString(), originals: uploads(lostId), folders: await readdir(staging) };
         expect(recovered.originals).toEqual([]);
