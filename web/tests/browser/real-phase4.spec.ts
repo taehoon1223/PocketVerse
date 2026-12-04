@@ -456,8 +456,8 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
             const body = await file.body();
             expect(Number(headers['content-length'])).toBe(body.length);
             if (kind === 'ply' && phase5Repo) {
-                const owner = await http.get(prefix + '/assets/' + assetId + '/ply', { headers: bearer(a) });
-                expect(owner.status()).toBe(200);
+                const owner = await http.get(prefix + '/assets/' + assetId + '/ply', { headers: bearer(a), maxRedirects: 0 });
+                expect(owner.status()).toBe(302);
                 const digest = createHash('sha256').update(body).digest('hex');
                 expect(headers.etag).toBe(owner.headers().etag);
                 expect(headers['x-content-sha256']).toBe(digest);
