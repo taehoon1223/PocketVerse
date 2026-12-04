@@ -15,6 +15,10 @@ HEARTBEAT_INTERVAL = 5
 logger = logging.getLogger(__name__)
 
 
+class LeaseLost(RuntimeError):
+    pass
+
+
 class WorkerStatus:
     def __init__(self, redis: Redis, memory_fraction: float, optimize: bool, low_vram: bool):
         self.redis = redis
@@ -29,6 +33,7 @@ class WorkerStatus:
             "currentJobId": None,
         }
         self._stop = Event()
+        self.lost = Event()
         self._lock = Lock()
         self._thread = Thread(target=self._heartbeat, name="gpu-worker-heartbeat", daemon=True)
 
@@ -54,11 +59,21 @@ class WorkerStatus:
 
     def update(self, **fields) -> None:
         with self._lock:
+            if self.lost.is_set():
+                raise LeaseLost("GPU worker status lease expired or changed owner.")
             self.state.update(fields)
             value = self._encode()
             if not self.redis.transaction(partial(self._write, value=value), STATUS_KEY, value_from_callable=True):
-                raise RuntimeError("GPU worker status lease expired or changed owner.")
+                self.lost.set()
+                raise LeaseLost("GPU worker status lease expired or changed owner.")
             self._last_value = value
+
+    def require_lease(self) -> None:
+        try:
+            self.update()
+        except RedisError:
+            self.lost.set()
+            raise LeaseLost("Could not confirm GPU worker status lease.") from None
 
     def _heartbeat(self) -> None:
         while not self._stop.wait(HEARTBEAT_INTERVAL):
