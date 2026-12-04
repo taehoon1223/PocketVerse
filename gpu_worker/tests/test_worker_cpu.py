@@ -384,14 +384,15 @@ def test_worker_that_lost_its_lease_cannot_overwrite_new_owner():
 
 
 @pytest.mark.parametrize("invalid_image", [False, True])
-def test_original_delete_failure_keeps_result(monkeypatch, fixture_job, caplog, invalid_image):
+@pytest.mark.parametrize("delete_error", [RuntimeError, JobTimeoutException])
+def test_original_delete_failure_keeps_result(monkeypatch, fixture_job, caplog, invalid_image, delete_error):
     fixture = fixture_job
     if invalid_image:
         fixture.persistence.objects["uploads", fixture.upload_key] = b"fixture invalid image"
 
     def fail_remove(bucket, keys):
         assert (bucket, keys) == ("uploads", [fixture.upload_key])
-        raise RuntimeError(f"fixture private detail: {fixture.upload_key}")
+        raise delete_error(f"fixture private detail: {fixture.upload_key}")
 
     monkeypatch.setattr(fixture.persistence, "remove", fail_remove)
     job = fixture.enqueue()
