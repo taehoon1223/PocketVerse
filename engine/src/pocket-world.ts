@@ -1,6 +1,6 @@
 import {
     Application, Asset, BoundingBox, Color, Entity, Gizmo, GSplatComponent, Layer, Picker, RESOLUTION_AUTO,
-    RotateGizmo, ScaleGizmo, TransformGizmo, TranslateGizmo, Vec3,
+    RotateGizmo, ScaleGizmo, TransformGizmo, TranslateGizmo, Vec3, WebglGraphicsDevice,
     type GSplatResourceBase,
 } from 'playcanvas';
 import { CameraControls } from 'playcanvas/scripts/esm/camera-controls.mjs';
@@ -84,7 +84,7 @@ interface Instance {
 type CameraState = WorldDocument['camera'];
 type ObjectPatch = Partial<Pick<ObjectInstance, 'name' | 'visible' | 'locked'>>;
 type Listener<K extends keyof WorldEvents> = (event: WorldEvents[K]) => void;
-const gridColor = new Color(0.25, 0.24, 0.29);
+const gridColor = new Color(0.76, 0.72, 0.68, 0.24);
 const transformKeys = ['position', 'rotation', 'scale'] as const;
 
 function tuple(v: Vec3): Vec3Tuple {
@@ -144,14 +144,25 @@ export class PocketWorld {
     private destroyed = false;
 
     static async create(options: PocketWorldOptions): Promise<PocketWorld> {
-        return new PocketWorld(options);
+        let device: WebglGraphicsDevice;
+        try {
+            device = new WebglGraphicsDevice(options.canvas, {
+                antialias: false, alpha: false, powerPreference: 'high-performance',
+                xrCompatible: typeof navigator !== 'undefined' && 'xr' in navigator && Boolean(navigator.xr),
+            });
+        } catch (cause) {
+            const error = new Error('Could not initialize the WebGL2 graphics device', { cause });
+            error.name = 'WebGL2UnavailableError';
+            throw error;
+        }
+        return new PocketWorld(options, device);
     }
 
-    private constructor(private readonly options: PocketWorldOptions) {
+    private constructor(private readonly options: PocketWorldOptions, graphicsDevice: WebglGraphicsDevice) {
         const { canvas } = options;
         this.app = new Application(canvas, {
             devtools: false,
-            graphicsDeviceOptions: { antialias: false, powerPreference: 'high-performance' },
+            graphicsDevice,
         });
         this.app.setCanvasResolution(RESOLUTION_AUTO);
         this.app.scene.gsplat.enableIds = !options.readOnly;
@@ -781,16 +792,25 @@ export class PocketWorld {
 
     private applyGrid(grid: WorldDocument['settings']['grid']): void {
         this.document.settings.grid = { ...grid };
-        if (grid.size !== this.gridSize) {
-            this.gridSize = grid.size;
+    }
+
+    private drawGrid(distance: number): void {
+        const { size } = this.document.settings.grid;
+        if (!Number.isFinite(size) || size <= 0) return;
+        // At grazing angles render major grid lines, keeping them aligned to the document grid.
+        const spacing = size * 2 ** Math.max(0, Math.ceil(Math.log2(Math.max(0.07, distance * 0.055)) - Math.log2(size)));
+        if (spacing !== this.gridSize) {
+            this.gridSize = spacing;
             this.gridLines = [];
-            const edge = 40 * this.gridSize;
-            for (let i = -40; i <= 40; i++) {
-                const n = i * this.gridSize;
-                this.gridLines.push(new Vec3(n, 0, -edge), new Vec3(n, 0, edge),
-                    new Vec3(-edge, 0, n), new Vec3(edge, 0, n));
+            const edge = 2.5;
+            const steps = Math.floor(edge / spacing);
+            for (let i = -steps; i <= steps; i++) {
+                const n = i * spacing;
+                this.gridLines.push(new Vec3(n, 0.004, -edge), new Vec3(n, 0.004, edge),
+                    new Vec3(-edge, 0.004, n), new Vec3(edge, 0.004, n));
             }
         }
+        this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
     }
 
     getStats(): WorldStats {
@@ -829,7 +849,7 @@ export class PocketWorld {
             this.emit('worldChanged', { reason: 'settings' });
         }
         if (!this.options.preview && !this.options.readOnly && this.document.settings.grid.visible) {
-            this.app.drawLines(this.gridLines, gridColor, true, this.gridLayer);
+            this.drawGrid(this.camera.getPosition().distance(this.controls.focusPoint));
         }
         if (performance.now() >= this.nextStats) {
             this.nextStats = performance.now() + 250;
