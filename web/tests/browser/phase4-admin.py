@@ -49,6 +49,7 @@ def main(action, *args):
         }, config["POCKETVERSE_SUPABASE_JWT_SECRET"], algorithm="HS256")
 
     if action in {"job-state", "remove-test-job"}:
+        sys.path.insert(0, str(root))
         from backend.config import Settings
         from backend.jobs import QUEUE_NAME
 
