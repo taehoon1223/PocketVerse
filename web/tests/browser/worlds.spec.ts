@@ -347,6 +347,8 @@ test('applies world settings, history, visibility, locking, and camera focus', a
     expect(cameraDelta(focused, (await state(page)).camera)).toBeLessThanOrEqual(1e-4);
     expect((await state(page)).objects[0]).toMatchObject({ name: '첫 번째 장식', locked: true, visible: true });
     await expect(undo).toBeDisabled();
+    await page.getByRole('link', { name: '목록으로' }).click();
+    await expect(page.getByRole('link', { name: '환경을 바꾸는 월드' })).toBeVisible();
 });
 
 test('lists all failed instances and removes them only after the user chooses recovery', async ({ page }) => {
