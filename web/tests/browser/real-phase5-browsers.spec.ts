@@ -22,6 +22,7 @@ test('P5-INT core browser flow renders the three environments and opens the anon
     await captureScreen(page, info.project.name + '-preview');
     const environments = [];
     const worlds: string[] = [];
+    let editorClosedCleanly = true;
     try {
         for (const [id, label] of [['room', '방'], ['desk', '책상'], ['gallery', '전시장']]) {
             await page.goto('/worlds');
@@ -47,18 +48,39 @@ test('P5-INT core browser flow renders the three environments and opens the anon
             await captureScreen(page, `${info.project.name}-real-${id}`);
             environments.push({ id, count: restored.objects.length, deltas, renderer: await renderDevice(page, '월드 3D 뷰포트') });
             if (info.project.name === 'firefox' && id === 'gallery') {
-                const closing = await page.context().newPage();
-                await closing.goto(worldUrl);
+                // Firefox's Playwright tab-close protocol skips DOM unload handlers.
+                const [closing] = await Promise.all([
+                    page.waitForEvent('popup'),
+                    page.evaluate((url) => { window.open(url, '_blank'); }, worldUrl),
+                ]);
                 await expect(canvas(closing)).toBeVisible();
                 await expect(saveButton(closing)).toBeEnabled({ timeout: 15_000 });
+                // The closing tab can lose its Playwright console channel before unload finishes.
+                // Observe the synchronous notification from a surviving tab on the same origin.
+                const marker = await closing.evaluate(() => {
+                    const marker = 'p5-int-editor-close:' + crypto.randomUUID();
+                    const original = console.debug;
+                    console.debug = (...args) => {
+                        if (args[0] === 'PocketVerse editor engine destroyed') localStorage.setItem(marker + ':destroyed', 'true');
+                        original(...args);
+                    };
+                    window.addEventListener('pagehide', ({ persisted }) => localStorage.setItem(marker + ':pagehide', String(persisted)));
+                    return marker;
+                });
                 const started = Date.now();
-                let destroyed = false;
-                closing.on('console', (message) => { if (message.text() === 'PocketVerse editor engine destroyed') destroyed = true; });
                 const closed = closing.waitForEvent('close', { timeout: 20_000 });
-                await closing.close({ runBeforeUnload: true });
+                await closing.evaluate(() => { setTimeout(() => window.close(), 0); });
                 await closed;
-                await writeEvidence('firefox-editor-close', { closedMs: Date.now() - started, destroyed });
-                expect(destroyed).toBe(true);
+                const closedMs = Date.now() - started;
+                const events = await page.evaluate((key) => {
+                    const result = { destroyed: localStorage.getItem(key + ':destroyed') === 'true',
+                        pagehidePersisted: localStorage.getItem(key + ':pagehide') };
+                    localStorage.removeItem(key + ':destroyed');
+                    localStorage.removeItem(key + ':pagehide');
+                    return result;
+                }, marker);
+                await writeEvidence('firefox-editor-close', { closedMs, ...events });
+                editorClosedCleanly = events.destroyed && events.pagehidePersisted === 'false';
             }
         }
         await page.goto('/worlds');
@@ -82,6 +104,7 @@ test('P5-INT core browser flow renders the three environments and opens the anon
         await anonymous.close();
     }
     await writeEvidence(info.project.name + '-real-browser', { renderer, environments });
+    expect(editorClosedCleanly).toBe(true);
 });
 
 test('P5-INT matches the named WebGL2 failure in real preview, editor and viewer', async ({ page, context }, info) => {

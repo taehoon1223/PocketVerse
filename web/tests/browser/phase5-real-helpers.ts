@@ -5,7 +5,6 @@ import { evidenceDir } from '../../playwright.config';
 
 export const repo = process.env.POCKETVERSE_INT_REPO!;
 export const prefix = '/api/v1';
-export const origin = 'http://127.0.0.1:5173';
 
 export async function loginReviewAccount(page: Page, path = '/assets') {
     const account = JSON.parse(await readFile(join(repo, '.data/int-review-account.json'), 'utf8')) as {
