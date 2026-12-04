@@ -48,7 +48,7 @@ def main(action, *args):
             "role": "authenticated", "exp": int(time.time()) - 60,
         }, config["POCKETVERSE_SUPABASE_JWT_SECRET"], algorithm="HS256")
 
-    if action == "remove-test-job":
+    if action in {"job-state", "remove-test-job"}:
         from backend.config import Settings
         from backend.jobs import QUEUE_NAME
 
@@ -57,10 +57,15 @@ def main(action, *args):
             try:
                 job = Job.fetch(job_id, connection=redis, serializer=JSONSerializer)
             except NoSuchJobError:
+                if action == "job-state":
+                    raise
                 return {"removed": 0}
             if job.origin != QUEUE_NAME or job.kwargs.get("ownerId") != owner:
                 raise ValueError("Expected a job owned by the test account")
-            if job.get_status() not in {JobStatus.FAILED, JobStatus.FINISHED, JobStatus.CANCELED, JobStatus.STOPPED}:
+            status = job.get_status()
+            if action == "job-state":
+                return {"status": status.value, "errorCode": job.meta.get("pocketverse", {}).get("error", {}).get("code")}
+            if status not in {JobStatus.FAILED, JobStatus.FINISHED, JobStatus.CANCELED, JobStatus.STOPPED}:
                 raise ValueError("Test job is still active")
             job.delete()
             return {"removed": int(not redis.exists(Job.key_for(job_id)))}

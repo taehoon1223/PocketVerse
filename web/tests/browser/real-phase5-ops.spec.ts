@@ -136,14 +136,16 @@ test('P5-INT handles timeout, cancellation, worker loss, restart and Storage cle
         const staging = join(dataDir, 'gpu-staging');
         const before = { utc: new Date().toISOString(), originals: uploads(lostId), folders: await readdir(staging) };
         expect(before.originals).toHaveLength(1);
+        expect(admin('job-state', owner, lostId)).toMatchObject({ status: 'started' });
         await writeEvidence('worker-loss-before', { lostId, pendingId, before });
         operation('kill-worker');
         const killed = Date.now();
-        const lost = await wait(lostId, 'failed', 60_000);
-        const apiAt = Date.now();
+        const [[lost, apiAt], uiAt] = await Promise.all([
+            wait(lostId, 'failed', 60_000).then((job) => [job, Date.now()] as const),
+            expect(failedAlerts).toContainText('생성 중에 GPU 작업기가 멈췄어요.', { timeout: 60_000 }).then(() => Date.now()),
+        ]);
         expect(lost.error?.code).toBe('WORKER_LOST');
-        await expect(failedAlerts).toContainText('생성 중에 GPU 작업기가 멈췄어요.', { timeout: Math.max(1, 60_000 - (apiAt - killed)) });
-        const uiAt = Date.now();
+        expect(apiAt - killed).toBeLessThanOrEqual(60_000);
         expect(uiAt - killed).toBeLessThanOrEqual(60_000);
         await captureScreen(page, 'real-worker-lost');
         await expect(page.getByRole('button', { name: '다시 시도', exact: true })).toBeVisible();
@@ -154,10 +156,12 @@ test('P5-INT handles timeout, cancellation, worker loss, restart and Storage cle
         await release();
         operation('start');
         await acquire();
-        const recovered = { utc: new Date().toISOString(), originals: uploads(lostId), folders: await readdir(staging) };
+        const recovered = { utc: new Date().toISOString(), originals: uploads(lostId), folders: await readdir(staging),
+            rq: admin('job-state', owner, lostId) };
         expect(recovered.originals).toEqual([]);
         for (const folder of before.folders) expect(recovered.folders).not.toContain(folder);
         expect((await get(lostId)).error?.code).toBe('WORKER_LOST');
+        expect(recovered.rq).toEqual({ status: 'failed', errorCode: 'WORKER_LOST' });
         const continued = await wait(pendingId, 'succeeded');
         expect(uploads(pendingId)).toEqual([]);
         await writeEvidence('worker-loss', {
