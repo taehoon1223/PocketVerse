@@ -88,12 +88,20 @@ function Editor({ record }: { record: WorldRecord }) {
                 showLoadError(cause);
             }
         })();
-        return () => {
+        function dispose() {
             canvas.removeEventListener('webglcontextlost', showLoadError);
             controller.abort();
             engine.current = null;
             editInFlight.current = false;
             canvas.remove();
+        }
+        function onPageHide(event: PageTransitionEvent) {
+            if (!event.persisted) dispose();
+        }
+        window.addEventListener('pagehide', onPageHide);
+        return () => {
+            window.removeEventListener('pagehide', onPageHide);
+            dispose();
         };
     }, [source, attempt]);
 

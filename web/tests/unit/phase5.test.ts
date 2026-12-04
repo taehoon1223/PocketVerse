@@ -28,12 +28,21 @@ it('matches a trimmed and case-insensitive substring of an asset name', () => {
     expect(searchAssets(items, '별자리')).toEqual([]);
 });
 
-it('converts engine creation failures to the browser guidance', async () => {
-    create.mockRejectedValueOnce(new Error('Mock WebGL2 unavailable'));
+it('converts a named WebGL2 initialization failure to the browser guidance', async () => {
+    const failure = new Error('Mock WebGL2 unavailable');
+    failure.name = 'WebGL2UnavailableError';
+    create.mockRejectedValueOnce(failure);
     const result = createViewportEngine({ canvas: {} as HTMLCanvasElement, resolveAsset: () => ({ url: '' }) },
         new AbortController().signal);
     await expect(result).rejects.toBeInstanceOf(ViewportInitError);
     await expect(result).rejects.toThrow('이 브라우저에서는 3D 화면을 표시할 수 없어요.');
+});
+
+it('preserves other engine initialization failures', async () => {
+    const failure = new Error('Mock engine initialization failure');
+    create.mockRejectedValueOnce(failure);
+    await expect(createViewportEngine({ canvas: {} as HTMLCanvasElement, resolveAsset: () => ({ url: '' }) },
+        new AbortController().signal)).rejects.toBe(failure);
 });
 
 it('does not create an engine after the viewport closes', async () => {

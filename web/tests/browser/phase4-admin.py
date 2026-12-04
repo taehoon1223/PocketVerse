@@ -1,5 +1,7 @@
 """Local test-only DB checks and deletion of the P4 integration test data."""
+import hashlib
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -12,7 +14,7 @@ from dotenv import dotenv_values
 from psycopg.rows import dict_row
 
 
-root = Path(__file__).resolve().parents[3]
+root = Path(os.environ["POCKETVERSE_INT_REPO"]) if "POCKETVERSE_INT_REPO" in os.environ else Path(__file__).resolve().parents[3]
 config = dotenv_values(root / ".env")
 url = config["POCKETVERSE_SUPABASE_URL"]
 service = config["POCKETVERSE_SUPABASE_SERVICE_ROLE_KEY"]
@@ -58,6 +60,8 @@ def main(action, *args):
             return {"world": world, "objects": objects}
 
         owner = UUID(args[0])
+        if action == "uploads":
+            return [row["name"] for row in storage_rows(conn, owner, UUID(args[1]))]
         if action == "asset":
             conn.execute("set local role service_role")
             asset = UUID(args[1])
@@ -72,11 +76,27 @@ def main(action, *args):
 
         with httpx.Client(base_url=url, headers={"apikey": service, "Authorization": f"Bearer {service}"},
                           trust_env=False, timeout=10) as http:
+            if action == "storage-sha":
+                asset = UUID(args[1])
+                response = http.get(f"/storage/v1/object/authenticated/assets/{owner}/{asset}/model.ply")
+                if response.status_code != 200:
+                    raise RuntimeError("Could not read original asset")
+                return hashlib.sha256(response.content).hexdigest()
+            if action == "seed-orphan":
+                asset = UUID(args[1])
+                name = f"{owner}/{asset}/p5-int-test.bin"
+                response = http.post(f"/storage/v1/object/assets/{name}", content=b"p5-int cleanup fixture",
+                                     headers={"Content-Type": "application/octet-stream"})
+                if response.status_code != 200:
+                    raise RuntimeError("Could not create the cleanup fixture")
+                conn.execute("""UPDATE storage.objects SET created_at = now() - interval '1 hour'
+                    WHERE bucket_id = 'assets' AND name = %s""", (name,))
+                return {"assetId": asset}
             if action == "remove-upload":
                 return {"uploadsDeleted": delete_uploads(http, conn, owner, UUID(args[1]))}
             if action == "remove-b":
                 row = conn.execute("select email from auth.users where id = %s", (owner,)).fetchone()
-                if not row or not row["email"].startswith("p4-int-b-") or not row["email"].endswith("@example.test"):
+                if not row or not row["email"].startswith(("p4-int-b-", "p5-int-b-")) or not row["email"].endswith("@example.test"):
                     raise ValueError("Expected a test-owned B account")
                 uploads_deleted = delete_uploads(http, conn, owner, UUID(args[1]))
                 response = http.delete(f"/auth/v1/admin/users/{owner}")

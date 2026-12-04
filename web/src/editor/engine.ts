@@ -27,6 +27,9 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
     const release = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
     const destroy = () => {
         world.destroy();
+        if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
+            console.debug('PocketVerse editor engine destroyed');
+        }
         queueMicrotask(() => release?.loseContext());
     };
     if (signal.aborted) {

@@ -9,19 +9,21 @@ import { PNG } from 'pngjs';
 import type { WorldDocument } from '@pocketverse/engine';
 import { dataDir, evidenceDir } from '../../playwright.config';
 import type { AssetDetail, AssetSummary, GpuStatus, InputMode, Job, Quality, WorldRecord } from '../../src/contracts';
-import { cameraDelta, createWorld, editor, inspector, saveButton, setNumber, state, toolbar, transformDeltas } from './world-browser-helpers';
+import { cameraDelta, createWorld, editor, frames, inspector, saveButton, setNumber, state, toolbar, transformDeltas } from './world-browser-helpers';
 
 test.use({ trace: 'off', reducedMotion: 'reduce' });
 
 const prefix = '/api/v1';
+const phase5Repo = process.env.POCKETVERSE_INT_REPO;
 const newAccount = (label: 'a' | 'b') => ({
-    email: `p4-int-${label}-${randomUUID()}@example.test`, password: randomUUID(),
+    email: `${phase5Repo ? 'p5' : 'p4'}-int-${label}-${randomUUID()}@example.test`, password: randomUUID(),
 });
 type Account = ReturnType<typeof newAccount>;
 type Session = { access_token: string; user: { id: string } };
 type StoredSession = Session & { expires_at: number };
 const adminPath = fileURLToPath(new URL('./phase4-admin.py', import.meta.url));
-const pythonPath = fileURLToPath(new URL('../../../backend/.venv/Scripts/python.exe', import.meta.url));
+const pythonPath = phase5Repo ? join(phase5Repo, 'backend/.venv/Scripts/python.exe') :
+    fileURLToPath(new URL('../../../backend/.venv/Scripts/python.exe', import.meta.url));
 
 function admin<T>(action: string, ...ids: string[]) {
     return JSON.parse(execFileSync(pythonPath, [adminPath, action, ...ids], { encoding: 'utf8' })) as T;
@@ -33,7 +35,7 @@ async function artifact(name: string, value: unknown) {
 }
 
 async function screenshot(page: Page, name: string) {
-    const directory = join(evidenceDir, 'screenshots');
+    const directory = join(evidenceDir, phase5Repo ? 'screens' : 'screenshots');
     await mkdir(directory, { recursive: true });
     await page.screenshot({ path: join(directory, name + '.png'), animations: 'disabled', fullPage: true });
 }
@@ -170,6 +172,7 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await authenticate(page, aAccount, '로그인');
     await expect(page).toHaveURL(/\/assets$/);
     const a = await settingsSession(page);
+    if (phase5Repo) await writeFile(join(phase5Repo, '.data/int-review-account.json'), JSON.stringify(aAccount));
     await screenshot(page, '02-reauthenticated');
 
     const fig = 'fig-explorer';
@@ -222,15 +225,15 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await screenshot(page, '04-preview');
     await page.goto('/worlds');
 
-    const create = async (client: APIRequestContext, session: Session, name: string, quality: Quality) => {
+    const create = async (client: APIRequestContext, session: Session, name: string, quality: Quality, label = name) => {
         const queued = await json<{ jobId: string }>(await client.post(prefix + '/generations', {
             headers: bearer(session), multipart: {
                 image: { name: name + '.png', mimeType: 'image/png', buffer: await readFile(join(phase1, 'inputs', name + '.png')) },
-                mode: mode(name), quality, name, seed: '42',
+                mode: mode(name), quality, name: label, seed: '42',
             },
         }), 202);
         const job = await awaitJob(client, session, queued.jobId);
-        jobs[name] = job;
+        jobs[label] = job;
         await artifact('generation', jobs);
         return job;
     };
@@ -244,7 +247,21 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     const b = await settingsSession(bPage);
     await artifact('accounts', { a: a.user.id, b: b.user.id });
     const bJob = await create(http, b, watering, 'low');
-    const allA = [figJob.assetId!, donutJob.assetId!, mixerJob.assetId!];
+    const extra = 'obj-watering-can Medium';
+    const ultra = 'food-donut Ultra';
+    const extraJob = phase5Repo ? await create(http, a, watering, 'medium', extra) : undefined;
+    const ultraJob = phase5Repo ? await create(http, a, donut, 'ultra', ultra) : undefined;
+    const additional = phase5Repo ? [extra, ultra] : [];
+    const sharedJobs = [figJob, donutJob, ...(extraJob && ultraJob ? [extraJob, ultraJob] : [])];
+    const allA = [...sharedJobs, mixerJob].map((job) => job.assetId!);
+    if (phase5Repo) {
+        const successUploads = [...sharedJobs, mixerJob, bJob].map((job) => ({
+            jobId: job.jobId,
+            objects: admin<string[]>('uploads', job === bJob ? b.user.id : a.user.id, job.jobId),
+        }));
+        await artifact('uploads-success', successUploads);
+        for (const { objects } of successUploads) expect(objects).toEqual([]);
+    }
 
     await createWorld(page, 'Phase 4 통합 검증 월드', '방');
     const worldUrl = page.url();
@@ -253,7 +270,7 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     const worldApi = prefix + path;
     const getWorld = () => http.get(worldApi, { headers: bearer(a) });
     await artifact('review-world', { worldId });
-    for (const name of [fig, donut, mixer]) {
+    for (const name of [fig, donut, mixer, ...additional]) {
         await editor(page).getByRole('button', { name: name + ' 추가', exact: true }).click();
         await expect(saveButton(page)).toBeEnabled();
     }
@@ -330,25 +347,110 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     const token = new URL(shareUrl).pathname.split('/').at(-1)!;
     const anonymous = await browser.newContext();
     const viewer = await anonymous.newPage();
+    let recordViewerRequests = true;
+    const viewerFiles: { route: string; status: number }[] = [];
+    let viewerStorageRequests = 0;
+    viewer.on('request', (request) => {
+        if (recordViewerRequests && new URL(request.url()).port === '54321') viewerStorageRequests++;
+    });
+    viewer.on('response', (response) => {
+        const route = new URL(response.url()).pathname;
+        if (recordViewerRequests && route.includes('/assets/') && route.startsWith(prefix + '/')) {
+            viewerFiles.push({ route: route.replace(token, '<token>'), status: response.status() });
+        }
+    });
     await viewer.goto(shareUrl);
     await expect(viewer.getByRole('heading', { name: latestName })).toBeVisible();
     await expect(viewer.getByText(/드래그하여 회전/)).toBeVisible();
     await expect(viewer.getByRole('toolbar')).toHaveCount(0);
     await expect(viewer.getByRole('button', { name: '저장', exact: true })).toHaveCount(0);
     const viewerHardware = await hardware(viewer, '공유 월드 3D 뷰어');
+    expect((await state(viewer)).objects).toHaveLength(sharedJobs.length);
+    expect(viewerStorageRequests).toBe(0);
+    expect(viewerFiles).toEqual(expect.arrayContaining(sharedJobs.map(({ assetId }) => ({
+        route: `${prefix}/shared/<token>/assets/${assetId}/ply`, status: 200,
+    }))));
+    expect(viewerFiles).toHaveLength(sharedJobs.length);
+    recordViewerRequests = false;
     await screenshot(viewer, '07-anonymous-viewer');
     const sharedPath = new URL(prefix + '/shared/' + token, page.url()).href;
-    const shared = await json<SharedWorld>(await anonymous.request.get(sharedPath));
+    const sharedResponse = await anonymous.request.get(sharedPath);
+    const shared = await json<SharedWorld>(sharedResponse);
     expect(JSON.stringify(shared)).not.toMatch(/"ownerId"|"owner_id"|"urlsExpireAt"|@example\.test/i);
     expect(JSON.stringify(shared)).not.toContain(a.user.id);
-    expect(Object.keys(shared.assets).sort()).toEqual([figJob.assetId, donutJob.assetId].sort());
+    expect(Object.keys(shared.assets).sort()).toEqual(sharedJobs.map((job) => job.assetId).sort());
     expect(shared.assets[mixerJob.assetId!]).toBeUndefined();
     expect(shared.world).toEqual(afterRemoval.world);
     for (const [id, { urls }] of Object.entries(shared.assets)) {
         expect(urls).toEqual(Object.fromEntries(['ply', 'preview', 'thumbnail'].map((kind) =>
             [kind, `${prefix}/shared/${token}/assets/${id}/${kind}`])));
     }
-    const sharedPly = new URL(shared.assets[figJob.assetId!].urls.ply, sharedPath).href;
+    const checks = [a.user.id, 'owner_id', aAccount.email, 'storage/v1', '/object/', '54321'];
+    const leakCounts = Object.fromEntries(checks.map((search, index) =>
+        [`check${index + 1}`, Number(JSON.stringify([shared, sharedResponse.headers()]).includes(search))]));
+    const sharedFiles = [];
+    const renderedDifferences = [];
+    if (phase5Repo) {
+        await frames(viewer);
+        const original = PNG.sync.read(await viewerHardware.canvas.screenshot());
+        for (const { instanceId } of shared.world.objects) {
+            await viewer.route(sharedPath, async (route) => {
+                const response = await route.fetch();
+                await route.fulfill({ response, json: { ...shared, world: { ...shared.world,
+                    objects: shared.world.objects.map((object) =>
+                        object.instanceId === instanceId ? { ...object, visible: false } : object),
+                } } });
+            });
+            try {
+                await viewer.reload();
+                await expect(viewer.getByText(/드래그하여 회전/)).toBeVisible({ timeout: 30_000 });
+                await frames(viewer);
+                const hidden = PNG.sync.read(await viewerHardware.canvas.screenshot());
+                let changed = 0;
+                for (let index = 0; index < original.data.length; index += 4) {
+                    const difference = Math.abs(original.data[index] - hidden.data[index]) +
+                        Math.abs(original.data[index + 1] - hidden.data[index + 1]) +
+                        Math.abs(original.data[index + 2] - hidden.data[index + 2]);
+                    if (difference > 35) changed++;
+                }
+                expect(changed).toBeGreaterThan(100);
+                renderedDifferences.push({ instanceId, changed });
+            } finally {
+                await viewer.unroute(sharedPath);
+            }
+        }
+    }
+    const digests = [];
+    for (const [assetId, { urls }] of Object.entries(shared.assets)) {
+        for (const [kind, url] of Object.entries(urls)) {
+            const file = await anonymous.request.get(new URL(url, sharedPath).href, { maxRedirects: 0 });
+            expect(file.status()).toBe(200);
+            const headers = file.headers();
+            expect(headers['cache-control']).toBe('no-store');
+            expect(headers['content-type']).toBe({
+                ply: 'application/octet-stream', preview: 'image/png', thumbnail: 'image/webp',
+            }[kind]);
+            for (const [index, search] of checks.entries()) {
+                leakCounts[`check${index + 1}`] += Number(JSON.stringify(headers).includes(search));
+            }
+            const body = await file.body();
+            expect(Number(headers['content-length'])).toBe(body.length);
+            if (kind === 'ply' && phase5Repo) {
+                const owner = await http.get(prefix + '/assets/' + assetId + '/ply', { headers: bearer(a) });
+                expect(owner.status()).toBe(200);
+                const digest = createHash('sha256').update(body).digest('hex');
+                expect(headers.etag).toBe(owner.headers().etag);
+                expect(headers['x-content-sha256']).toBe(digest);
+                expect(owner.headers()['x-content-sha256']).toBe(digest);
+                expect(admin('storage-sha', a.user.id, assetId)).toBe(digest);
+                if (assetId === ultraJob?.assetId) expect(body.length).toBeGreaterThan(17_000_000);
+                digests.push({ assetId, bytes: body.length, contentLength: Number(headers['content-length']), sha256: digest });
+            }
+            if (assetId === figJob.assetId) sharedFiles.push({ kind, url: new URL(url, sharedPath).href });
+            await file.dispose();
+        }
+    }
+    expect(Object.values(leakCounts)).toEqual(checks.map(() => 0));
     for (const [method, endpoint] of [['PUT', path], ['GET', '/assets/' + figJob.assetId]]) {
         const response = await anonymous.request.fetch(new URL(prefix + endpoint, page.url()).href, { method });
         await capture('anonymous', method, endpoint, response, 401);
@@ -359,10 +461,14 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await expect(viewer.getByRole('heading', { name: '링크가 없거나 더 이상 공유되지 않아요' })).toBeVisible();
     await screenshot(viewer, '08-revoked');
     await capture('anonymous', 'GET', '/shared/<revoked>', await anonymous.request.get(sharedPath), 404);
-    const revokedFile = await anonymous.request.get(sharedPly);
-    await capture('anonymous', 'GET', '/shared/<revoked>/assets/<asset>/ply', revokedFile, 404);
+    const revoked = {};
+    for (const { kind, url } of sharedFiles) {
+        const file = await anonymous.request.get(url);
+        await capture('anonymous', 'GET', `/shared/<revoked>/assets/<asset>/${kind}`, file, 404);
+        Object.assign(revoked, { [kind]: file.status() });
+    }
     await artifact('share-evidence', {
-        assetIds: Object.keys(shared.assets), explicitOwnerFields: 0, afterRevokeFileStatus: revokedFile.status(),
+        assetIds: Object.keys(shared.assets), leakCounts, digests, revoked, viewerFiles, viewerStorageRequests, renderedDifferences,
         renderer: viewerHardware.renderer,
     });
     await anonymous.close();
@@ -374,13 +480,13 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await authenticate(bPage, bAccount, '로그인');
     const bSession = await settingsSession(bPage);
     await expect(bPage.getByRole('heading', { name: watering })).toBeVisible();
-    for (const name of [fig, donut, mixer]) await expect(bPage.getByRole('heading', { name, exact: true })).toHaveCount(0);
+    for (const name of [fig, donut, mixer, ...additional]) await expect(bPage.getByRole('heading', { name, exact: true })).toHaveCount(0);
     await screenshot(bPage, '09-B-library');
     await bPage.goto(new URL('/worlds', worldUrl).href);
     await expect(bPage.getByRole('heading', { name: '아직 월드가 없어요' })).toBeVisible();
     await screenshot(bPage, '10-B-world-list');
     await bPage.goto(worldUrl);
-    await expect(bPage.getByRole('alert')).toContainText('요청한 항목을 찾을 수 없어요.');
+    await expect(bPage.getByRole('heading', { name: '월드를 찾을 수 없어요' })).toBeVisible();
     const ab = '/assets/' + figJob.assetId;
     const generation = '/generations/' + figJob.jobId;
     const beforeIsolation = await json<WorldRecord>(await getWorld());
@@ -483,5 +589,5 @@ test('P4-INT real service: two owners, generation, revision, sharing and isolati
     await share.getByRole('button', { name: '링크 만들기' }).click();
     const reviewShare = await share.getByLabel('공유 링크').inputValue();
     await writeFile(join(evidenceDir, 'review-share-url.txt'), reviewShare + '\n');
-    await artifact('review-world', { worldId, retainedAssetIds: [figJob.assetId, donutJob.assetId] });
+    await artifact('review-world', { worldId, retainedAssetIds: sharedJobs.map((job) => job.assetId) });
 });
