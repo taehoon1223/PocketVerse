@@ -96,7 +96,7 @@ try {
 
     $state = (Invoke-RestMethod $health -TimeoutSec 3).gpuWorker
     if ($state -ne 'offline' -and -not (Get-ManagedProcess 'gpu-worker')) {
-        $heartbeatPid = & $backendPython -c 'import json; from backend.config import Settings; from backend.jobs import WORKER_KEY; redis = Settings.from_env().redis_connection(); print(json.loads(redis.get(WORKER_KEY) or "{}").get("pid") or 0)'
+        $heartbeatPid = & $backendPython -c "import json; from backend.config import Settings; from backend.jobs import WORKER_KEY; redis = Settings.from_env().redis_connection(); print(json.loads(redis.get(WORKER_KEY) or '{}').get('pid') or 0)"
         if ($LASTEXITCODE) { throw 'Could not identify the GPU worker heartbeat.' }
         if ($heartbeatPid -eq '0' -or -not (Get-Process -Id $heartbeatPid -ErrorAction SilentlyContinue)) {
             Wait-Ready 'previous GPU lease' "$health (Redis heartbeat expiry)" 0 {
@@ -125,7 +125,7 @@ try {
     if (-not (Get-NetTCPConnection -State Listen -LocalPort 5173 -ErrorAction SilentlyContinue)) {
         $vite = Join-Path $repo 'web/node_modules/vite/bin/vite.js'
         if (-not (Test-Path -LiteralPath $vite)) { throw 'Run scripts/setup.ps1 to install Vite.' }
-        $frontend = & $backendPython -c 'import json; from backend.config import Settings, REPO_ROOT; from dotenv import dotenv_values; print(json.dumps([Settings.from_env().supabase_url, dotenv_values(REPO_ROOT / ".env").get("POCKETVERSE_SUPABASE_ANON_KEY")]))' | ConvertFrom-Json
+        $frontend = & $backendPython -c "import json; from backend.config import Settings, REPO_ROOT; from dotenv import dotenv_values; print(json.dumps([Settings.from_env().supabase_url, dotenv_values(REPO_ROOT / '.env').get('POCKETVERSE_SUPABASE_ANON_KEY')]))" | ConvertFrom-Json
         if ($LASTEXITCODE -ne 0) { throw 'Could not read local web configuration.' }
         if (-not $env:VITE_SUPABASE_URL) { $env:VITE_SUPABASE_URL = $frontend[0] }
         if (-not $env:VITE_SUPABASE_ANON_KEY) { $env:VITE_SUPABASE_ANON_KEY = $frontend[1] }

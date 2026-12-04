@@ -18,7 +18,7 @@ function Get-ManagedProcess($name) {
 
 function Release-GpuLock {
     $owner = Join-Path $gpuLock 'owner.txt'
-    if ((Test-Path -LiteralPath $owner) -and (Get-Content -LiteralPath $owner -Raw) -eq $repo) {
+    if ((Get-Content -LiteralPath $owner -Raw -ErrorAction SilentlyContinue) -eq $repo) {
         Remove-Item -LiteralPath $owner
         Remove-Item -LiteralPath $gpuLock
     }
@@ -30,7 +30,8 @@ function Stop-ManagedProcess($name) {
         # Windows venv launchers also have a child Python process.
         & taskkill.exe /PID $process.Id /T /F | Out-Null
         if ($LASTEXITCODE -ne 0 -and (Get-ManagedProcess $name)) { throw "Could not stop $name." }
-        $process.WaitForExit(5000) | Out-Null
+        if (-not $process.WaitForExit(5000)) { throw "$name did not exit." }
+        Write-Host "Stopped $name (PID $($process.Id))."
     }
     if ($name -eq 'gpu-worker') { Release-GpuLock }
     $file = Join-Path $logs "$name.pid"
