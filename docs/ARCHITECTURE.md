@@ -106,6 +106,10 @@ class PocketWorld {
 - **읽기 전용 보기 (P4-WEB, 2026-12-03):**
   - `PocketWorldOptions.readOnly?: boolean`. `true`이면 궤도 회전과 확대·축소만 받고, 이동·선택·Gizmo·편집 그리드를 끈다.
   - 공유 뷰어 `/s/:token`이 쓴다. 환경과 카메라는 `loadWorldState`로 복원한다. 구현 위치는 `engine/src/pocket-world.ts`다.
+- **WebGL2 미지원 (P5-ENGINE, 2026-12-04):**
+  - `PocketWorld.create`는 WebGL2 장치를 만들지 못하면 `name === 'WebGL2UnavailableError'`인 `Error`로 거부한다. 원래 예외는 `cause`에 남는다.
+  - 웹은 `error instanceof Error && error.name === 'WebGL2UnavailableError'`로 판별하고, 계약 §8 문구를 보여준다.
+  - 장치는 PlayCanvas 2.24.3 `framework/application.js`의 기본 장치 옵션(`alpha: false`, `navigator.xr`이 있으면 `xrCompatible`)을 그대로 따라 엔진이 먼저 만든다. `webgl-graphics-device.js`는 WebGL2 컨텍스트가 없으면 `Error('WebGL not supported')`를 던진다.
 - `transformChanged`는 Gizmo 드래그 **시작/종료 시점의 before/after**를 담아 Phase 3 Undo/Redo 명령 스택이 그대로 쓸 수 있게 한다.
 - `resolveAsset`은 Phase 2 이후 API 응답(`GET /assets/{id}`, `GET /shared/{token}`의 `assets` 맵)이 URL과 `normalization`을 한 번에 주는 구조와 맞춘 단일 resolver다. (P1-ENGINE 리뷰, 2026-12-02 확정: `resolveAssetUrl` + `resolveNormalization` 두 개를 통합)
 
@@ -143,7 +147,19 @@ class PocketWorld {
 ### D8. 렌더링 리소스 관리
 - `assetId`당 PlayCanvas `Asset` 1개, 참조 카운트로 공유. 0이 되면 unload/remove.
 - `destroy()` 및 오브젝트 삭제 후 GPU 메모리가 회수되는지 측정한다.
-- SOG 압축(`splat-transform`)은 PLY 기본 렌더링 검증 후 Phase 5에서 도입한다.
+- SOG 압축(`splat-transform`)은 PLY 기본 렌더링 검증 후 Phase 5에서 검토한다.
+- **SOG 결정 (Coordinator, 2026-12-04): 도입 보류.** 근거는 `docs/benchmarks/PHASE5_SOG_REVIEW.md`이고, 사전에 정한 기준은 `P5-CONTRACT.md` §11이다.
+  - 통과한 기준:
+    - 라이선스 MIT, 버전 3.13.1 고정
+    - Medium 변환 0.69–1.04초
+    - 크기가 PLY의 16.65–18.60%
+    - 전경 PSNR 42.14–46.58 dB
+    - 엔진 단독 1080p 9회 모두 기준 충족
+  - 미달한 기준: 내려받기부터 첫 프레임까지의 시간. Medium 5개 중 2개의 로컬 중앙값이 PLY보다 13.7 ms, 10.1 ms 길었다(각 3회).
+  - 이 차이는 약 150 ms 중 10 ms 수준이고 표본이 3회라서 측정 잡음과 구분하기 어렵다. 하지만 기준은 측정 전에 정했으므로 결과를 보고 기준을 바꾸지 않는다.
+  - 지금은 127.0.0.1 로컬 전용이다. 그래서 파일이 작아져도 내려받는 시간 이득이 거의 없다.
+  - 다시 검토할 시점은 원격 배포를 검토할 때(공개 서비스 권한 확인 뒤)다. 그때는 원격 네트워크 조건에서 첫 프레임을 더 많은 반복으로 측정한다.
+  - 원본 PLY는 계속 정본이다(D5). `@playcanvas/splat-transform`은 엔진의 검토용 개발 의존성으로만 남는다.
 
 ## 4. 데이터 흐름 (Phase 2 이후)
 
