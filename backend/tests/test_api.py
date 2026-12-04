@@ -152,10 +152,12 @@ def queued_job(client, image_bytes, fake_redis):
     (JobStatus.STOPPED, {"error": {"code": "GPU_OOM", "message": "fixture error"}}, None, "failed", "INTERNAL"),
     (JobStatus.CANCELED, {}, None, "canceled", None),
 ])
-def test_status_mapping(client, fake_queue, queued_job, rq_status, meta, exc, api_status, error_code):
+def test_status_mapping(client, fake_redis, fake_queue, queued_job, rq_status, meta, exc, api_status, error_code):
     job = queued_job
     if rq_status != JobStatus.QUEUED:
         fake_queue.remove(job)
+    if rq_status == JobStatus.STARTED:
+        fake_redis.set(WORKER_KEY, json.dumps(fixture_worker_status(job.id)))
     job.set_status(rq_status)
     job.meta["pocketverse"] = meta
     job.save_meta()
@@ -197,8 +199,7 @@ def test_cancel_queued(client, queued_job, fake_queue, own_storage_objects):
     assert response.content == b""
     assert fake_queue.count == 0
     assert client.get(url).json()["status"] == "canceled"
-    owner = queued_job.kwargs["ownerId"]
-    assert own_storage_objects("uploads") == [f"{owner}/{queued_job.id}/original.png"]
+    assert own_storage_objects("uploads") == []
     assert_error(client.delete(url), 409, "JOB_NOT_CANCELABLE")
 
 
@@ -281,6 +282,11 @@ def test_metadata_file_key_cannot_escape_asset_folder(client, fixture_asset, sup
     assert supabase_http.get(response.headers["location"]).content == ply
 
 
+def fixture_worker_status(job_id):
+    return {"state": "busy", "pid": 42, "startedAt": ISO_TIME, "updatedAt": ISO_TIME, "modelLoaded": True,
+            "memoryFraction": 0.78, "optimize": True, "lowVram": False, "currentJobId": job_id, "device": "fixture"}
+
+
 def test_worker_and_health_states(client, fake_redis):
     assert client.get(f"{API}/system/gpu").json() == {"worker": {"state": "offline"}, "queue": {"queued": 0, "max": 1}}
     assert client.get(f"{API}/health").json() == {"status": "ok", "redis": "ok", "storage": "ok", "gpuWorker": "offline"}
@@ -309,7 +315,7 @@ def test_health_reports_storage_and_redis_unavailable(client, fake_redis_server,
     assert client.get(f"{API}/health").json() == {
         "status": "degraded", "redis": "unavailable", "storage": "unavailable", "gpuWorker": "unknown",
     }
-    assert_error(client.get(f"{API}/system/gpu"), 500, "INTERNAL")
+    assert_error(client.get(f"{API}/system/gpu"), 503, "SERVICE_UNAVAILABLE")
 
 
 def test_openapi_snapshot(client):

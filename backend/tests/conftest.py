@@ -1,10 +1,14 @@
 import hashlib
 import json
+import os
+import re
 from datetime import datetime
 from io import BytesIO
+from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
 import pytest
+from dotenv import dotenv_values
 from fakeredis import FakeRedis, FakeServer
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -13,7 +17,7 @@ from rq import Queue
 from rq.serializers import JSONSerializer
 
 from backend.app import create_app
-from backend.config import Settings
+from backend.config import REPO_ROOT, Settings
 from backend.contracts import ASSET_VALIDATOR
 from backend.jobs import QUEUE_NAME
 from backend.tests.supabase_fixtures import as_role, headers, supabase, supabase_http, users
@@ -128,3 +132,32 @@ def fixture_asset(supabase, supabase_http, users, fixture_cleanup):
         return asset_id, meta, ply
 
     return publish
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    local = dotenv_values(REPO_ROOT / ".env")
+    secret_names = ("SUPABASE_DB_URL", "SUPABASE_DB_PASSWORD", "SUPABASE_SERVICE_ROLE_KEY",
+                    "SUPABASE_JWT_SECRET", "SUPABASE_ANON_KEY", "REDIS_URL", "TEST_REDIS_URL")
+    secrets = set()
+    for name in secret_names:
+        key = f"POCKETVERSE_{name}"
+        for value in (local.get(key), os.environ.get(key)):
+            if value:
+                secrets.add(value)
+                if name.endswith("_URL") and (password := urlsplit(value).password):
+                    secrets.add(unquote(password))
+
+    def redact(output):
+        for value in sorted(secrets, key=len, reverse=True):
+            output = output.replace(value, "[redacted]")
+        return re.sub(r"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+", "[redacted JWT]", output)
+
+    if report.longrepr:
+        rendered = str(report.longrepr)
+        redacted = redact(rendered)
+        if rendered != redacted:
+            report.longrepr = redacted
+    report.sections[:] = [(name, redact(output)) for name, output in report.sections]
+    return report

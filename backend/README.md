@@ -23,7 +23,28 @@ curl.exe -H "Authorization: Bearer $accessToken" 'http://127.0.0.1:8000/api/v1/o
 
 `$accessToken`에는 Supabase Auth 로그인으로 받은 사용자 액세스 토큰을 넣는다. `/health`와 공유 링크 조회는 익명으로 호출할 수 있다. `/health`는 Redis와 Supabase Storage에 연결할 수 있으면 `status: ok`를 반환한다. 워커가 상태를 게시하면 `/api/v1/system/gpu`에서 스키마로 검증한 상태와 대기열 길이를 확인할 수 있다.
 
-World를 저장할 때 최신 레코드의 `ETag`를 `If-Match`로 보낸다. Asset 응답의 파일 URL은 600초 동안 유효하다. 공유를 폐기하면 동일한 공유 링크로 새 URL을 발급받을 수 없다. 기존에 발급된 파일 URL에는 각 URL의 만료 시각이 적용된다.
+World를 저장할 때 최신 레코드의 `ETag`를 `If-Match`로 보낸다. Asset 응답의 파일 URL은 600초 동안 유효하다. 공유 응답의 파일 경로는 익명 백엔드 프록시로 연결된다. 공유를 폐기하면 다음 파일 요청부터 HTTP 404가 반환된다.
+
+## Windows 전체 실행
+
+```powershell
+& 'scripts/setup.ps1'
+& 'scripts/start-pocketverse.ps1'
+& 'scripts/stop-pocketverse.ps1'
+```
+
+설정 스크립트는 backend와 GPU 작업기의 가상 환경을 만들고 engine 및 web 의존성을 설치한다. 최초 실행 때 루트 `.env`와 로컬 Supabase 자격 증명을 준비한다. GPU 가중치 준비는 [GPU 작업기 안내](../gpu_worker/README.md)를 따른다.
+
+시작 스크립트는 리스너의 루프백 바인딩을 확인한 뒤 주소를 출력하고, 서비스 로그와 프로세스 ID를 `.data/logs/`에 기록한다. GPU 작업기를 띄우기 전에 공용 GPU 잠금을 최대 15분 기다린다. 준비 확인이 끝나면 잠금을 반환한다. `stop-pocketverse.ps1 -IncludeDocker`는 Compose의 Redis와 Supabase도 중지하고 볼륨을 보존한다.
+
+## Storage 정리
+
+```powershell
+& 'backend/.venv/Scripts/python.exe' -m backend.cleanup
+& 'backend/.venv/Scripts/python.exe' -m backend.cleanup --apply
+```
+
+첫 번째 명령은 대상 건수와 ID를 표시한다. `--apply`는 10분이 지난 고아 및 종료 작업의 업로드 원본과 `JOB_TIMEOUT_S + 10분`이 지난 고아 Asset 파일을 삭제한다. 파일이 빠진 Asset 행은 보고한다. Redis에 연결하지 못하면 삭제 전 오류로 종료한다. 두 명령은 루트 `.env`에서 서비스 역할 자격 증명을 읽는다.
 
 ## 검증
 

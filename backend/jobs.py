@@ -1,6 +1,9 @@
+import logging
+
 from threading import Lock
 from uuid import uuid4
 
+import httpx
 from redis import Redis
 from redis.exceptions import WatchError
 from rq import Queue
@@ -25,6 +28,9 @@ REQUEST_VALIDATOR = job_validator("request")
 WORKER_VALIDATOR = job_validator("workerStatus")
 JOB_ERROR_VALIDATOR = job_validator("jobError")
 INTERNAL_JOB_ERROR = {"code": "INTERNAL", "message": "Generation failed."}
+
+
+LOST_JOB_ERROR = {"code": "WORKER_LOST", "message": "생성 중에 GPU 작업기가 멈췄어요. 다시 시도해 주세요."}
 
 
 class GenerationQueue:
@@ -68,6 +74,11 @@ class GenerationQueue:
     def get(self, owner_id: str, job_id: str) -> JobDetails:
         job = self._fetch(owner_id, uuid_id(job_id))
         status = job.get_status(refresh=False)
+        lost = self.worker_lost(job)
+        if lost:
+            # A worker can finish between fetching the job and reading its lease.
+            job = self._fetch(owner_id, job.id)
+            status = job.get_status(refresh=False)
         meta = job.meta.get("pocketverse")
         meta = meta if isinstance(meta, dict) else {}
         stage = meta.get("stage")
@@ -80,7 +91,10 @@ class GenerationQueue:
             api_status = "queued"
             position = job.get_position()
         elif status == JobStatus.STARTED:
-            stage = api_status = stage or "preprocessing"
+            if not lost:
+                stage = api_status = stage or "preprocessing"
+            else:
+                api_status, error = "failed", LOST_JOB_ERROR
         elif status == JobStatus.FINISHED:
             api_status = "succeeded"
             progress = 1
@@ -97,7 +111,9 @@ class GenerationQueue:
                 else:
                     result = job.latest_result()
                     traceback = result.exc_string if result is not None else job.exc_info
-                    if "JobTimeoutException" in (traceback or ""):
+                    if (traceback or "").startswith("Moved to FailedJobRegistry, due to AbandonedJobError, at "):
+                        error = LOST_JOB_ERROR
+                    elif "JobTimeoutException" in (traceback or ""):
                         error = {"code": "JOB_TIMEOUT", "message": "Generation exceeded its time limit."}
         elif status == JobStatus.CANCELED:
             api_status = "canceled"
@@ -124,10 +140,18 @@ class GenerationQueue:
                     pipe.multi()
                     job.cancel(pipeline=pipe)
                     pipe.execute()
-                    return
+                    break
                 except (WatchError, InvalidJobOperation):
                     pipe.reset()
                     continue
+
+        try:
+            self.storage.delete_objects("uploads", [f"{owner_id}/{job_id}/original.{job.kwargs['inputExt']}"])
+        except httpx.HTTPError:
+            logging.getLogger(__name__).warning("Could not remove original job=%s bucket=uploads", job_id)
+
+    def worker_lost(self, job: Job) -> bool:
+        return job.get_status(refresh=False) == JobStatus.STARTED and self.worker_status().get("currentJobId") != job.id
 
     def worker_status(self) -> dict:
         raw = self.redis.get(WORKER_KEY)
