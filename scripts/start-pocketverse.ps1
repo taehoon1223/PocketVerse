@@ -30,6 +30,34 @@ function Assert-DockerPorts($composeArgs) {
     }
 }
 
+function Acquire-GpuLock {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $gpuLock) | Out-Null
+    $deadline = (Get-Date).AddMinutes(15)
+    $reported = $false
+    while ($true) {
+        try {
+            New-Item -ItemType Directory -Path $gpuLock | Out-Null
+            break
+        } catch {
+            if ($_.FullyQualifiedErrorId -notlike 'DirectoryExist,*') { throw }
+            if ((Get-Date) -ge $deadline) { throw "Timed out waiting for the GPU startup lock at $gpuLock." }
+            if (-not $reported) {
+                Write-Host "Waiting for the shared GPU startup lock at $gpuLock."
+                $reported = $true
+            }
+            Start-Sleep -Seconds 1
+        }
+    }
+    $owner = Join-Path $gpuLock 'owner.txt'
+    try {
+        [IO.File]::WriteAllText($owner, $repo)
+    } catch {
+        if (Test-Path -LiteralPath $owner) { Remove-Item -LiteralPath $owner }
+        Remove-Item -LiteralPath $gpuLock
+        throw
+    }
+}
+
 function Start-ManagedProcess($name, $executable, [string[]]$arguments, $directory) {
     $process = Start-Process -FilePath $executable -ArgumentList $arguments -WorkingDirectory $directory `
         -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logs "$name.out.log") `
@@ -106,12 +134,12 @@ try {
         }
     }
     if ($state -eq 'offline' -and -not (Get-ManagedProcess 'gpu-worker')) {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $gpuLock) | Out-Null
-        New-Item -ItemType Directory -Path $gpuLock | Out-Null
-        [IO.File]::WriteAllText((Join-Path $gpuLock 'owner.txt'), $repo)
+        Acquire-GpuLock
         $acquiredGpuLock = $true
         Write-Host "GPU startup lock acquired at $gpuLock"
-        Start-ManagedProcess 'gpu-worker' $gpuPython @('-m','gpu_worker.worker') $repo
+        if ((Invoke-RestMethod $health -TimeoutSec 3).gpuWorker -eq 'offline') {
+            Start-ManagedProcess 'gpu-worker' $gpuPython @('-m','gpu_worker.worker') $repo
+        }
     }
     Wait-Ready 'gpu-worker' "$health (Redis heartbeat)" 0 {
         (Invoke-RestMethod $health -TimeoutSec 3).gpuWorker -in @('ready','busy')

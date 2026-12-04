@@ -35,7 +35,7 @@ World를 저장할 때 최신 레코드의 `ETag`를 `If-Match`로 보낸다. As
 
 설정 스크립트는 backend와 GPU 작업기의 가상 환경을 만들고 engine 및 web 의존성을 설치한다. 최초 실행 때 루트 `.env`와 로컬 Supabase 자격 증명을 준비한다. GPU 가중치 준비는 [GPU 작업기 안내](../gpu_worker/README.md)를 따른다.
 
-시작 스크립트는 리스너의 루프백 바인딩을 확인한 뒤 주소를 출력하고, 서비스 로그와 프로세스 ID를 `.data/logs/`에 기록한다. GPU 작업기는 공용 GPU 잠금을 획득한 뒤 시작하며 준비 확인이 끝나면 잠금을 반환한다. `stop-pocketverse.ps1 -IncludeDocker`는 Compose의 Redis와 Supabase도 중지하고 볼륨을 보존한다.
+시작 스크립트는 리스너의 루프백 바인딩을 확인한 뒤 주소를 출력하고, 서비스 로그와 프로세스 ID를 `.data/logs/`에 기록한다. GPU 작업기를 띄우기 전에 공용 GPU 잠금을 최대 15분 기다린다. 준비 확인이 끝나면 잠금을 반환한다. `stop-pocketverse.ps1 -IncludeDocker`는 Compose의 Redis와 Supabase도 중지하고 볼륨을 보존한다.
 
 ## Storage 정리
 
