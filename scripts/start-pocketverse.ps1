@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 if (-not (Test-Path -LiteralPath $backendPython) -or -not (Test-Path -LiteralPath $gpuPython) -or
     -not (Test-Path -LiteralPath $envFile)) { throw 'Run scripts/setup.ps1 first.' }
 New-Item -ItemType Directory -Path $logs -Force | Out-Null
+$started = [Collections.Generic.List[string]]::new()
 
 function Assert-LocalPort([int]$port) {
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)
@@ -68,21 +69,26 @@ function Start-ManagedProcess($name, $executable, [string[]]$arguments, $directo
 }
 
 function Wait-Ready($name, $url, $port, [scriptblock]$check, [int]$seconds = 60) {
-    $deadline = (Get-Date).AddSeconds($seconds)
-    do {
-        try { $ready = & $check } catch { $ready = $false }
-        if ($ready) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while ($timer.Elapsed.TotalSeconds -lt $seconds) {
+        $remaining = [int][Math]::Ceiling($seconds - $timer.Elapsed.TotalSeconds)
+        if ($remaining -lt 1) { break }
+        try { $ready = & $check $remaining } catch { $ready = $false }
+        if ($ready -and $timer.Elapsed.TotalSeconds -lt $seconds) {
             if ($port) { Assert-LocalPort $port }
             Write-Host "$name ready at $url"
             return
         }
-        if (-not (Get-ManagedProcess $name) -and $name -in $started) { throw "$name exited. See $logs." }
-        Start-Sleep -Seconds 1
-    } while ((Get-Date) -lt $deadline)
-    throw "$name did not become ready. See $logs."
+        if ($name -in $started -and -not (Get-ManagedProcess $name)) { throw "$name exited. See $logs." }
+        $remainingMs = [int][Math]::Floor(1000 * $seconds - $timer.Elapsed.TotalMilliseconds)
+        if ($remainingMs -gt 0) { Start-Sleep -Milliseconds ([Math]::Min(1000, $remainingMs)) }
+    }
+    throw "$name did not become ready at $url within $seconds seconds. See $logs."
 }
 
-function Test-Web($url) { (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 }
+function Test-Web($url, [int]$timeout = 3) {
+    (Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec $timeout).StatusCode -eq 200
+}
 
 function Test-Docker {
     $ErrorActionPreference = 'Continue'
@@ -106,7 +112,12 @@ if ($LASTEXITCODE -ne 0 -or $stack.Count -ne 4) {
     & "$PSScriptRoot/start-supabase.ps1"
 }
 Assert-DockerPorts $supabaseArgs
-if (-not (Test-Web 'http://127.0.0.1:54321/auth/v1/health')) { throw 'Supabase Auth did not become ready.' }
+# Kong's process healthcheck can pass before the proxied Auth route responds.
+$authHealth = 'http://127.0.0.1:54321/auth/v1/health'
+Wait-Ready 'Supabase Auth' $authHealth 0 {
+    param([int]$remaining)
+    Test-Web $authHealth ([Math]::Min(3, $remaining))
+}
 Write-Host 'Supabase ready at http://127.0.0.1:54321 and 127.0.0.1:54322'
 & "$PSScriptRoot/start-redis.ps1"
 Assert-DockerPorts $redisArgs
@@ -114,7 +125,6 @@ Write-Host 'Redis ready (PONG)'
 
 $api = 'http://127.0.0.1:8000'
 $health = "$api/api/v1/health"
-$started = [Collections.Generic.List[string]]::new()
 $acquiredGpuLock = $false
 try {
     if (-not (Get-NetTCPConnection -State Listen -LocalPort 8000 -ErrorAction SilentlyContinue)) {
