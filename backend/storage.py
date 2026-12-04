@@ -1,9 +1,11 @@
 import json
 import math
-from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
+from datetime import datetime, timezone
+from typing import Any, Iterator, Literal
+from urllib.parse import parse_qs, urlsplit
 
 import httpx
+import jwt
 from psycopg.errors import ForeignKeyViolation
 
 from .contracts import ASSET_VALIDATOR
@@ -47,18 +49,44 @@ class Storage:
     def sign(self, asset: dict, *kinds: AssetKind, ttl: int = URL_TTL) -> tuple[dict[str, str], datetime]:
         prefix = f"{asset['owner_id']}/{asset['id']}"
         paths = {kind: f"{prefix}/{ASSET_FILES[kind]}" for kind in kinds}
-        expires = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=ttl)
         response = self.client.post("/object/sign/assets", json={"paths": list(paths.values()), "expiresIn": ttl})
         signed = {entry["path"]: entry["signedURL"] for entry in response.raise_for_status().json()}
         if any(not signed.get(path) for path in paths.values()):
             raise not_found()
+        # Storage signs after the network round trip using its own clock. Only
+        # read exp from this trusted signing response for presentation.
+        expiry = min(jwt.decode(parse_qs(urlsplit(signed[path]).query)["token"][0],
+                                options={"verify_signature": False})["exp"] for path in paths.values())
+        expires = datetime.fromtimestamp(expiry, timezone.utc)
         return {kind: self.url + signed[path] for kind, path in paths.items()}, expires
+
+    def open_asset(self, asset: dict, kind: AssetKind) -> httpx.Response:
+        path = f"/object/assets/{asset['owner_id']}/{asset['id']}/{ASSET_FILES[kind]}"
+        request = self.client.build_request("GET", path, headers={"Accept-Encoding": "identity"})
+        response = self.client.send(request, stream=True)
+        if response.is_success:
+            return response
+        response.close()
+        if response.status_code == 404:
+            raise not_found()
+        response.raise_for_status()
+
+    def objects(self, bucket: str, prefix: str = "") -> Iterator[dict]:
+        query = {"prefix": prefix, "limit": 500, "with_delimiter": False}
+        while True:
+            response = self.client.post(f"/object/list-v2/{bucket}", json=query)
+            page = response.raise_for_status().json()
+            yield from page["objects"]
+            if not page["hasNext"]:
+                return
+            query["cursor"] = page["nextCursor"]
+
+    def delete_objects(self, bucket: str, paths: list[str]) -> None:
+        self.client.request("DELETE", f"/object/{bucket}", json={"prefixes": paths}).raise_for_status()
 
     def delete_asset(self, asset: dict) -> None:
         prefix = f"{asset['owner_id']}/{asset['id']}"
-        self.client.request(
-            "DELETE", "/object/assets", json={"prefixes": [f"{prefix}/{filename}" for filename in PUBLISHED_FILES]},
-        ).raise_for_status()
+        self.delete_objects("assets", [f"{prefix}/{name}" for name in PUBLISHED_FILES])
 
 
 def asset_metadata(asset: dict) -> dict:

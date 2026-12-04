@@ -5,12 +5,13 @@ from datetime import timezone
 from typing import Annotated, Any
 
 import httpx
+import psycopg
 from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 from fastapi.security import HTTPBearer
 from redis import Redis
-from redis.exceptions import RedisError
+from redis.exceptions import ConnectionError as RedisConnectionError, RedisError, TimeoutError as RedisTimeoutError
 from starlette.exceptions import HTTPException
 
 from .auth import access_claims
@@ -22,7 +23,7 @@ from .contracts import (
     WorldList, WorldRecord,
 )
 from .database import shared_snapshot, user_transaction
-from .errors import ApiError, not_found, validation_error
+from .errors import ApiError, not_found, uuid_id, validation_error
 from .jobs import GenerationQueue
 from .storage import ASSET_FILES, AssetKind, AssetStore, Storage, asset_metadata, read_json
 from .uploads import generation_form
@@ -46,6 +47,38 @@ for field in ("seed", "name"):
     MULTIPART_SCHEMA["properties"][field] = {"title": prop["title"], **prop["anyOf"][0]}
 MULTIPART_SCHEMA["properties"]["image"] = {"type": "string", "format": "binary"}
 MULTIPART_SCHEMA["required"] = ["image"]
+
+
+class StorageStream(StreamingResponse):
+    def __init__(self, upstream: httpx.Response, **kwargs):
+        self.upstream = upstream
+        super().__init__(upstream.iter_raw(), **kwargs)
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        except httpx.HTTPError:
+            raise RuntimeError("Storage download interrupted.") from None
+        finally:
+            self.upstream.close()
+
+
+def service_error(exc: Exception) -> ApiError:
+    service = None
+    if isinstance(exc, (RedisConnectionError, RedisTimeoutError)):
+        service = "queue"
+    elif isinstance(exc, psycopg.OperationalError) and (
+        exc.sqlstate is None or exc.sqlstate.startswith("08") or exc.sqlstate in {"57P01", "57P02", "57P03"}
+    ):
+        service = "database"
+    elif isinstance(exc, (httpx.NetworkError, httpx.TimeoutException, httpx.RemoteProtocolError)) or (
+        isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in {502, 503, 504}
+    ):
+        service = "storage"
+    if service:
+        return ApiError(503, "SERVICE_UNAVAILABLE", "잠시 서버 구성 요소에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                        {"service": service})
+    return ApiError(500, "INTERNAL", "An internal error occurred.")
 
 
 def errors(*statuses: int) -> dict:
@@ -72,7 +105,7 @@ def world_response(record: WorldRecord, response: Response) -> WorldRecord:
 def create_app(settings: Settings | None = None, *, redis: Redis | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings.from_env()
     environments = load_environments()
-    redis = redis if redis is not None else Redis.from_url(settings.redis_url, socket_connect_timeout=2, socket_timeout=2)
+    redis = redis if redis is not None else settings.redis_connection()
     storage = Storage(settings.supabase_url, settings.supabase_service_role_key)
     jobs = GenerationQueue(settings, redis, storage)
     db_url = settings.supabase_db_url
@@ -90,7 +123,7 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None) 
     app = FastAPI(
         title="PocketVerse API", version="1.0.0", redirect_slashes=False,
         openapi_url=f"{PREFIX}/openapi.json", docs_url=f"{PREFIX}/docs", redoc_url=None,
-        swagger_ui_oauth2_redirect_url=None, responses=errors(500), lifespan=lifespan,
+        swagger_ui_oauth2_redirect_url=None, responses=errors(500, 503), lifespan=lifespan,
     )
     protected = APIRouter(prefix=PREFIX, dependencies=[Depends(HTTPBearer(auto_error=False))], responses=errors(401))
 
@@ -104,7 +137,12 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None) 
                 )
             except ApiError as exc:
                 return exc.response({"WWW-Authenticate": "Bearer"})
-        return await call_next(request)
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            error = service_error(exc)
+            LOG.error("Request failed (%s, %s)", error.code, type(exc).__name__)
+            return error.response()
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError) -> Response:
@@ -118,15 +156,6 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None) 
     async def http_error(_request: Request, exc: HTTPException) -> Response:
         error = not_found() if exc.status_code == 404 else ApiError(exc.status_code, "VALIDATION_ERROR", str(exc.detail))
         return error.response(exc.headers)
-
-    @app.exception_handler(RedisError)
-    async def redis_error(_request: Request, exc: RedisError) -> Response:
-        LOG.error("Redis operation failed", exc_info=exc)
-        return ApiError(500, "INTERNAL", "The job queue is unavailable.").response()
-
-    @app.exception_handler(Exception)
-    async def internal_error(_request: Request, _exc: Exception) -> Response:
-        return ApiError(500, "INTERNAL", "An internal error occurred.").response()
 
     @protected.post(
         "/generations", status_code=202, responses=errors(400, 413, 422, 503),
@@ -291,12 +320,46 @@ def create_app(settings: Settings | None = None, *, redis: Redis | None = None) 
         entries = {}
         for asset in assets:
             metadata = asset_metadata(asset)
-            urls, expires = storage.sign(asset, *ASSET_FILES)
+            urls = {kind: f"{PREFIX}/shared/{token}/assets/{asset['id']}/{kind}" for kind in ASSET_FILES}
             entries[str(asset["id"])] = SharedAsset(
-                name=asset["name"], normalization=metadata["normalization"], urls=AssetUrls(**urls), urlsExpireAt=expires,
+                name=asset["name"], normalization=metadata["normalization"], urls=AssetUrls(**urls),
             )
         response.headers["Cache-Control"] = "no-store"
         return SharedWorld(world=record.world, assets=entries)
+
+    media = {"ply": "application/octet-stream", "preview": "image/png", "thumbnail": "image/webp"}
+
+    @app.get(
+        f"{PREFIX}/shared/{{token}}/assets/{{assetId}}/{{kind}}", response_class=Response,
+        responses={
+            200: {
+                "content": {mime: {"schema": {"type": "string", "format": "binary"}} for mime in media.values()},
+                "headers": {
+                    "Content-Length": {"schema": {"type": "integer"}},
+                    "Cache-Control": {"schema": {"type": "string", "enum": ["no-store"]}},
+                    "ETag": {"schema": {"type": "string"}, "description": "PLY only."},
+                    "X-Content-SHA256": {"schema": {"type": "string"}, "description": "PLY only."},
+                },
+            },
+            **errors(404, 422),
+        },
+    )
+    def shared_file(token: str, assetId: str, kind: AssetKind) -> Response:
+        if SHARE_TOKEN.fullmatch(token) is None:
+            raise not_found()
+        with shared_snapshot(db_url) as conn:
+            asset = WorldStore(conn).shared_asset(token, uuid_id(assetId))
+        headers = {"Cache-Control": "no-store"}
+        if kind == "ply":
+            sha = asset_metadata(asset)["ply"]["sha256"]
+            headers.update({"ETag": f'"{sha}"', "X-Content-SHA256": sha})
+        upstream = storage.open_asset(asset, kind)
+        try:
+            headers["Content-Length"] = str(int(upstream.headers["Content-Length"]))
+            return StorageStream(upstream, media_type=media[kind], headers=headers)
+        except Exception:
+            upstream.close()
+            raise
 
     @protected.get("/system/gpu")
     def gpu_status() -> GpuStatus:

@@ -212,3 +212,14 @@ class WorldStore:
             (row["owner_id"], row["id"]),
         ).fetchall()
         return record, assets
+
+    def shared_asset(self, token: str, asset_id: str) -> dict:
+        row = self.conn.execute(
+            """select a.* from app.worlds w
+               join app.world_objects o on o.world_id = w.id
+               join app.assets a on a.id = o.asset_id and a.owner_id = w.owner_id
+               where w.share_token = %s and a.id = %s limit 1""", (token, asset_id),
+        ).fetchone()
+        if row is None:
+            raise not_found()
+        return row

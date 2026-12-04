@@ -75,7 +75,7 @@ class JobAccepted(BaseModel):
 
 
 class JobError(BaseModel):
-    code: Literal["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "INTERNAL"]
+    code: Literal["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "WORKER_LOST", "INTERNAL"]
     message: str
 
 
@@ -139,7 +139,6 @@ class SharedAsset(BaseModel):
     name: Name
     normalization: Normalization
     urls: AssetUrls
-    urlsExpireAt: AwareDatetime
 
 
 class SharedWorld(BaseModel):
