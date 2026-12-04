@@ -7,7 +7,10 @@
     "uuid": { "type": "string", "format": "uuid" },
     "isoTime": { "type": "string", "format": "date-time" },
     "stage": { "enum": ["preprocessing", "encoding", "sampling", "decoding", "saving"] },
-    "errorCode": { "enum": ["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "INTERNAL"] },
+    "errorCode": {
+      "description": "WORKER_LOST (Phase 5): the GPU worker process died while the job was started. See docs/phase5/P5-CONTRACT.md section 3.",
+      "enum": ["GPU_OOM", "MODEL_UNAVAILABLE", "JOB_TIMEOUT", "INPUT_INVALID", "INTERNAL", "WORKER_LOST"]
+    },
     "jobError": {
       "type": "object",
       "additionalProperties": false,

@@ -161,3 +161,5 @@ world_objects (id uuid PK = instanceId, world_id FK worlds ON DELETE CASCADE,
 | Phase 4 서비스 | Supabase Storage private bucket `assets` |
 
 키 규칙: `{ownerId}/{assetId}/model.ply`, `preview.png`, `thumb.webp`, `camera.json`, `meta.json`. 업로드 원본 이미지는 `uploads/{ownerId}/{jobId}/original.{ext}`.
+
+업로드 원본은 작업이 끝나면(성공·실패·취소·작업기 중단) 바로 지운다(Phase 5, 사용자 결정 2026-12-04, `docs/phase5/P5-CONTRACT.md` §2).

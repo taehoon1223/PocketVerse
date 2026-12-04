@@ -27,8 +27,10 @@
 | `INTERNAL` | 500 | 기타 |
 | `UNAUTHORIZED` | 401 | 토큰 없음·잘못됨·만료 (Phase 4) |
 | `WORLD_CONFLICT` | 409 | `If-Match`의 revision이 현재와 다름. `details.revision` (Phase 4) |
+| `SERVICE_UNAVAILABLE` | 503 | Redis·DB·Storage 연결 실패. `details.service = queue \| database \| storage` (Phase 5) |
+| `WORKER_LOST` | (작업 오류) | 작업 중 GPU 작업기 프로세스가 멈춤 (Phase 5) |
 
-Phase 4의 인증·소유권·공유·서명 URL 규칙은 `docs/phase4/P4-CONTRACT.md` §1·§4가 우선한다.
+Phase 4의 인증·소유권·공유·서명 URL 규칙은 `docs/phase4/P4-CONTRACT.md` §1·§4가 우선한다. Phase 5의 공유 파일 전달, 작업기 중단, 오류 처리는 `docs/phase5/P5-CONTRACT.md` §1·§3·§5가 우선한다.
 
 ## 생성 작업
 ### `POST /generations` (multipart/form-data)

@@ -190,5 +190,37 @@
 - **VRAM·FPS 재측정:** 캐시 반납 기본값에서 에디터 FPS와 VRAM을 다시 잰다(Phase 5 계획과 함께).
 - **화면 다듬기:** Phase 3에서 넘긴 항목(환경 형상, 그리드, 기본 배치 겹침)과 웹 청크 크기 경고(2.2 MB), Starlette 경고가 남아 있다.
 
-## Phase 5 — 최적화·통합 테스트
-GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 안정성, 오류 처리, 브라우저 호환성, UI 완성도, README·Windows 실행 스크립트.
+## Phase 5 — 최적화·통합 테스트 (진행 중, 2026-12-04 시작)
+GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 안정성, 오류 처리, 브라우저 호환성, UI 완성도, README·Windows 실행 스크립트. Phase 4에서 넘긴 사항을 모두 포함한다.
+
+공통 계약: `docs/phase5/P5-CONTRACT.md`, `shared/schemas/generation-job.schema.json`(`WORKER_LOST` 추가)
+
+| Task | 담당 | 명세 | 산출물 |
+|---|---|---|---|
+| P5-BACKEND | Backend Engineer (Codex) | `docs/phase5/P5-BACKEND.md` | 공유 파일 프록시, 취소 시 원본 삭제, `WORKER_LOST` 판정, 정리 명령, `503 SERVICE_UNAVAILABLE`, 테스트 안정성, `scripts/setup.ps1`·`start-pocketverse.ps1`·`stop-pocketverse.ps1` |
+| P5-GPU | AI Engineer (Codex) | `docs/phase5/P5-GPU.md` | 성공·실패 시 원본 삭제, 재시작 복구, lease 확인, 작업기 중단 실검증, `docs/benchmarks/PHASE5_GPU_WORKER.md` |
+| P5-ENGINE | 3D Engine Engineer (Codex) | `docs/phase5/P5-ENGINE.md` | 환경·그리드·배치 다듬기, WebGL2 미지원 오류, Edge·Firefox 확인, `PHASE5_ENGINE.md`, `PHASE5_SOG_REVIEW.md` |
+| P5-WEB | Frontend Engineer (Codex) | `docs/phase5/P5-WEB.md` | 상태 화면, 라이브러리 검색, 새 오류 문구, 공유 뷰어 경로, 엔진 지연 로딩, 세 브라우저 Mock 스위트 |
+| README | Coordinator | 루트 `README.md` | 설치·실행 문서 (P5-BACKEND 스크립트 병합 후) |
+| P5-INT | Frontend Engineer (P5-WEB Worker 연속) | `docs/phase5/P5-INT.md` (병합 후 작성) | 새 워크트리에서 README대로 처음부터 실행, 세 브라우저 실서비스 E2E, 중단·정리·원본 삭제 확인, 성능 재측정, `docs/benchmarks/PHASE5_INT_REPORT.md` |
+
+의존성: P5-BACKEND ∥ P5-GPU ∥ P5-ENGINE ∥ P5-WEB(실제 API·엔진 연결은 병합 후) → README → P5-INT
+
+결정 (2026-12-04):
+- **업로드 원본 (사용자 결정):** 작업이 끝나면(성공·실패·취소·작업기 중단) 바로 지운다(계약 §2).
+- **공유 링크 (D10 재검토, Coordinator):** 공유 파일은 backend를 거쳐 내려준다. 소유자 UUID가 응답에서 빠지고, 폐기하면 바로 `404`다(계약 §1).
+- **SOG (Coordinator):** 이번 Phase에서는 측정과 권고까지만 한다. 도입 여부는 사전에 정한 기준(계약 §11)으로 결정한다.
+
+### Phase 5 종료 기준
+- [ ] 공유: 응답과 파일 요청 어디에도 소유자 UUID·Storage 경로가 없음. 폐기 직후 파일 요청이 `404`. 받은 바이트의 SHA-256이 원본과 일치
+- [ ] 업로드 원본: 성공·실패·취소·작업기 중단 네 경우 모두 끝난 뒤 `uploads`에 원본이 없음 (실서비스)
+- [ ] 작업기 중단: 작업 중 작업기를 강제 종료하면 60초 안에 화면과 API가 `WORKER_LOST` 실패를 보임. 재시작 뒤 대기 작업이 처리됨
+- [ ] 정리 명령: 고아 원본과 고아 Asset 파일을 dry-run으로 찾고 `--apply`로 지움. 진행 중인 작업의 파일은 남김
+- [ ] 오류: Redis·DB·Storage 장애가 `503 SERVICE_UNAVAILABLE`과 웹 문구로 보임. 실패 출력과 로그에 접속 문자열·키가 없음
+- [ ] 테스트 안정성: 서명 URL 만료 테스트 30회 연속 통과. Starlette 경고 없음
+- [ ] 성능: 1080p, 실제 Medium 5개, GPU 작업기 상주(캐시 반납 기본값)에서 환경 3종 × 3회 모두 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms. 에디터 렌더링 중·작업기 대기 중 VRAM 기록 (계약 §7 재측정 규칙)
+- [ ] 브라우저: Chrome 실서비스 E2E 전체, Edge·Firefox 핵심 흐름과 렌더링 화면 통과. Safari는 미검증으로 기록
+- [ ] 화면: 환경·그리드·기본 배치 다듬기, 모든 화면의 로딩·빈 상태·오류 상태를 Coordinator가 화면으로 확인. 로그인·라이브러리·월드 목록 화면은 PlayCanvas 청크를 내려받지 않음
+- [ ] SOG: 기준별 측정값과 권고가 있는 검토 보고서, Coordinator 결정 기록
+- [ ] 설치·실행: 새 워크트리에서 루트 README만 보고 `setup` → `start` → E2E → `stop`까지 성공 (PRD §7-8)
+- [ ] 모든 테스트 통과, 비밀값이 번들·Git·로그에 없음
