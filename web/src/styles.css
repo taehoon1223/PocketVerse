@@ -338,6 +338,11 @@ progress.failed-progress::-webkit-progress-value { background: #de89a7; }
 .shared-viewport { height: clamp(360px, 70vh, 850px); }
 .shared-missing { padding-inline: 16px; }
 .shared-missing h1 { font-size: clamp(1.2rem, 3vw, 1.7rem); font-weight: 800; }
+.library-search { position: relative; display: block; max-width: 360px; margin-bottom: 18px; }
+.library-search svg { position: absolute; top: 12px; left: 13px; pointer-events: none; color: var(--muted); }
+.library-search .text-input { padding-left: 40px; }
+.upload-retention { color: var(--muted); font-size: .82rem; margin: -7px 0 0 26px; }
+.resource-error { border-color: #774659; background: radial-gradient(ellipse at 50% 25%, #382534, var(--surface) 65%); }
 .library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 17px; list-style: none; padding: 0; }
 .asset-card { display: block; overflow: hidden; }
 .asset-card:hover { border-color: #b28adf; }

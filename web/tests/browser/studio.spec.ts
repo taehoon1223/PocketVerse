@@ -7,7 +7,6 @@ import { mockSession } from './world-browser-helpers';
 
 test.use({ storageState: mockSession });
 
-const screenshotDir = join(evidenceDir, 'screenshots');
 const fixtureName = 'mock-ceramic-orbit.png';
 
 function mockPhoto() {
@@ -32,6 +31,7 @@ function mockPhoto() {
 const fixture = mockPhoto();
 
 async function screenshot(page: Page, name: string) {
+    const screenshotDir = join(evidenceDir, 'screenshots', test.info().project.name);
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({ path: join(screenshotDir, name + '.png'), fullPage: true, animations: 'disabled' });
 }
@@ -157,7 +157,7 @@ test('renders the uploaded object on hardware and releases five WebGL contexts o
         if (visit === 0) await screenshot(page, '04-library');
         await assetLink.click();
     }
-    await writeFile(join(evidenceDir, 'mock-webgl-evidence.json'), JSON.stringify({
+    await writeFile(join(evidenceDir, test.info().project.name + '-mock-webgl-evidence.json'), JSON.stringify({
         renderer, canvasWidth: rendered.width, canvasHeight: rendered.height,
         objectPixels, autoChangedPixels, dragChangedPixels, releasedContexts: 5,
     }, null, 2) + '\n');

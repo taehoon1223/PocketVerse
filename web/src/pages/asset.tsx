@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
 import { AssetDelete } from '../components/asset-delete';
 import { AssetImage } from '../components/asset-image';
-import { dateFormat, ErrorText, Loading, numberFormat, useApiResource } from '../components/common';
+import { dateFormat, EmptyState, ErrorText, Loading, numberFormat, ResourceError, useApiResource } from '../components/common';
 import { Preview } from '../components/preview';
 import { Button } from '../components/ui/button';
 import { qualities } from '../contracts';
@@ -13,7 +13,7 @@ import { messageForError } from '../errors';
 export function AssetPage({ id }: { id: string }) {
     const navigate = useNavigate();
     const load = useCallback((signal: AbortSignal) => api.getAsset(id, signal), [id]);
-    const { data, error, setData, reload } = useApiResource(load);
+    const { data, error, missing, setData, reload } = useApiResource(load);
     const [editing, setEditing] = useState(false);
     const [name, setName] = useState('');
     const [renaming, setRenaming] = useState(false);
@@ -43,9 +43,11 @@ export function AssetPage({ id }: { id: string }) {
             <h1>{asset?.name ?? '오브젝트 미리보기'}</h1>
             {asset && <p>{dateFormat.format(new Date(asset.createdAt))} 생성</p>}
         </div>
-        {!data && (error ? <section className="state-card panel"><ErrorText>{error}</ErrorText>
-            <Button variant="secondary" onClick={reload}>다시 불러오기</Button>
-        </section> : <Loading>오브젝트 정보를 불러오는 중…</Loading>)}
+        {!data && (missing ? <EmptyState title="오브젝트를 찾을 수 없어요" action={
+            <Button asChild><Link to="/assets">라이브러리로</Link></Button>}>
+            삭제되었거나 주소가 바뀌었을 수 있어요.
+        </EmptyState> : error ? <ResourceError message={error} retry={reload} /> :
+            <Loading>오브젝트 정보를 불러오는 중…</Loading>)}
         {data && asset && <div className="asset-grid">
             <Preview detail={data} />
             <aside className="asset-aside">

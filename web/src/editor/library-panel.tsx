@@ -3,6 +3,7 @@ import { Tabs } from 'radix-ui';
 import { useState } from 'react';
 import type { ObjectInstance } from '@pocketverse/engine';
 import { api } from '../api';
+import { searchAssets } from '../asset-search';
 import { AssetDelete } from '../components/asset-delete';
 import { AssetImage } from '../components/asset-image';
 import { ErrorText, Loading, useApiResource } from '../components/common';
@@ -20,7 +21,7 @@ export function EditorLibrary({ objects, activeId, disabled, add, select, update
     const { data, error, reload } = useApiResource(api.listAssets);
     const [query, setQuery] = useState('');
     const [editing, setEditing] = useState<string | null>(null);
-    const assets = data?.items.filter((item) => item.name.toLocaleLowerCase('ko-KR').includes(query.trim().toLocaleLowerCase('ko-KR')));
+    const assets = data && searchAssets(data.items, query);
     const full = objects.length >= objectLimit;
 
     return <aside className="editor-library" aria-label="라이브러리 및 계층">
