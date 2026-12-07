@@ -12,6 +12,7 @@ export async function createViewportEngine(options: PocketWorldOptions, signal: 
     try {
         return { world: await PocketWorld.create(options), WorldLoadError };
     } catch (error) {
-        throw new ViewportInitError(error);
+        if (error instanceof Error && error.name === 'WebGL2UnavailableError') throw new ViewportInitError(error);
+        throw error;
     }
 }
