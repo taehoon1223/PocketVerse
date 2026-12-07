@@ -103,7 +103,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
 - 모든 리스너가 `127.0.0.1`에만 열렸는지 검사합니다.
 - GPU 작업기는 모델을 올리는 데 1분 반 정도 걸립니다. RTX 5060에서 92초였습니다.
 - 다른 GPU 측정이 공용 GPU 잠금을 잡고 있으면 최대 15분까지 기다립니다.
-- 서비스 로그와 프로세스 ID는 `.data/logs/`에 남습니다.
+- 서비스 로그와 프로세스 ID는 `.data/logs/`에 남습니다. 다시 시작하면 이전 로그 파일을 덮어씁니다.
+- 다른 프로그램이 이 스크립트의 출력을 파이프로 받아 실행하면, 준비가 끝난 뒤에도 띄운 서비스가 꺼질 때까지 반환되지 않을 수 있습니다. 이럴 때는 표준 출력과 표준 오류를 각각 파일로 보내세요. Phase 5 통합 검증에서 이렇게 해서 7초 만에 종료 코드 0을 받았습니다.
 
 시작이 끝나면 `http://127.0.0.1:5173`을 엽니다.
 
@@ -164,12 +165,14 @@ Mock 모드는 실제 backend와 모델을 쓰지 않습니다. 생성 결과와
 | 엔진 | `npm test --prefix 'engine'` | 브라우저 테스트는 [엔진 안내](engine/README.md) |
 | 웹 | `npm test --prefix 'web'` | 실서비스 E2E는 [웹 안내](web/README.md) |
 
+Firefox 브라우저 테스트는 Playwright 실행 중 가끔 멈춥니다. 클릭 대기나 탭 닫기가 90초를 넘깁니다. Phase 5 기준 코드에서도 같은 현상이 있었습니다. 실패율과 증거는 [Phase 5 통합 보고서](docs/benchmarks/PHASE5_INT_REPORT.md)의 "Firefox Mock A/B"에 있습니다.
+
 ## 측정 결과와 검증 기록
 
 - 생성 시간과 GPU 메모리: [Phase 1 AI](docs/benchmarks/PHASE1_AI_BENCHMARK.md), [Phase 4 GPU 작업기](docs/benchmarks/PHASE4_GPU_WORKER.md), [Phase 5 GPU 작업기](docs/benchmarks/PHASE5_GPU_WORKER.md)
 - 렌더링 FPS와 브라우저 확인: [Phase 3 엔진](docs/benchmarks/PHASE3_ENGINE.md), [Phase 5 엔진](docs/benchmarks/PHASE5_ENGINE.md)
 - SOG 압축 검토(도입 보류): [Phase 5 SOG](docs/benchmarks/PHASE5_SOG_REVIEW.md), 결정은 [ARCHITECTURE D8](docs/ARCHITECTURE.md)
-- Phase별 통합 보고서: `docs/benchmarks/PHASE*_INT_REPORT.md`
+- Phase별 통합 보고서: `docs/benchmarks/PHASE*_INT_REPORT.md`. 최신은 [Phase 5 통합](docs/benchmarks/PHASE5_INT_REPORT.md)입니다(새 워크트리 재현, 실서비스 E2E, 상주 작업기 성능, 세 브라우저 확인).
 
 ## 브라우저
 
