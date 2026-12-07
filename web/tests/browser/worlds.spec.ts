@@ -84,7 +84,7 @@ test('fits long object names and all hierarchy actions within the panel', async 
     const captureSizes = async () => {
         const pane = await fits(hierarchy);
         const sidebar = await fits(panel);
-        const geometry = await rows.evaluateAll((items) => items.map((row) => {
+        const geometry = await hierarchy.evaluate((pane) => Array.from(pane.querySelectorAll(':scope > ul > li'), (row) => {
             const bounds = row.getBoundingClientRect();
             const [name, ...actions] = Array.from(row.children, (child) => child.getBoundingClientRect());
             return {
@@ -101,20 +101,20 @@ test('fits long object names and all hierarchy actions within the panel', async 
         await expect(object).toHaveAttribute('title', name);
         await ellipsized(object.getByText(name, { exact: true }));
     }
-    const before = await captureSizes();
     await screenshot(page, 'hierarchy-long-before');
+    const before = await captureSizes();
 
     await rows.first().getByRole('button', { name: `${unbrokenName} 숨기기` }).click();
     await second.getByRole('button', { name: `${spacedName} 잠그기` }).click();
     await expect(rows.first().getByRole('button', { name: `${unbrokenName} 표시하기` })).toBeVisible();
     await expect(second.getByRole('button', { name: `${spacedName} 잠금 해제` })).toBeVisible();
-    const after = await captureSizes();
     await screenshot(page, 'hierarchy-long-after');
+    const after = await captureSizes();
 
     await second.getByRole('button', { name: `${spacedName} 이름 변경` }).click();
     await expect(rename(spacedName)).toHaveValue(spacedName);
-    const editing = await captureSizes();
     await screenshot(page, 'hierarchy-long-editing');
+    const editing = await captureSizes();
     await page.setViewportSize({ width: 390, height: 844 });
     const narrowEditing = await captureSizes();
     const renamed = spacedName + ' edited';
