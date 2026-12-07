@@ -1,6 +1,6 @@
 # PocketVerse Phase 5 통합 검증
 
-기준은 `integration/phase5`의 `1a851b7`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 최종 제품 및 테스트 코드는 `c10b7ea`입니다. 별도 표기가 없는 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
+기준은 `integration/phase5`의 `1a851b7`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 초기 통합 검증은 `c10b7ea`, 렌더링 리뷰 재검증은 `4ca3679`에서 실행했습니다. 리뷰에서 갱신한 브라우저 증거는 `firefox-render-review/`, 나머지 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
 
 ## 1. README 재현
 
@@ -88,22 +88,36 @@ Medium 샘플링 중 Low를 대기열에 넣고 PID 기록을 따라 `taskkill /
 
 냉기동 재검증 뒤 기존 계정의 로그인과 기존 월드 목록을 확인했습니다. 로그인 대기, 작업·Asset·월드 목록·에디터·공유 로딩 화면은 실제 요청을 일시 보류해 캡처했습니다. `final/cold-data-retained.json`, `final/retention-and-states.log`, `final/screens/startup-*.png`에 있습니다.
 
-최종 실서비스 브라우저 실행은 Chrome 2개, Edge 1개, Firefox 1개 통과였습니다. WebGL2 안내는 Chrome에서 확인했으며 Edge와 Firefox의 해당 2개는 스펙에서 제외했습니다. Firefox 브라우저가 연 탭은 9 ms에 닫혔고 `pagehide.persisted=false`와 엔진 `destroy()` 호출을 살아 있는 같은 출처 탭에서 확인했습니다. 근거는 `final/real-browsers.log`, `final/firefox-editor-close.json`입니다. Safari는 미검증입니다.
+이전 실서비스 Firefox 방 캡처 `final/screens/firefox-real-room.png`는 계층에 다섯 개가 있고 뷰포트에는 방만 있었습니다. 리뷰 재실행에서 `objectLoaded`가 모두 온 직후 첫 `postrender`는 프레임 22였고, 그때까지 준비 프레임이 0회였습니다. 그 프레임을 저장해 같은 빈 방을 재현했습니다. 준비 신호를 확인한 프레임 54 뒤에는 같은 방에서 다섯 Splat이 보였고, 인스턴스를 하나씩 숨겼다가 표시하자 각각 8,522·6,749·12,008·4,865·7,270픽셀이 달라졌습니다. 증상은 캡처 시점 문제였습니다. 전후 캡처는 `firefox-render-review/screens/firefox-real-room-first-frame.png`와 `firefox-render-review/screens/firefox-real-room.png`입니다.
+
+개발 서버의 `VITE_WORLD_EDITOR_TEST=1`에서만 에디터 테스트 훅이 신호를 읽습니다. 문서에 있는 다섯 인스턴스 모두에 대해 엔진 `objectLoaded`를 관측하고, PlayCanvas `app.systems.gsplat`의 `frame:ready`에서 `ready=true`와 `loadingCount=0`이 온 프레임의 `postrender`를 기다렸습니다. PlayCanvas 2.24.3 설치본 `build/playcanvas/src/framework/components/gsplat/system.d.ts`는 이 조건을 정렬이 반영된 프레임의 캡처 조건으로 명시합니다.
+
+세 브라우저 모두 각 환경에서 복원한 다섯 오브젝트를 계층에서 하나씩 숨겼다가 표시했습니다. 각 상태 변경 후 준비된 프레임을 기다려 같은 캔버스에서 캡처했습니다. 채널 차의 합이 35보다 큰 픽셀을 세고 인스턴스마다 100픽셀 초과를 요구했습니다. 저장·복원 검증에서 마지막 오브젝트의 X 이동량은 기본 배치에서 0.05로 조정해 책상에서도 비교할 다섯 오브젝트를 화면 안에 두었습니다.
+
+| 브라우저 | 방 최소 차이 픽셀 | 책상 최소 차이 픽셀 | 전시장 최소 차이 픽셀 | 실서비스 스펙 |
+| --- | ---: | ---: | ---: | --- |
+| Chrome | 4,865 | 2,520 | 3,432 | 핵심 흐름과 WebGL2 안내 통과 |
+| Edge | 4,865 | 2,520 | 3,432 | 핵심 흐름 통과, WebGL2 안내 제외 |
+| Firefox | 4,865 | 2,520 | 3,432 | 핵심 흐름 통과, WebGL2 안내 제외 |
+
+세 브라우저 45개 픽셀 비교가 모두 통과했습니다. `POCKETVERSE_E2E_REAL=1`로 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts real-phase5-browsers.spec.ts`를 실행한 결과 4개 통과, 2개 제외, 종료 코드 0, 100.61초였습니다. Firefox의 팝업 에디터는 255 ms에 닫혔고 `pagehide.persisted=false`와 엔진 `destroy()`를 다시 확인했습니다. 콘솔, 프레임 진행, 인스턴스별 픽셀 차이는 `firefox-render-review/*-real-browser.json`, 테스트 출력은 같은 디렉터리의 `real-browsers.log`와 `firefox-editor-close.json`에 있습니다. Safari는 미검증입니다.
 
 관리 서비스를 내린 뒤 Worker 워크트리에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`를 실행했습니다. 새 워크트리의 Mock Vite를 사용해 Chrome·Edge·Firefox 각각 17개, 총 51개가 한 번에 통과했습니다. 실패와 건너뛰기는 0개였고 개별 재실행은 없었습니다. 종료 코드 0, 전체 456.64초입니다. `final/mock-three-browsers.log`, `final/mock-three-browsers-result.json`, `final/mock/`에 원본이 있습니다.
 
-Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준비했습니다. 미리보기·에디터·공유 뷰어가 모두 계약의 안내 문구와 다시 불러오기 버튼을 표시했습니다. 다른 초기화 오류는 기존 오류 처리로 전달합니다. 실서비스 로그인·라이브러리·월드 목록에서 PlayCanvas 요청은 0건이고 미리보기 진입 후 요청을 확인했습니다. 캡처와 요청 기록은 `final/screens/chrome-real-webgl2-*.png`, `final/real-lazy-network.json`에 있습니다.
+Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준비했습니다. 미리보기·에디터·공유 뷰어가 모두 계약의 안내 문구와 다시 불러오기 버튼을 표시했습니다. 다른 초기화 오류는 기존 오류 처리로 전달합니다. 실서비스 로그인·라이브러리·월드 목록에서 PlayCanvas 요청은 0건이고 미리보기 진입 후 요청을 확인했습니다. 최신 캡처와 요청 기록은 `firefox-render-review/screens/chrome-real-webgl2-*.png`, `firefox-render-review/real-lazy-network.json`에 있습니다.
 
-`screens/final/`에 최종 캡처 50개를 모았고 원본과 SHA-256이 모두 일치했습니다. 전체 파일명은 `final/screen-inventory.txt`에 있습니다.
+`screens/final/`에 통합 캡처 50개를 보존했습니다. 리뷰 캡처 19개는 `screens/firefox-render-review/`에 모았고 복사본과 원본의 SHA-256이 모두 일치했습니다. 파일 목록은 `final/screen-inventory.txt`와 `firefox-render-review/screen-inventory.txt`입니다.
 
 | 자료 | 파일 |
 | --- | --- |
 | 로그인·생성·공유·폐기·충돌 | `01-signup.png`부터 `11-asset-in-use.png`까지 |
 | 로딩·누락·로그인 오류 | `startup-*.png` |
 | 새 사용자 B 빈 라이브러리·월드 | `B-library-empty.png`, `B-worlds-empty.png` |
-| Chrome·Edge·Firefox 미리보기와 공유 | `*-preview.png`, `*-real-shared.png` |
-| 세 환경의 실서비스 에디터 | `*-real-{room,desk,gallery}.png`. 각 화면에 실제 Asset 네 종류를 사용한 오브젝트 5개 |
-| WebGL2·서비스 503·작업 오류 | `chrome-real-webgl2-*.png`, `real-503-*.png`, `real-job-*.png`, `real-worker-lost.png` |
+| Chrome·Edge·Firefox 미리보기와 공유 | `firefox-render-review/screens/*-preview.png`, `firefox-render-review/screens/*-real-shared.png` |
+| 세 환경의 실서비스 에디터 | `firefox-render-review/screens/*-real-{room,desk,gallery}.png`. 각 화면에 실제 Asset 네 종류로 만든 오브젝트 5개 |
+| Firefox 방의 준비 전후 | `firefox-render-review/screens/firefox-real-room-first-frame.png`, `firefox-render-review/screens/firefox-real-room.png` |
+| WebGL2 | `firefox-render-review/screens/chrome-real-webgl2-*.png` |
+| 서비스 503·작업 오류 | `real-503-*.png`, `real-job-*.png`, `real-worker-lost.png` |
 
 ## 4. 상주 작업기 성능
 
@@ -130,7 +144,7 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | 전시장 2 | 60.00 | 59.52 | 1.618 | 통과 |
 | 전시장 3 | 60.00 | 59.52 | 1.635 | 통과 |
 
-방의 최초 유효 회차에서 1% low 55 FPS 기준을 놓쳤습니다. 계약 §7에 따라 방만 5회 더 측정했고 모두 1% low 55 FPS 이상 및 GPU p95 10 ms 이하였습니다. 책상과 전시장 최초 3회도 각각 기준을 충족했습니다. 하네스의 표본 유효성 검사에서 1 Hz 프레임이 반복된 시도 5건을 제외했습니다. 제외 원본도 보관했습니다.
+방의 첫 회차는 표시 스로틀링으로 1% low 55 FPS 기준을 놓쳤습니다. 회차 원본 `env.room-1-attempt-2.json`의 415개 프레임 중 402개는 16–17 ms였습니다. 950 ms 프레임은 측정 구간의 처음, 약 1000 ms와 1017 ms 프레임은 끝에 있었습니다. 세 지연 중 995–1005 ms에 들어온 것은 한 프레임이라서 하네스의 1 Hz 판별 조건인 두 프레임 이상을 충족하지 않았습니다. 계약 §7에 따라 방만 5회 더 측정했고 모두 1% low 55 FPS 이상 및 GPU p95 10 ms 이하였습니다. 책상과 전시장 최초 3회도 각각 기준을 충족했습니다. 하네스의 표본 유효성 검사는 1 Hz 프레임이 반복된 별도 시도 5건을 제외했습니다. 제외 원본도 보관했습니다.
 
 | 환경 | 엔진 단독 1% low FPS / GPU p95 ms | 상주 측정 1% low FPS / GPU p95 ms |
 | --- | ---: | ---: |
@@ -156,6 +170,7 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | 엔진 `npm test`, `npm run typecheck`, `npm run build` | 22개 통과, 타입 검사와 빌드 종료 코드 0 | `engine-vitest.log`, `engine-typecheck.log`, `engine-build.log` |
 | 엔진 `npm run test:phase3` | headed Chrome 14개 통과, 49.0초 | `engine-phase3.log`, `engine-phase3/` |
 | 웹 `npm test`, `npx tsc --noEmit`, `npm run build` | 56개 통과, 타입 검사와 빌드 종료 코드 0 | `web-vitest.log`, `web-typecheck.log`, `web-build.log` |
+| 리뷰 코드 `node node_modules/typescript/bin/tsc --noEmit` | 종료 코드 0 | Worker 워크트리의 `web/`에서 실행 |
 
 `git diff --stat c1a951d HEAD -- gpu_worker ai`는 출력이 없었습니다. GPU 테스트는 P5-GPU 검증과 이 통합 실행의 실제 GPU 생성으로 확인합니다. 엔진 회귀의 출력은 `POCKETVERSE_ENGINE_PHASE3_OUTPUT_DIR`로 새 위치를 지정했습니다.
 
@@ -174,7 +189,7 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | 보존된 장애 증거 로그 | 0 | 0 | 0 | 0 |
 | 통합 증거 전체와 ZIP 항목 | 0 | 0 | 0 | 0 |
 
-`web/dist`에서 `SERVICE_ROLE`, `JWT_SECRET`, `DB_URL`, `DB_PASSWORD`, `54322`도 각각 0건이었습니다. Git 추적 파일에서 업로드 경로, 3D 생성물, `.env`·`.env.local`, JWT 형식 토큰, 모델 가중치는 각각 0건입니다. 이미지 세 개는 `main`에 이미 있던 Phase 1 엔진 벤치마크 자료이며 Phase 5 이미지 추가는 0개입니다. 읽지 못한 파일은 0개입니다. 증거는 `final/secret-audit-final.json`입니다.
+`web/dist`에서 `SERVICE_ROLE`, `JWT_SECRET`, `DB_URL`, `DB_PASSWORD`, `54322`도 각각 0건이었습니다. Git 추적 파일에서 업로드 경로, 3D 생성물, `.env`·`.env.local`, JWT 형식 토큰, 모델 가중치는 각각 0건입니다. 이미지 세 개는 `main`에 이미 있던 Phase 1 엔진 벤치마크 자료이며 Phase 5 이미지 추가는 0개입니다. 읽지 못한 파일은 0개입니다. 증거는 `final/secret-audit-final.json`과 새 브라우저 자료를 확인한 `firefox-render-review/secret-audit.json`입니다.
 
 ## 6. 정리와 남은 항목
 
@@ -182,9 +197,11 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 `stop-pocketverse.ps1`은 종료 코드 0과 1.02초를 기록했습니다. 종료 직후와 Mock 종료 후 8000·5173은 비었고 Redis·Supabase의 세 포트는 루프백에 열려 있었습니다. Docker의 다섯 컨테이너는 healthy였고 공용 GPU 잠금이 반환됐습니다. `final/resume-stop-result.json`, `final/resume-stop.out.log`, `final/post-stop-listeners.json`, `final/post-mock-listeners.json`에 있습니다. 새 D 드라이브 워크트리는 보관했습니다.
 
+렌더링 리뷰 재실행의 시작 명령은 114.27초, 종료 명령은 1.01초였고 모두 종료 코드 0이었습니다. 종료 뒤에도 Supabase·Redis 다섯 컨테이너는 healthy였으며 관리 포트 8000·5173은 비었습니다. `firefox-render-review/start-result.json`, `firefox-render-review/stop-result.json`, `firefox-render-review/post-stop-listeners.json`에 있습니다.
+
 ### 변경 파일
 
-제품 코드와 통합 테스트는 `taehoon1223/phase5-web`의 `c10b7ea`에서 검증했습니다. 12월 7일 재개에서는 이 보고서만 변경했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
+초기 통합과 리뷰 재검증은 `taehoon1223/phase5-web`에서 수행했습니다. 리뷰 코드는 `4ca3679`의 `web/src/editor/engine.ts`와 `web/tests/browser/real-phase5-browsers.spec.ts`를 변경했습니다. 이 보고서도 갱신했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
 
 - `web/playwright.config.ts`
 - `web/src/editor/engine.ts`, `web/src/pages/world-editor.tsx`, `web/src/viewport-engine.ts`
