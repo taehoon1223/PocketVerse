@@ -1,6 +1,6 @@
 # PocketVerse Phase 5 통합 검증
 
-기준은 `integration/phase5`의 `1a851b7`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 초기 통합 검증은 `c10b7ea`, 렌더링 리뷰 재검증은 `4ca3679`에서 실행했습니다. 리뷰에서 갱신한 브라우저 증거는 `firefox-render-review/`, 나머지 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
+기준은 `integration/phase5`의 `1a851b7`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 초기 통합 검증은 `c10b7ea`, 실서비스 렌더링 리뷰는 `4ca3679`, 계층 패널 리뷰의 최종 코드는 `a62f9b9`입니다. 각 리뷰 증거는 `firefox-render-review/`와 `hierarchy-layout-review/`에 있고, 나머지 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
 
 ## 1. README 재현
 
@@ -102,7 +102,9 @@ Medium 샘플링 중 Low를 대기열에 넣고 PID 기록을 따라 `taskkill /
 
 세 브라우저 45개 픽셀 비교가 모두 통과했습니다. `POCKETVERSE_E2E_REAL=1`로 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts real-phase5-browsers.spec.ts`를 실행한 결과 4개 통과, 2개 제외, 종료 코드 0, 100.61초였습니다. Firefox의 팝업 에디터는 255 ms에 닫혔고 `pagehide.persisted=false`와 엔진 `destroy()`를 다시 확인했습니다. 콘솔, 프레임 진행, 인스턴스별 픽셀 차이는 `firefox-render-review/*-real-browser.json`, 테스트 출력은 같은 디렉터리의 `real-browsers.log`와 `firefox-editor-close.json`에 있습니다. Safari는 미검증입니다.
 
-관리 서비스를 내린 뒤 Worker 워크트리에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`를 실행했습니다. 새 워크트리의 Mock Vite를 사용해 Chrome·Edge·Firefox 각각 17개, 총 51개가 한 번에 통과했습니다. 실패와 건너뛰기는 0개였고 개별 재실행은 없었습니다. 종료 코드 0, 전체 456.64초입니다. `final/mock-three-browsers.log`, `final/mock-three-browsers-result.json`, `final/mock/`에 원본이 있습니다.
+브라우저마다 프레임·캡처를 따로 기록했으며, 같은 GPU와 ANGLE D3D11, 같은 카메라를 사용해 픽셀 차이 15개가 세 브라우저에서 일치한 것으로 보입니다.
+
+초기 통합의 Mock은 관리 서비스를 내린 뒤 Worker 워크트리에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`로 실행했습니다. 새 워크트리의 Mock Vite를 사용해 Chrome·Edge·Firefox 각각 17개, 총 51개가 한 번에 통과했습니다. 종료 코드 0, 전체 456.64초였습니다. `final/mock-three-browsers.log`, `final/mock-three-browsers-result.json`, `final/mock/`에 원본이 있습니다.
 
 Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준비했습니다. 미리보기·에디터·공유 뷰어가 모두 계약의 안내 문구와 다시 불러오기 버튼을 표시했습니다. 다른 초기화 오류는 기존 오류 처리로 전달합니다. 실서비스 로그인·라이브러리·월드 목록에서 PlayCanvas 요청은 0건이고 미리보기 진입 후 요청을 확인했습니다. 최신 캡처와 요청 기록은 `firefox-render-review/screens/chrome-real-webgl2-*.png`, `firefox-render-review/real-lazy-network.json`에 있습니다.
 
@@ -118,6 +120,30 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | Firefox 방의 준비 전후 | `firefox-render-review/screens/firefox-real-room-first-frame.png`, `firefox-render-review/screens/firefox-real-room.png` |
 | WebGL2 | `firefox-render-review/screens/chrome-real-webgl2-*.png` |
 | 서비스 503·작업 오류 | `real-503-*.png`, `real-job-*.png`, `real-worker-lost.png` |
+
+### 계층 패널
+
+이전 `firefox-render-review/screens/*-real-room.png`에서 계층 목록의 자동 최소 폭이 긴 이름과 액션의 폭을 합산해 패널을 넘겼습니다. 버튼을 누르면 패널이 가로로 이동해 이름 앞부분이 잘렸습니다. 목록과 이름 열의 최소 폭을 0으로 설정하고 이름 변경·표시·잠금 버튼에 각자의 열을 줬습니다. 같은 이름 열에서 이름을 말줄임으로 표시하거나 편집할 수 있고, 전체 이름은 기존 접근 가능한 이름과 `title`로 확인할 수 있습니다.
+
+제품 변경은 `web/src/worlds.css`의 패널 레이아웃에 한정됩니다. 실서비스 렌더링·API 동작에 변화가 없어 실서비스 스펙은 다시 실행하지 않았습니다. 회귀 검사는 `web/tests/browser/worlds.spec.ts`에 추가했습니다.
+
+최초 전체 실행은 52개 통과, Firefox 2개 실패였습니다. 새 계층 검사에서는 첫 캡처 전 브라우저가 `Page crashed`를 반환했고, 기존 카메라 검사에서는 저장 전후 프레임이 약 0.00004855만큼 달랐습니다. 탭 종료의 원인은 확인되지 않았습니다. 계층 검사는 오브젝트 두 개가 들어 있는 Mock 월드를 열고 Splat 준비 프레임을 기다리도록 바꿨습니다. 카메라 검사는 저장하기 전에 5프레임 간격에서 카메라 값이 안정됐음을 확인하고 기존 1e-12 허용치를 유지했습니다. 최초 실행과 트레이스는 `hierarchy-layout-review/mock-three-browsers.log`, `hierarchy-layout-review/playwright-results/`에 있습니다.
+
+`92c4f2b` 첫 실행은 Chrome 테스트 10개 통과 시점에 세션이 종료됐습니다. 완료 결과가 없는 부분 기록은 `hierarchy-layout-review/interrupted/`에 보관했습니다. 같은 커밋에서 전체 스위트를 다시 실행한 결과 51개 통과, Firefox 3개 실패였습니다. 계층 검사의 같은 `locator.evaluateAll` 호출에서 탭 종료가 재현됐습니다. 별도 기존 스펙에서는 작업기 중단 테스트의 컨텍스트 종료가 90초를 넘겼고 미리보기 테스트의 픽셀 조건이 5초 안에 충족되지 않았습니다. 다음 실행을 준비할 때 디렉터리 이름 변경이 실패한 뒤 출력을 재사용해 그 실행의 로그와 트레이스가 덮어써졌습니다. 종료 결과 JSON과 터미널에서 확인한 실패 요약은 `hierarchy-layout-review/selector-crash/`에 있습니다.
+
+`a62f9b9`에서는 계층 패널 내부에서 행과 아이콘의 위치를 한 번에 읽고, 상태별 화면을 측정 직전에 캡처합니다. 폭, 가로 스크롤 위치, 이름과 아이콘의 경계 검사는 그대로 적용합니다.
+
+긴 이름과 공백 없는 이름을 Mock 월드에 배치했습니다. 숨기기·잠금 조작 전후와 이름 입력 상태에서 가로 스크롤 위치는 항상 0이었고, 모든 행에서 이름과 아이콘 세 개가 각자의 영역에 들어갔습니다. 이름 변경을 완료한 뒤에는 갱신된 전체 이름을 `title`로 확인했습니다.
+
+| 브라우저 | 데스크톱 계층 `scrollWidth/clientWidth` | 390px 화면의 이름 입력 `scrollWidth/clientWidth` |
+| --- | ---: | ---: |
+| Chrome | 237/237 | 187/187 |
+| Edge | 237/237 | 187/187 |
+| Firefox | 237/237 | 194/194 |
+
+같은 공백 없는 이름으로 에디터 라이브러리 타일과 별도 라이브러리 카드는 말줄임을, 월드 목록 카드는 줄바꿈과 카드 내부 폭을 확인했습니다. 세 브라우저에서 가로 넘침이 없어 카드 스타일 수정이 필요하지 않았습니다. 측정값은 `hierarchy-layout-review/final/*-hierarchy-layout.json`에 있습니다. 각 브라우저의 숨기기·잠금 전후와 이름 입력 캡처 3개씩은 `screens/hierarchy-layout-review/{chrome,edge,firefox}/worlds-hierarchy-long-{before,after,editing}.png`에 있습니다.
+
+최종 코드에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`로 전체 Mock을 한 번에 실행했습니다. Chrome 18개, Edge 18개, Firefox 17개가 통과했습니다. 계층 검사는 세 브라우저 모두 통과했고, 기존 Firefox의 다른 탭에서 Asset을 삭제하는 검사 1개가 `library.close()`와 컨텍스트 종료에서 시간 초과했습니다. 진행이 멈춘 지 207초 뒤 이 실행이 띄운 Firefox 프로세스만 종료했고 Playwright가 다음 테스트부터 계속 실행했습니다. 개별 재실행은 없었습니다. 전체 결과는 53개 통과, 1개 실패, 종료 코드 1, 676.16초입니다. 로그, 트레이스, 프로세스 종료 기록은 `hierarchy-layout-review/final/`에 있습니다. 실행 뒤 Mock Vite가 종료됐고 공용 GPU 잠금이 반환됐습니다.
 
 ## 4. 상주 작업기 성능
 
@@ -171,10 +197,13 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | 엔진 `npm run test:phase3` | headed Chrome 14개 통과, 49.0초 | `engine-phase3.log`, `engine-phase3/` |
 | 웹 `npm test`, `npx tsc --noEmit`, `npm run build` | 56개 통과, 타입 검사와 빌드 종료 코드 0 | `web-vitest.log`, `web-typecheck.log`, `web-build.log` |
 | 리뷰 코드 `node node_modules/typescript/bin/tsc --noEmit` | 종료 코드 0 | Worker 워크트리의 `web/`에서 실행 |
+| 계층 패널 수정 뒤 새 워크트리 웹 `npm test`, `node node_modules/typescript/bin/tsc --noEmit`, `npm run build` | Vitest 56개 통과, 타입 검사·빌드 종료 코드 0 | `hierarchy-layout-review/final/{vitest,typecheck,build}.log` |
 
 `git diff --stat c1a951d HEAD -- gpu_worker ai`는 출력이 없었습니다. GPU 테스트는 P5-GPU 검증과 이 통합 실행의 실제 GPU 생성으로 확인합니다. 엔진 회귀의 출력은 `POCKETVERSE_ENGINE_PHASE3_OUTPUT_DIR`로 새 위치를 지정했습니다.
 
 웹 빌드의 초기 앱 청크는 433.73 kB, gzip 137.29 kB였습니다. 500 kB 경고가 나온 동적 PlayCanvas 청크의 크기는 2,224.48 kB, gzip 570.40 kB였습니다. P5-WEB의 2,223.30 kB에서 1.18 kB 늘었습니다. Vite 기본 한도를 사용했으며 경고 원문은 `web-build.log`에 있습니다.
+
+계층 패널 수정 뒤 빌드의 초기 앱 청크는 433.46 kB, gzip 137.08 kB였습니다. PlayCanvas 청크는 2,224.48 kB, gzip 570.40 kB였고 500 kB 경고가 유지됐습니다.
 
 설치본 버전은 Playwright 1.65.2, Vite 8.4.1, PlayCanvas 2.24.3, RQ 3.0.1, httpx 0.29.0, psycopg 3.3.9입니다. 버전 출력은 `final/versions.log`에 있습니다. 브라우저 테스트는 설치본 `web/node_modules/playwright-core/types/types.d.ts`의 브라우저·페이지·컨텍스트 API를 사용합니다. RQ 상태와 작업 정리는 `backend/.venv/Lib/site-packages/rq/job.py`의 `Job.fetch`, `get_status`, `delete`를 사용합니다.
 
@@ -201,12 +230,14 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 ### 변경 파일
 
-초기 통합과 리뷰 재검증은 `taehoon1223/phase5-web`에서 수행했습니다. 리뷰 코드는 `4ca3679`의 `web/src/editor/engine.ts`와 `web/tests/browser/real-phase5-browsers.spec.ts`를 변경했습니다. 이 보고서도 갱신했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
+초기 통합과 리뷰 재검증은 `taehoon1223/phase5-web`에서 수행했습니다. 실서비스 렌더링 리뷰 `4ca3679`는 `web/src/editor/engine.ts`와 `web/tests/browser/real-phase5-browsers.spec.ts`를 변경했습니다. 계층 패널 리뷰 `f9e1f3a`, `92c4f2b`, `a62f9b9`는 `web/src/worlds.css`와 `web/tests/browser/worlds.spec.ts`를 변경했습니다. 각 리뷰 결과는 이 보고서에 반영했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
 
 - `web/playwright.config.ts`
 - `web/src/editor/engine.ts`, `web/src/pages/world-editor.tsx`, `web/src/viewport-engine.ts`
+- `web/src/worlds.css`
 - `web/tests/browser/phase4-admin.py`, `web/tests/browser/phase5-ops.ps1`, `web/tests/browser/phase5-real-helpers.ts`
 - `web/tests/browser/real-phase4.spec.ts`, `web/tests/browser/real-phase5-browsers.spec.ts`, `web/tests/browser/real-phase5-ops.spec.ts`
+- `web/tests/browser/worlds.spec.ts`
 - `web/tests/unit/phase5.test.ts`
 
-설치·기동, Chrome 실서비스 회귀, 브라우저 3종 핵심 흐름, 공유 프록시, 원본 삭제, 작업기 복구, 정리 명령, 503 응답, 화면 자료, 회귀 테스트, 성능 재측정 기준을 확인했습니다. 12월 4일 장애 시점 backend 로그 파일은 재기동 전의 원본을 다시 대조할 수 없습니다. Safari는 Windows 검증 범위 밖이며 Coordinator의 추가 결정이 필요한 사항은 없습니다.
+설치·기동, Chrome 실서비스 회귀, 브라우저 3종 핵심 흐름, 공유 프록시, 원본 삭제, 작업기 복구, 정리 명령, 503 응답, 화면 자료, 성능 재측정 기준을 확인했습니다. 최종 Mock에서 계층 수정은 세 브라우저 모두 통과했고 전체 스위트에는 기존 Firefox 다중 탭 테스트의 종료 시간 초과 1건이 남았습니다. 12월 4일 장애 시점 backend 로그는 재대조할 수 없으며 Safari는 미검증입니다.
