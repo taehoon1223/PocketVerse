@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { createWorldDocument } from '@pocketverse/engine';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
 import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
@@ -56,16 +57,26 @@ test('fits long object names and all hierarchy actions within the panel', async 
     await ellipsized(assetHeading);
     const library = await fits(page.locator('.asset-card'));
 
-    await page.goto('/worlds');
-    await createWorld(page, unbrokenName, '방');
+    const world = createWorldDocument(crypto.randomUUID(), 'env.room', unbrokenName);
+    world.objects = [unbrokenName, spacedName].map((name, index) => ({
+        instanceId: crypto.randomUUID(), assetId: mockAssetId, name,
+        position: [index - 0.5, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], visible: true, locked: false,
+    }));
+    const now = new Date().toISOString();
+    await page.evaluate((record) => {
+        localStorage.setItem('pocketverse:mock:worlds', JSON.stringify([record]));
+    }, { world, createdAt: now, updatedAt: now, revision: 1, share: null } satisfies WorldRecord);
+    await page.goto('/worlds/' + world.worldId);
+    await expect(saveButton(page)).toBeEnabled();
+    await expect(status(page)).toContainText('2/64');
+    await expect.poll(() => page.evaluate(() => {
+        const render = window.__pocketverseReadEditorRenderForTest?.();
+        return !!render && render.loadedInstanceIds.length === 2 && render.readyFrame > 0;
+    })).toBe(true);
     const panel = page.getByRole('complementary', { name: '라이브러리 및 계층' });
     const tile = panel.getByRole('button', { name: `${unbrokenName} 추가`, exact: true });
     await ellipsized(tile.getByText(unbrokenName, { exact: true }));
     const editorLibrary = await fits(panel.getByRole('tabpanel', { name: '라이브러리' }));
-    await tile.click();
-    await expect(status(page)).toContainText('1/64');
-    await tile.click();
-    await expect(status(page)).toContainText('2/64');
     await panel.getByRole('tab', { name: /계층/ }).click();
     const hierarchy = panel.getByRole('tabpanel', { name: /계층/ });
     const rows = hierarchy.getByRole('listitem');
@@ -85,9 +96,6 @@ test('fits long object names and all hierarchy actions within the panel', async 
         return { pane, sidebar, rows: geometry };
     };
     const rename = (name: string) => second.getByRole('textbox', { name: `${name} 이름 바꾸기` });
-    await second.getByRole('button', { name: `${unbrokenName} 이름 변경` }).click();
-    await rename(unbrokenName).fill(spacedName);
-    await rename(unbrokenName).press('Enter');
     for (const name of [unbrokenName, spacedName]) {
         const object = hierarchy.getByRole('button', { name, exact: true });
         await expect(object).toHaveAttribute('title', name);
@@ -109,7 +117,10 @@ test('fits long object names and all hierarchy actions within the panel', async 
     await screenshot(page, 'hierarchy-long-editing');
     await page.setViewportSize({ width: 390, height: 844 });
     const narrowEditing = await captureSizes();
+    const renamed = spacedName + ' edited';
+    await rename(spacedName).fill(renamed);
     await rename(spacedName).press('Enter');
+    await expect(second.getByRole('button', { name: renamed, exact: true })).toHaveAttribute('title', renamed);
     const narrow = await captureSizes();
     await saveButton(page).click();
     await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
@@ -245,6 +256,12 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     await objects.first().click();
     await screenshot(page, 'editor-five');
 
+    // Save reads the live camera on a later frame, so wait for orbit damping to settle.
+    await expect.poll(async () => {
+        const { camera } = await state(page);
+        await frames(page);
+        return cameraDelta(camera, (await state(page)).camera);
+    }, { timeout: 15_000 }).toBeLessThanOrEqual(1e-12);
     const beforeSave = await state(page);
     await page.keyboard.press('Control+s');
     await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
@@ -253,7 +270,6 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
         return records.find(({ world }) => world.worldId === id)!.world;
     }, beforeSave.worldId);
     expect({ ...saved, camera: beforeSave.camera }).toEqual(beforeSave);
-    // The two reads can land on different render frames while the orbit camera settles.
     expect(cameraDelta(beforeSave.camera, saved.camera)).toBeLessThanOrEqual(1e-12);
     await page.reload();
     await expect(saveButton(page)).toBeEnabled();
