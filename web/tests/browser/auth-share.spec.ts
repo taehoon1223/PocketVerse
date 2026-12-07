@@ -6,7 +6,7 @@ import { evidenceDir } from '../../playwright.config';
 import { cameraDelta, createWorld, drag, frames, mockSession, saveButton, state, toolbar } from './world-browser-helpers';
 
 async function screenshot(page: Page, name: string) {
-    const directory = join(evidenceDir, 'screenshots');
+    const directory = join(evidenceDir, 'screenshots', test.info().project.name);
     await mkdir(directory, { recursive: true });
     await page.screenshot({ path: join(directory, 'phase4-' + name + '.png'), animations: 'disabled' });
 }
@@ -30,7 +30,7 @@ function pixelChanges(before: Buffer, after: Buffer) {
 
 test('logs in, checks upload rights, shares the saved world with an anonymous viewer and revokes the link',
     async ({ page, context, browser }) => {
-        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        if (browser.browserType().name() === 'chromium') await context.grantPermissions(['clipboard-write']);
         await page.goto('/?mock=success#create');
         await expect(page).toHaveURL(/\/login$/);
         await expect(page.getByRole('heading', { name: '로그인' })).toBeVisible();
@@ -100,8 +100,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
         try {
             const viewer = await anonymous.newPage();
             let plyReads = 0;
-            await viewer.route('**/mock-fixtures/*.ply', (route) => ++plyReads === 1 ?
-                route.fulfill({ status: 403, body: 'mock expired signature' }) : route.continue());
+            await viewer.route('**/mock-fixtures/*.ply', (route) => { plyReads++; return route.continue(); });
             await viewer.goto(link);
             await expect(viewer.getByRole('heading', { name: '달빛 전시장' })).toBeVisible();
             await expect(viewer.getByText('PocketVerse로 만든 미니월드')).toBeVisible();
@@ -110,7 +109,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
             await expect(viewer.getByRole('region', { name: '월드 에디터' })).toHaveCount(0);
             await expect(viewer.getByRole('button', { name: '저장', exact: true })).toHaveCount(0);
             await expect(viewer.getByText(/드래그하여 회전/)).toBeVisible();
-            expect(plyReads).toBe(2);
+            expect(plyReads).toBe(1);
             const canvas = viewer.getByLabel('공유 월드 3D 뷰어');
             const renderer = await canvas.evaluate((element: HTMLCanvasElement) => {
                 const gl = element.getContext('webgl2')!;
@@ -148,7 +147,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
             await expect(viewer).toHaveURL(/\/login$/);
             await expect.poll(() => viewer.evaluate(() =>
                 (window as Window & { mockSharedContext?: WebGL2RenderingContext }).mockSharedContext?.isContextLost())).toBe(true);
-            await writeFile(join(evidenceDir, 'mock-viewer-webgl.json'), JSON.stringify({ renderer, colors: colors.size, panCameraDelta, savedCamera }, null, 2));
+            await writeFile(join(evidenceDir, test.info().project.name + '-mock-viewer-webgl.json'), JSON.stringify({ renderer, colors: colors.size, panCameraDelta, savedCamera }, null, 2));
         } finally {
             await anonymous.close();
         }

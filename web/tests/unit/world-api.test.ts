@@ -95,8 +95,17 @@ it('persists Mock worlds, simulates retry and enforces saved Asset references', 
     await expect(api.saveWorld(worldId, world, revision)).rejects.toMatchObject({ code: 'WORLD_CONFLICT' });
     const share = await api.createShare(worldId);
     await expect(api.createShare(worldId)).resolves.toEqual(share);
-    await expect(api.getSharedWorld(share.token)).resolves.toMatchObject({ world, assets: { [assetId]: { name: 'MOCK 소품' } } });
+    const { assets } = await api.getSharedWorld(share.token);
+    const base = `/api/v1/shared/${share.token}/assets/${assetId}`;
+    expect(assets[assetId]).toEqual({ name: 'MOCK 소품', normalization: undefined,
+        urls: { ply: base + '/ply', preview: base + '/preview', thumbnail: base + '/thumbnail' } });
+    const fetchMockFixture = vi.fn().mockResolvedValue(new Response('mock PLY'));
+    vi.stubGlobal('fetch', fetchMockFixture);
+    const signal = new AbortController().signal;
+    expect(await (await api.getSharedFile(assets[assetId].urls.ply, signal)).text()).toBe('mock PLY');
     await api.revokeShare(worldId);
+    await expect(api.getSharedFile(assets[assetId].urls.ply, signal)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(fetchMockFixture).toHaveBeenCalledExactlyOnceWith('/mock-fixtures/idol-fixture-32768.ply', { signal });
     await expect(api.getSharedWorld(share.token)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     const conflict: unknown = await api.deleteAsset(assetId).catch((error: unknown) => error);
     expect(assetUsage(conflict)).toEqual([{ worldId, name: world.name }]);

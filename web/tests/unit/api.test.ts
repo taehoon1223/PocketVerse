@@ -59,3 +59,28 @@ it('handles protected 401s centrally and opens shared worlds without credentials
     expect(options.headers.has('Authorization')).toBe(false);
     expect(options.cache).toBe('no-store');
 });
+
+it('uses the shared PLY path verbatim and surfaces revocation without refreshing', async () => {
+    vi.stubEnv('VITE_API_MODE', '');
+    const url = '/api/v1/shared/mock-token/assets/mock-id/ply';
+    const shared = { world: {}, assets: { 'mock-id': { name: 'MOCK', urls: { ply: url, preview: '', thumbnail: '' } } } };
+    const request = vi.fn()
+        .mockResolvedValueOnce(Response.json(shared))
+        .mockResolvedValueOnce(new Response('fixture PLY'))
+        .mockResolvedValueOnce(Response.json({ error: { code: 'NOT_FOUND' } }, { status: 404 }));
+    vi.stubGlobal('fetch', request);
+    const { api } = await import('../../src/api');
+    const { createSharedPlyResolver } = await import('../../src/asset-files');
+    const controller = new AbortController();
+    const { assets } = await api.getSharedWorld('mock-token', controller.signal);
+    const resolver = createSharedPlyResolver(assets, controller.signal);
+    expect(await resolver.resolveAsset('mock-id')).toMatchObject({ url: expect.stringMatching(/^blob:/) });
+    resolver.release('mock-id');
+    await expect(resolver.resolveAsset('mock-id')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(resolver.resolveAsset('unknown')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(request).toHaveBeenCalledTimes(3);
+    for (const call of [2, 3]) expect(request).toHaveBeenNthCalledWith(call, url, {
+        signal: controller.signal, cache: 'no-store', credentials: 'omit',
+    });
+    expect(expireSession).not.toHaveBeenCalled();
+});

@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | speridlabs/idol-sdk | `52e558a` (2026-11-26) | Apache-2.0 | pip 의존성(git 커밋 고정), 수정 시 래퍼에서 처리 | LICENSE·NOTICE 보존, 변경 사항 표시 |
 | playcanvas/engine (`playcanvas` npm) | `2.24.3` (npm latest) | MIT | npm 의존성 | 저작권 고지 보존 |
-| playcanvas/splat-transform | `3.13.0` | MIT | Phase 5 SOG 압축/검사 시 CLI·라이브러리로 사용 예정 | 저작권 고지 보존 |
+| playcanvas/splat-transform (`@playcanvas/splat-transform` npm) | `3.13.1` (Phase 5 P5-ENGINE이 설치본 `package.json`·`LICENSE` 확인) | MIT | 엔진 개발 의존성. SOG 검토 하네스에서만 쓴다. 도입은 보류(ARCHITECTURE D8) | 저작권 고지 보존 |
 | playcanvas/supersplat | `3.10.0` | MIT | **참고 전용**. 코드 복사 금지, 설계만 참고 | 코드 일부를 가져올 경우 고지 필수 |
 | idol-cuda (`demo/fast/`) | - | Apache-2.0 (README 기재) | 사용 안 함 (Phase 5에서 검토 가능) | - |
 

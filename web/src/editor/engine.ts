@@ -1,6 +1,7 @@
 import type { GizmoMode, ObjectInstance, SnapSettings, Transform, WorldDocument, WorldEvents, WorldStats } from '@pocketverse/engine';
 import { createPlyResolver, loadOwnedPly } from '../asset-files';
 import type { AssetSummary } from '../contracts';
+import { createViewportEngine } from '../viewport-engine';
 
 interface EngineListeners {
     changed(document: WorldDocument): void;
@@ -14,20 +15,30 @@ export type HistoryState = WorldEvents['historyChanged'];
 export type ObjectPatch = Partial<Pick<ObjectInstance, 'name' | 'visible' | 'locked'>>;
 export type GridSettings = WorldDocument['settings']['grid'];
 
+export interface EditorRenderFrame {
+    loadedInstanceIds: string[];
+    frame: number;
+    readyFrame: number;
+    loadingCount: number | null;
+}
+
 declare global {
     interface Window {
         __pocketverseReadWorldForTest?: () => WorldDocument;
+        __pocketverseReadEditorRenderForTest?: () => EditorRenderFrame;
+        __pocketverseOnEditorFrameForTest?: (canvas: HTMLCanvasElement, frame: EditorRenderFrame) => void;
     }
 }
 
 export async function createEditorEngine(canvas: HTMLCanvasElement, signal: AbortSignal, listeners: EngineListeners) {
-    const { PocketWorld, WorldLoadError } = await import('@pocketverse/engine');
-    signal.throwIfAborted();
     const ply = createPlyResolver(signal, (id) => loadOwnedPly(id, signal));
-    const world = await PocketWorld.create({ canvas, resolveAsset: ply.resolveAsset });
+    const { world, WorldLoadError } = await createViewportEngine({ canvas, resolveAsset: ply.resolveAsset }, signal);
     const release = canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context');
     const destroy = () => {
         world.destroy();
+        if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
+            console.debug('PocketVerse editor engine destroyed');
+        }
         queueMicrotask(() => release?.loseContext());
     };
     if (signal.aborted) {
@@ -38,7 +49,33 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
 
     if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
         window.__pocketverseReadWorldForTest = () => world.getWorldState();
-        signal.addEventListener('abort', () => { delete window.__pocketverseReadWorldForTest; }, { once: true });
+        // Keep PlayCanvas frame instrumentation behind the editor's test-only hook.
+        const app = world['app'];
+        const loaded = new Set<string>();
+        let frame = 0;
+        let readyFrame = 0;
+        let loadingCount: number | null = null;
+        let splatsReady = false;
+        const readRender = (): EditorRenderFrame => ({ frame, readyFrame, loadingCount, loadedInstanceIds: [...loaded] });
+        world.on('objectLoaded', ({ instanceId }) => loaded.add(instanceId));
+        world.on('worldChanged', ({ reason }) => {
+            if (reason === 'load') loaded.clear();
+        });
+        app.systems.gsplat.on('frame:ready', (_camera: unknown, _layer: unknown, ready: boolean, pending: number) => {
+            loadingCount = pending;
+            splatsReady = ready && pending === 0;
+        });
+        app.on('postrender', () => {
+            frame++;
+            if (splatsReady) readyFrame = frame;
+            splatsReady = false;
+            window.__pocketverseOnEditorFrameForTest?.(canvas, readRender());
+        });
+        window.__pocketverseReadEditorRenderForTest = readRender;
+        signal.addEventListener('abort', () => {
+            delete window.__pocketverseReadWorldForTest;
+            delete window.__pocketverseReadEditorRenderForTest;
+        }, { once: true });
     }
 
     const changed = () => listeners.changed(world.getWorldState());

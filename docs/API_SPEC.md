@@ -76,8 +76,13 @@ Phase 3 로컬 모드의 요청·응답 형식은 `docs/phase3/P3-CONTRACT.md` �
 - `DELETE /worlds/{worldId}/share` → 링크 폐기
 
 ## 공유 뷰어 (인증 불필요)
-- `GET /shared/{shareToken}` → `{ world: WorldDocument, assets: { [assetId]: { plyUrl, normalization, bounds } } }`
-  - 해당 월드가 참조하는 Asset만 포함, URL은 짧은 만료의 서명 URL
+- `GET /shared/{shareToken}` → `{ world: WorldDocument, assets: { [assetId]: { name, normalization, urls: { ply, preview, thumbnail } } } }`
+  - 해당 월드가 참조하는 Asset만 포함한다.
+  - Phase 5부터 `urls`의 값은 아래 backend 경로다. Storage 서명 URL과 `urlsExpireAt`은 없다.
+- `GET /shared/{shareToken}/assets/{assetId}/{ply|preview|thumbnail}` (Phase 5) → 파일 바이트 스트리밍
+  - 요청마다 토큰 → World → 참조 Asset 순서로 확인한다. 하나라도 맞지 않으면 `404`이고, 폐기 직후부터 `404`다.
+  - 헤더: `Content-Type`, `Content-Length`, `Cache-Control: no-store`. PLY에는 `ETag`·`X-Content-SHA256`도 붙는다.
+  - 정본은 `docs/phase5/P5-CONTRACT.md` §1, 구현은 `backend/openapi.json`이다.
 
 ## 시스템
 - `GET /health` → `{ status, redis, db, storage }`

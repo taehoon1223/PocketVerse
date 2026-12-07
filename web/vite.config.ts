@@ -53,6 +53,18 @@ export default defineConfig(({ mode }) => {
             strictPort: true,
             proxy: { '/api': 'http://127.0.0.1:8000' },
         },
+        build: {
+            rolldownOptions: {
+                output: {
+                    codeSplitting: {
+                        groups: [
+                            { name: 'supabase', test: /[\\/]@supabase[\\/]/ },
+                            { name: 'radix', test: /[\\/](?:@radix-ui|radix-ui)[\\/]/ },
+                        ],
+                    },
+                },
+            },
+        },
         preview: { host: '127.0.0.1' },
     };
 });

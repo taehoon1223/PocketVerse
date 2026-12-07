@@ -1,13 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { createWorldDocument } from '@pocketverse/engine';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
 import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
 
 test.use({ storageState: mockSession });
 
-const screenshotDir = join(evidenceDir, 'screenshots');
 const mockAssetId = '4a372159-093e-4b96-a7f0-a99f2a07add1';
 const mockAssetName = 'MOCK 세라믹';
 const mockThumb = 'data:image/svg+xml,' + encodeURIComponent(`
@@ -18,18 +18,119 @@ const mockThumb = 'data:image/svg+xml,' + encodeURIComponent(`
     </svg>`);
 
 async function screenshot(page: Page, name: string) {
+    const screenshotDir = join(evidenceDir, 'screenshots', test.info().project.name);
     await mkdir(screenshotDir, { recursive: true });
     await page.screenshot({ path: join(screenshotDir, `worlds-${name}.png`), fullPage: true, animations: 'disabled' });
 }
 
-async function seedMockAsset(page: Page) {
+async function seedMockAsset(page: Page, assetName = mockAssetName) {
     await page.evaluate(({ id, name, preview }) => {
         localStorage.setItem('pocketverse:mock:jobs', JSON.stringify([{
             id: '0ff7f199-2763-4cc6-8e20-d439e479a37a', resultId: id, submittedAt: Date.now() - 90_000,
             params: { mode: 'synthetic', quality: 'low', seed: 42, name }, preview, scenario: 'success',
         }]));
-    }, { id: mockAssetId, name: mockAssetName, preview: mockThumb });
+    }, { id: mockAssetId, name: assetName, preview: mockThumb });
 }
+
+test('fits long object names and all hierarchy actions within the panel', async ({ page }, info) => {
+    const unbrokenName = 'MockWateringCanWithAnUnbrokenNameForHierarchyLayoutReview';
+    const spacedName = 'Mock bronze watering can with a very long display name';
+    const dimensions = (element: Locator) => element.evaluate((node) => ({
+        clientWidth: node.clientWidth, scrollWidth: node.scrollWidth, scrollLeft: node.scrollLeft,
+    }));
+    const fits = async (element: Locator) => {
+        const box = await dimensions(element);
+        expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+        expect(box.scrollLeft).toBe(0);
+        return box;
+    };
+    const ellipsized = async (element: Locator) => {
+        await expect(element).toHaveCSS('text-overflow', 'ellipsis');
+        const box = await dimensions(element);
+        expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+    };
+
+    await page.goto('/assets');
+    await seedMockAsset(page, unbrokenName);
+    await page.reload();
+    const assetHeading = page.getByRole('heading', { name: unbrokenName, exact: true });
+    await ellipsized(assetHeading);
+    const library = await fits(page.locator('.asset-card'));
+
+    const world = createWorldDocument(crypto.randomUUID(), 'env.room', unbrokenName);
+    world.objects = [unbrokenName, spacedName].map((name, index) => ({
+        instanceId: crypto.randomUUID(), assetId: mockAssetId, name,
+        position: [index - 0.5, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1], visible: true, locked: false,
+    }));
+    const now = new Date().toISOString();
+    await page.evaluate((record) => {
+        localStorage.setItem('pocketverse:mock:worlds', JSON.stringify([record]));
+    }, { world, createdAt: now, updatedAt: now, revision: 1, share: null } satisfies WorldRecord);
+    await page.goto('/worlds/' + world.worldId);
+    await expect(saveButton(page)).toBeEnabled();
+    await expect(status(page)).toContainText('2/64');
+    await expect.poll(() => page.evaluate(() => {
+        const render = window.__pocketverseReadEditorRenderForTest?.();
+        return !!render && render.loadedInstanceIds.length === 2 && render.readyFrame > 0;
+    })).toBe(true);
+    const panel = page.getByRole('complementary', { name: '라이브러리 및 계층' });
+    const tile = panel.getByRole('button', { name: `${unbrokenName} 추가`, exact: true });
+    await ellipsized(tile.getByText(unbrokenName, { exact: true }));
+    const editorLibrary = await fits(panel.getByRole('tabpanel', { name: '라이브러리' }));
+    await panel.getByRole('tab', { name: /계층/ }).click();
+    const hierarchy = panel.getByRole('tabpanel', { name: /계층/ });
+    const rows = hierarchy.getByRole('listitem');
+    const second = rows.nth(1);
+    const captureSizes = async () => {
+        const pane = await fits(hierarchy);
+        const sidebar = await fits(panel);
+        const geometry = await hierarchy.evaluate((pane) => Array.from(pane.querySelectorAll(':scope > ul > li'), (row) => {
+            const bounds = row.getBoundingClientRect();
+            const [name, ...actions] = Array.from(row.children, (child) => child.getBoundingClientRect());
+            return {
+                actionCount: actions.filter((action) => action.width > 0 && action.right <= bounds.right).length,
+                nameFits: name.left >= bounds.left && name.right <= actions[0].left,
+            };
+        }));
+        expect(geometry).toEqual(Array(2).fill({ actionCount: 3, nameFits: true }));
+        return { pane, sidebar, rows: geometry };
+    };
+    const rename = (name: string) => second.getByRole('textbox', { name: `${name} 이름 바꾸기` });
+    for (const name of [unbrokenName, spacedName]) {
+        const object = hierarchy.getByRole('button', { name, exact: true });
+        await expect(object).toHaveAttribute('title', name);
+        await ellipsized(object.getByText(name, { exact: true }));
+    }
+    await screenshot(page, 'hierarchy-long-before');
+    const before = await captureSizes();
+
+    await rows.first().getByRole('button', { name: `${unbrokenName} 숨기기` }).click();
+    await second.getByRole('button', { name: `${spacedName} 잠그기` }).click();
+    await expect(rows.first().getByRole('button', { name: `${unbrokenName} 표시하기` })).toBeVisible();
+    await expect(second.getByRole('button', { name: `${spacedName} 잠금 해제` })).toBeVisible();
+    await screenshot(page, 'hierarchy-long-after');
+    const after = await captureSizes();
+
+    await second.getByRole('button', { name: `${spacedName} 이름 변경` }).click();
+    await expect(rename(spacedName)).toHaveValue(spacedName);
+    await screenshot(page, 'hierarchy-long-editing');
+    const editing = await captureSizes();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrowEditing = await captureSizes();
+    const renamed = spacedName + ' edited';
+    await rename(spacedName).fill(renamed);
+    await rename(spacedName).press('Enter');
+    await expect(second.getByRole('button', { name: renamed, exact: true })).toHaveAttribute('title', renamed);
+    const narrow = await captureSizes();
+    await saveButton(page).click();
+    await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: '목록으로' }).click();
+    await expect(page.getByRole('link', { name: unbrokenName, exact: true })).toBeVisible();
+    await fits(page.getByRole('heading', { name: unbrokenName, exact: true }));
+    const worldList = await fits(page.locator('.world-card'));
+    await writeFile(join(evidenceDir, `${info.project.name}-hierarchy-layout.json`),
+        JSON.stringify({ library, editorLibrary, before, after, editing, narrowEditing, narrow, worldList }, null, 2));
+});
 
 test('creates all three environments and manages worlds from the list', async ({ page }) => {
     await page.goto('/worlds?mock=world-list-loading');
@@ -48,7 +149,7 @@ test('creates all three environments and manages worlds from the list', async ({
     ]) {
         await createWorld(page, name, label);
         expect((await state(page)).environmentId).toBe(`env.${id}`);
-        await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
+        if (test.info().project.name === 'chrome') await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
         await screenshot(page, `editor-${id}`);
         await page.getByRole('link', { name: '목록으로' }).click();
         await expect(page.getByRole('link', { name })).toBeVisible();
@@ -104,7 +205,7 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     }
     expect(new Set((await state(page)).objects.map(({ position }) => position.join(','))).size).toBe(5);
     await expect(status(page)).toContainText('163,840');
-    await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
+    if (test.info().project.name === 'chrome') await expect(status(page)).toContainText(/FPS\s+[1-9]\d*/);
     await editor(page).getByRole('tab', { name: /계층/ }).click();
     const objects = editor(page).getByRole('tabpanel', { name: /계층/ }).getByRole('button', { name: mockAssetName, exact: true });
     await expect(objects).toHaveCount(5);
@@ -155,6 +256,12 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     await objects.first().click();
     await screenshot(page, 'editor-five');
 
+    // Save reads the live camera on a later frame, so wait for orbit damping to settle.
+    await expect.poll(async () => {
+        const { camera } = await state(page);
+        await frames(page);
+        return cameraDelta(camera, (await state(page)).camera);
+    }, { timeout: 15_000 }).toBeLessThanOrEqual(1e-12);
     const beforeSave = await state(page);
     await page.keyboard.press('Control+s');
     await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
@@ -163,7 +270,6 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
         return records.find(({ world }) => world.worldId === id)!.world;
     }, beforeSave.worldId);
     expect({ ...saved, camera: beforeSave.camera }).toEqual(beforeSave);
-    // The two reads can land on different render frames while the orbit camera settles.
     expect(cameraDelta(beforeSave.camera, saved.camera)).toBeLessThanOrEqual(1e-12);
     await page.reload();
     await expect(saveButton(page)).toBeEnabled();
@@ -217,7 +323,7 @@ test('renders five objects, edits with gizmos and Inspector, restores the saved 
     await page.getByRole('main').getByRole('button', { name: '삭제', exact: true }).click();
     await expectAssetConflict();
     expect(errors).toEqual([]);
-    await writeFile(join(evidenceDir, 'mock-world-restore.json'), JSON.stringify({
+    await writeFile(join(evidenceDir, test.info().project.name + '-mock-world-restore.json'), JSON.stringify({
         renderer, beforeSave, saved, restored, maxTransformDelta, maxCameraDelta, releasedContexts: 5,
     }, null, 2) + '\n');
 });
@@ -347,6 +453,8 @@ test('applies world settings, history, visibility, locking, and camera focus', a
     expect(cameraDelta(focused, (await state(page)).camera)).toBeLessThanOrEqual(1e-4);
     expect((await state(page)).objects[0]).toMatchObject({ name: '첫 번째 장식', locked: true, visible: true });
     await expect(undo).toBeDisabled();
+    await page.getByRole('link', { name: '목록으로' }).click();
+    await expect(page.getByRole('link', { name: '환경을 바꾸는 월드' })).toBeVisible();
 });
 
 test('lists all failed instances and removes them only after the user chooses recovery', async ({ page }) => {

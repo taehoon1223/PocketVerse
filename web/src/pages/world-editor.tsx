@@ -5,7 +5,7 @@ import { Link, useBlocker } from 'react-router';
 import type { GizmoMode, WorldDocument, WorldStats } from '@pocketverse/engine';
 import { api } from '../api';
 import { setDirtyEditor, useAuth } from '../auth';
-import { ErrorText, Loading, useApiResource } from '../components/common';
+import { EmptyState, ErrorText, Loading, ResourceError, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
 import type { WorldRecord } from '../contracts';
 import { hasWorldChanges, shortcutCommand } from '../editor/editing';
@@ -16,16 +16,18 @@ import { ShareDialog } from '../editor/share-dialog';
 import { EditorStatus, EditorToolbar } from '../editor/toolbar';
 import { environmentName } from '../environments';
 import { ApiError, messageForError, missingAssetIds } from '../errors';
+import { ViewportInitError } from '../viewport-engine';
 
 export function WorldEditorPage({ id }: { id: string }) {
     const load = useCallback((signal: AbortSignal) => api.getWorld(id, signal), [id]);
-    const { data, error, reload } = useApiResource(load);
+    const { data, error, missing, reload } = useApiResource(load);
     if (data) return <Editor record={data} />;
     return <div className="workspace">
         <Link className="back-link" to="/worlds"><ChevronLeft size={17} /> 월드 목록</Link>
-        {error ? <section className="state-card panel"><ErrorText>{error}</ErrorText>
-            <Button variant="secondary" onClick={reload}>다시 불러오기</Button>
-        </section> : <Loading>월드를 불러오는 중…</Loading>}
+        {missing ? <EmptyState title="월드를 찾을 수 없어요" action={
+            <Button asChild><Link to="/worlds">목록으로</Link></Button>}>
+            삭제되었거나 주소가 바뀌었을 수 있어요.
+        </EmptyState> : error ? <ResourceError message={error} retry={reload} /> : <Loading>월드를 불러오는 중…</Loading>}
     </div>;
 }
 
@@ -39,7 +41,7 @@ function Editor({ record }: { record: WorldRecord }) {
     const [mode, setMode] = useState<GizmoMode>('translate');
     const [stats, setStats] = useState<WorldStats>();
     const [ready, setReady] = useState(false);
-    const [loadError, setLoadError] = useState(false);
+    const [loadError, setLoadError] = useState('');
     const [loadFailures, setLoadFailures] = useState<LoadFailure[]>([]);
     const [history, setHistory] = useState<HistoryState>({ canUndo: false, canRedo: false, busy: false });
     const [actionError, setActionError] = useState('');
@@ -62,10 +64,10 @@ function Editor({ record }: { record: WorldRecord }) {
         const canvas = document.createElement('canvas');
         canvas.setAttribute('aria-label', '월드 3D 뷰포트');
         host.current!.append(canvas);
-        function showLoadError() {
+        function showLoadError(cause?: unknown) {
             if (controller.signal.aborted) return;
             setReady(false);
-            setLoadError(true);
+            setLoadError(cause instanceof ViewportInitError ? cause.message : '3D 월드를 불러오지 못했어요.');
         }
         canvas.addEventListener('webglcontextlost', showLoadError);
         void (async () => {
@@ -79,20 +81,27 @@ function Editor({ record }: { record: WorldRecord }) {
                 if (controller.signal.aborted) return;
                 if (failures.length) {
                     setLoadFailures(failures);
-                    setLoadError(true);
                     return;
                 }
                 setReady(true);
-            } catch {
-                showLoadError();
+            } catch (cause) {
+                showLoadError(cause);
             }
         })();
-        return () => {
+        function dispose() {
             canvas.removeEventListener('webglcontextlost', showLoadError);
             controller.abort();
             engine.current = null;
             editInFlight.current = false;
             canvas.remove();
+        }
+        function onPageHide(event: PageTransitionEvent) {
+            if (!event.persisted) dispose();
+        }
+        window.addEventListener('pagehide', onPageHide);
+        return () => {
+            window.removeEventListener('pagehide', onPageHide);
+            dispose();
         };
     }, [source, attempt]);
 
@@ -190,7 +199,7 @@ function Editor({ record }: { record: WorldRecord }) {
     }
 
     function reloadScene(next: WorldDocument) {
-        setLoadError(false);
+        setLoadError('');
         setLoadFailures([]);
         setReady(false);
         setEditing(false);
@@ -257,7 +266,7 @@ function Editor({ record }: { record: WorldRecord }) {
                 </div>}
                 {ready && <p className="editor-stage-hints"><Mouse size={14} /> 우클릭 드래그 회전 · 가운데 드래그 이동 · 휠 확대</p>}
                 {!ready && <div className="editor-stage-overlay">
-                    {loadError ? <>
+                    {(loadError || loadFailures.length > 0) ? <>
                         {loadFailures.length ? <>
                             <ErrorText>월드의 일부 오브젝트를 불러오지 못했어요.</ErrorText>
                             <ul className="editor-load-missing" aria-label="불러오지 못한 오브젝트">
@@ -271,7 +280,7 @@ function Editor({ record }: { record: WorldRecord }) {
                                 reloadScene({ ...source, objects: source.objects.filter(({ instanceId }) => !failed.has(instanceId)) });
                             }}>빠진 오브젝트를 빼고 열기</Button>
                         </> : <>
-                            <ErrorText>3D 월드를 불러오지 못했어요.</ErrorText>
+                            <ErrorText>{loadError}</ErrorText>
                             <Button size="sm" variant="secondary" onClick={() => {
                                 const camera = engine.current?.read().camera ?? scene.camera;
                                 reloadScene({ ...scene, camera });

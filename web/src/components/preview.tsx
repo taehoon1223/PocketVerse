@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PocketWorld } from '@pocketverse/engine';
 import { createPlyResolver, loadOwnedPly } from '../asset-files';
 import type { AssetDetail } from '../contracts';
+import { createViewportEngine, ViewportInitError } from '../viewport-engine';
 import { ErrorText } from './common';
 import { Button } from './ui/button';
 
@@ -11,6 +12,7 @@ export function Preview({ detail }: { detail: AssetDetail }) {
     const host = useRef<HTMLDivElement>(null);
     const controller = useRef<PocketWorld | null>(null);
     const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+    const [error, setError] = useState('');
     const [rotating, setRotating] = useState(false);
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
@@ -23,20 +25,19 @@ export function Preview({ detail }: { detail: AssetDetail }) {
         canvas.setAttribute('aria-label', '3D 오브젝트 보기');
         host.current!.append(canvas);
 
-        function showError() {
+        function showError(cause?: unknown) {
             if (signal.aborted) return;
             lifetime.abort();
             controller.current = null;
             world?.destroy();
+            setError(cause instanceof ViewportInitError ? cause.message : '3D 오브젝트를 불러오지 못했어요.');
             setState('error');
         }
         canvas.addEventListener('webglcontextlost', showError);
 
         async function load() {
             try {
-                const { PocketWorld } = await import('@pocketverse/engine');
-                if (signal.aborted) return;
-                world = await PocketWorld.create({ canvas, preview: true, resolveAsset: ply.resolveAsset });
+                ({ world } = await createViewportEngine({ canvas, preview: true, resolveAsset: ply.resolveAsset }, signal));
                 if (signal.aborted) {
                     world.destroy();
                     return;
@@ -49,8 +50,8 @@ export function Preview({ detail }: { detail: AssetDetail }) {
                 controller.current = world;
                 world.setAutoRotate(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
                 setState('ready');
-            } catch {
-                showError();
+            } catch (cause) {
+                showError(cause);
             }
         }
         void load();
@@ -70,7 +71,7 @@ export function Preview({ detail }: { detail: AssetDetail }) {
             <LoaderCircle size={30} className="animate-spin" /> 3D 오브젝트를 불러오는 중…
         </div>}
         {state === 'error' && <div className="viewport-overlay">
-            <ErrorText>3D 오브젝트를 불러오지 못했어요. PLY 파일과 브라우저의 WebGL 상태를 확인해 주세요.</ErrorText>
+            <ErrorText>{error}</ErrorText>
             <Button variant="secondary" onClick={() => { setState('loading'); setAttempt((value) => value + 1); }}>다시 불러오기</Button>
         </div>}
         {state === 'ready' && <div className="viewport-tools">

@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
 import { defineConfig } from 'vite';
-import { dataRoot, integrationManifest } from './scripts/paths.mjs';
+import { dataRoot, integrationManifest, phase5Data } from './scripts/paths.mjs';
 import type { IntegrationAsset } from './sandbox/int-asset.js';
 
 function inside(root: string, path: string): boolean {
@@ -15,6 +15,26 @@ export default defineConfig({
     plugins: [{
         name: 'pocketverse-local-ply',
         configureServer(server) {
+            const review = process.env.POCKETVERSE_ENGINE_BENCHMARK?.startsWith('phase5-');
+            const reviewDir = resolve(phase5Data, 'sog');
+            const isAsset = (path: string, sogDir = reviewDir) => extname(path).toLowerCase() === '.ply' ||
+                (review && inside(sogDir, path) && /^[a-f\d-]{36}\.sog$/.test(path.split(/[\\/]/).at(-1)!));
+            if (review) {
+                server.middlewares.use('/sog-review', async (request, response) => {
+                    if (request.method !== 'GET' || request.url !== '/conversion.json') {
+                        response.writeHead(404).end();
+                        return;
+                    }
+                    try {
+                        const file = await readFile(resolve(reviewDir, 'conversion.json'));
+                        response.writeHead(200, { 'Content-Length': file.length, 'Cache-Control': 'no-store',
+                            'Content-Type': 'application/json' });
+                        response.end(file);
+                    } catch {
+                        response.writeHead(404).end();
+                    }
+                });
+            }
             server.middlewares.use('/int-manifest', async (request, response) => {
                 if (request.method !== 'GET') {
                     response.writeHead(405).end();
@@ -51,17 +71,19 @@ export default defineConfig({
                     const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
                     const path = resolve(dataRoot, '.' + decodeURIComponent(pathname));
                     if (!['GET', 'HEAD'].includes(request.method ?? '') ||
-                        extname(path).toLowerCase() !== '.ply' || !inside(dataRoot, path)) {
+                        !isAsset(path) || !inside(dataRoot, path)) {
                         response.writeHead(404).end();
                         return;
                     }
                     const [realRoot, realFile] = await Promise.all([realpath(dataRoot), realpath(path)]);
                     const file = await stat(realFile);
-                    if (!file.isFile() || !inside(realRoot, realFile) || extname(realFile).toLowerCase() !== '.ply') {
+                    const realReviewDir = resolve(realRoot, 'phase5/engine/sog');
+                    if (!file.isFile() || !inside(realRoot, realFile) || !isAsset(realFile, realReviewDir)) {
                         response.writeHead(404).end();
                         return;
                     }
-                    response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': file.size });
+                    response.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': file.size,
+                        ...(review && { 'Cache-Control': 'no-store' }) });
                     if (request.method === 'HEAD') {
                         response.end();
                     } else {

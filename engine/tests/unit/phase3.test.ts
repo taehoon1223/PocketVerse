@@ -8,6 +8,17 @@ import { History } from '../../src/history.js';
 import { identityTransform, type Vec3Tuple } from '../../src/state.js';
 
 describe('environment defaults', () => {
+    it('keeps five room placements apart for one-metre Idol footprints', () => {
+        const positions: Vec3Tuple[] = [];
+        for (let i = 0; i < 5; i++) {
+            const { position, scale } = defaultPlacement('env.room', positions);
+            for (const other of positions) {
+                expect(Math.hypot(position[0] - other[0], position[2] - other[2])).toBeGreaterThan(Math.SQRT2 * scale[0]);
+            }
+            positions.push(position);
+        }
+    });
+
     const catalog = JSON.parse(readFileSync(new URL('../../../shared/environments.json', import.meta.url), 'utf8'));
     it('matches the canonical catalog and creates independent documents', () => {
         expect(ENVIRONMENTS).toEqual(catalog.environments);
@@ -37,6 +48,16 @@ describe('environment defaults', () => {
         nearby[0] += 0.04;
         expect(defaultPlacement(id, [nearby]).position).toEqual(positions[1]);
     });
+});
+
+it('rejects with WebGL2UnavailableError when the canvas cannot open WebGL2', async () => {
+    const getContext = vi.fn().mockReturnValue(null);
+    const canvas = { getContext } as unknown as HTMLCanvasElement;
+    await expect(PocketWorld.create({ canvas, resolveAsset: vi.fn() })).rejects.toMatchObject({
+        name: 'WebGL2UnavailableError',
+        cause: expect.any(Error),
+    });
+    expect(getContext).toHaveBeenCalledWith('webgl2', expect.any(Object));
 });
 
 it('caps history at 100, clears redo on new records, and keeps rejected replays retryable', async () => {

@@ -190,7 +190,7 @@
 - **VRAM·FPS 재측정:** 캐시 반납 기본값에서 에디터 FPS와 VRAM을 다시 잰다(Phase 5 계획과 함께).
 - **화면 다듬기:** Phase 3에서 넘긴 항목(환경 형상, 그리드, 기본 배치 겹침)과 웹 청크 크기 경고(2.2 MB), Starlette 경고가 남아 있다.
 
-## Phase 5 — 최적화·통합 테스트 (진행 중, 2026-12-04 시작)
+## Phase 5 — 최적화·통합 테스트 (완료, 2026-12-07)
 GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 안정성, 오류 처리, 브라우저 호환성, UI 완성도, README·Windows 실행 스크립트. Phase 4에서 넘긴 사항을 모두 포함한다.
 
 공통 계약: `docs/phase5/P5-CONTRACT.md`, `shared/schemas/generation-job.schema.json`(`WORKER_LOST` 추가)
@@ -210,17 +210,69 @@ GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 �
 - **업로드 원본 (사용자 결정):** 작업이 끝나면(성공·실패·취소·작업기 중단) 바로 지운다(계약 §2).
 - **공유 링크 (D10 재검토, Coordinator):** 공유 파일은 backend를 거쳐 내려준다. 소유자 UUID가 응답에서 빠지고, 폐기하면 바로 `404`다(계약 §1).
 - **SOG (Coordinator):** 이번 Phase에서는 측정과 권고까지만 한다. 도입 여부는 사전에 정한 기준(계약 §11)으로 결정한다.
+  - **결정 (2026-12-04): 도입 보류.** 로컬 첫 프레임 기준에 미달했다. 근거와 다시 검토할 조건은 ARCHITECTURE D8에 있다.
+
+진행 (2026-12-04): 네 Worker의 결과를 리뷰한 뒤 로컬 `integration/phase5`에 병합했다. 순서는 WEB `39d1817`, GPU `71e5e2c`, BACKEND `7ed8150`, ENGINE `ec9a017`이다. 그다음 루트 README와 `P5-INT.md`를 썼다.
+
+진행 (2026-12-04~07): P5-INT가 Docker 냉기동에서 시작 스크립트의 Auth 확인 실패를 찾았다. 수정을 `50a3e58`로 병합했다. 리뷰에서 다음 세 가지를 다시 시켰다.
+- Firefox 방 화면이 비어 보인 문제: 캡처 시점 문제였다. 엔진의 렌더링 준비 신호를 기다린 뒤 픽셀 비교로 검사한다.
+- 에디터 계층 패널의 가로 넘침을 고쳤다.
+- Firefox Mock 불안정이 코드 탓인지 A/B로 확인했다.
+
+결과는 `9ea4f97`로 병합했다.
 
 ### Phase 5 종료 기준
-- [ ] 공유: 응답과 파일 요청 어디에도 소유자 UUID·Storage 경로가 없음. 폐기 직후 파일 요청이 `404`. 받은 바이트의 SHA-256이 원본과 일치
-- [ ] 업로드 원본: 성공·실패·취소·작업기 중단 네 경우 모두 끝난 뒤 `uploads`에 원본이 없음 (실서비스)
-- [ ] 작업기 중단: 작업 중 작업기를 강제 종료하면 60초 안에 화면과 API가 `WORKER_LOST` 실패를 보임. 재시작 뒤 대기 작업이 처리됨
-- [ ] 정리 명령: 고아 원본과 고아 Asset 파일을 dry-run으로 찾고 `--apply`로 지움. 진행 중인 작업의 파일은 남김
-- [ ] 오류: Redis·DB·Storage 장애가 `503 SERVICE_UNAVAILABLE`과 웹 문구로 보임. 실패 출력과 로그에 접속 문자열·키가 없음
-- [ ] 테스트 안정성: 서명 URL 만료 테스트 30회 연속 통과. Starlette 경고 없음
-- [ ] 성능: 1080p, 실제 Medium 5개, GPU 작업기 상주(캐시 반납 기본값)에서 환경 3종 × 3회 모두 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms. 에디터 렌더링 중·작업기 대기 중 VRAM 기록 (계약 §7 재측정 규칙)
-- [ ] 브라우저: Chrome 실서비스 E2E 전체, Edge·Firefox 핵심 흐름과 렌더링 화면 통과. Safari는 미검증으로 기록
-- [ ] 화면: 환경·그리드·기본 배치 다듬기, 모든 화면의 로딩·빈 상태·오류 상태를 Coordinator가 화면으로 확인. 로그인·라이브러리·월드 목록 화면은 PlayCanvas 청크를 내려받지 않음
-- [ ] SOG: 기준별 측정값과 권고가 있는 검토 보고서, Coordinator 결정 기록
-- [ ] 설치·실행: 새 워크트리에서 루트 README만 보고 `setup` → `start` → E2E → `stop`까지 성공 (PRD §7-8)
-- [ ] 모든 테스트 통과, 비밀값이 번들·Git·로그에 없음
+근거 보고서는 `docs/benchmarks/PHASE5_INT_REPORT.md`(통합), `PHASE5_GPU_WORKER.md`, `PHASE5_ENGINE.md`, `PHASE5_SOG_REVIEW.md`다. 원본은 `.data/phase5/`에 있다.
+
+- [x] 공유: 응답과 파일 요청 어디에도 소유자 UUID·Storage 경로가 없음. 폐기 직후 파일 요청이 `404`. 받은 바이트의 SHA-256이 원본과 일치
+  - 공유 월드는 Medium 3개와 Ultra 1개(17,826,208바이트)였다. 네 PLY의 SHA-256과 `Content-Length`가 원본과 일치했다.
+  - 뷰어는 프록시로만 4건을 요청했다. Storage로 직접 간 요청은 0건이었다.
+  - 소유자 UUID·`owner_id`·이메일·Storage 경로 검색은 0건이었다.
+  - 폐기 직후 PLY·preview·thumbnail 요청이 모두 `404`였다.
+- [x] 업로드 원본: 성공·실패·취소·작업기 중단 네 경우 모두 끝난 뒤 `uploads`에 원본이 없음 (실서비스)
+  - 성공 6건, `JOB_TIMEOUT` 1건, 대기 중 취소 1건, 작업기 중단 1건 모두 원본이 0개였다.
+- [x] 작업기 중단: 작업 중 작업기를 강제 종료하면 60초 안에 화면과 API가 `WORKER_LOST` 실패를 보임. 재시작 뒤 대기 작업이 처리됨
+  - 강제 종료 뒤 UI는 26.901초, API는 26.926초에 `WORKER_LOST`를 보였다. 재시작 뒤 원본과 staging이 정리됐고, 대기 중이던 Low 생성이 끝났다.
+- [x] 정리 명령: 고아 원본과 고아 Asset 파일을 dry-run으로 찾고 `--apply`로 지움. 진행 중인 작업의 파일은 남김
+  - dry-run이 3건을 찾았고 `--apply`가 지웠다. 진행 중인 작업의 원본은 남았다. 다시 실행한 dry-run은 0건이었다.
+- [x] 오류: Redis·DB·Storage 장애가 `503 SERVICE_UNAVAILABLE`과 웹 문구로 보임. 실패 출력과 로그에 접속 문자열·키가 없음
+  - 세 서비스를 하나씩 멈췄을 때 각각 `details.service`가 `queue`·`storage`·`database`인 `503`과 안내 문구가 나왔다. 서비스를 다시 켜자 정상 응답으로 돌아왔다.
+  - 비밀값 검사는 0건이었다(Coordinator가 값으로 대조했다).
+  - 알려진 제약: 장애 당시 backend 로그는 12-07 재기동 때 덮어써져서 다시 대조할 수 없다.
+- [x] 테스트 안정성: 서명 URL 만료 테스트 30회 연속 통과. Starlette 경고 없음
+  - `.data/phase5/backend/expiry-30-final.log`에서 30개가 통과했다. backend 112개는 `-W error::StarletteDeprecationWarning`을 켜고도 통과했다.
+- [x] 성능: 1080p, 실제 Medium 5개, GPU 작업기 상주(캐시 반납 기본값)에서 환경 3종 × 3회 모두 1% low ≥ 55 FPS, GPU p95 ≤ 10 ms. 에디터 렌더링 중·작업기 대기 중 VRAM 기록 (계약 §7 재측정 규칙)
+  - 판정 회차 중앙값(1% low FPS / GPU p95 ms): 방 59.46 / 1.282, 책상 59.41 / 1.689, 전시장 59.52 / 1.618
+  - 방 1회차(1% low 1.64)는 화면 갱신이 느려진 탓이었다. 계약 §7에 따라 방만 5회 다시 쟀고 모두 통과했다.
+  - VRAM은 작업기 대기 중 5,325 MiB, 렌더링 중 5,168~5,639 MiB였다.
+- [x] 브라우저: Chrome 실서비스 E2E 전체, Edge·Firefox 핵심 흐름과 렌더링 화면 통과. Safari는 미검증으로 기록
+  - 세 브라우저 × 환경 3종 × 오브젝트 5개, 45번의 숨김·표시 픽셀 비교가 모두 통과했다. 엔진의 `objectLoaded`와 PlayCanvas `gsplat` `frame:ready` 신호를 기다린 뒤 캡처한다.
+  - WebGL2 안내는 Chrome에서 확인했다. Safari는 미검증이다.
+- [x] 화면: 환경·그리드·기본 배치 다듬기, 모든 화면의 로딩·빈 상태·오류 상태를 Coordinator가 화면으로 확인. 로그인·라이브러리·월드 목록 화면은 PlayCanvas 청크를 내려받지 않음
+  - 리뷰에서 계층 패널의 가로 넘침을 찾아 고쳤다(`worlds.css`). 세 브라우저에서 `scrollWidth == clientWidth`이고, 아이콘 3개가 늘 보이는 것을 검사한다.
+  - 로그인·라이브러리·월드 목록 화면에서 PlayCanvas 요청은 0건이었다.
+- [x] SOG: 기준별 측정값과 권고가 있는 검토 보고서, Coordinator 결정 기록
+  - 도입 보류로 결정했다(ARCHITECTURE D8).
+- [x] 설치·실행: 새 워크트리에서 루트 README만 보고 `setup` → `start` → E2E → `stop`까지 성공 (PRD §7-8)
+  - 다음이 모두 종료 코드 0으로 끝났다: 새 설치 547초, 기존 스택용 설치, `-IncludeDocker` 종료, 수정 뒤 Docker 냉기동 154초, 12-07 재시작 뒤 기동.
+- [x] 모든 테스트 통과, 비밀값이 번들·Git·로그에 없음
+  - 통과한 테스트: backend 112, gpu_worker·ai CPU 68, engine Vitest 22와 headed 14, web Vitest 56, Chrome 실서비스 회귀. 병합 결과에서 web Vitest·`tsc`·빌드를 Coordinator가 다시 실행했다.
+  - 비밀값 검사: 변경 범위·증거·`web/dist`에서 0건이었다. 번들에는 공개 anon 키와 URL만 들어 있다.
+  - **예외:** Mock 세 브라우저 전체 실행에서 Chrome 18/18, Edge 18/18, Firefox 17/18이었다. Firefox의 실패는 Playwright 탭 종료 멈춤이다.
+    - A/B 결과: 예전 코드 `c10b7ea`도 3회 중 1회 실패했다. 최종 코드는 3회 중 2회 실패했고, 마지막 회차는 18/18이었다.
+    - 새 코드 없이도 실패하므로 기존 자동화 불안정으로 판정했다. 아래 넘기는 사항 1번이다.
+
+### Phase 5 이후로 넘기는 사항
+1. **Firefox 자동 테스트 불안정:** Playwright Firefox 159.0(빌드 1572)에서 클릭 대기, 컨텍스트 종료, 탭 닫기가 가끔 90초를 넘겨 멈춘다.
+   - 앞선 실행에서 `Page crashed`가 2번 있었다. 원인은 확인하지 못했고, A/B 6회에서는 재현되지 않았다. minidump도 0개였다.
+   - 일반 Firefox 사용자에게도 생기는지는 확인하지 않았다.
+2. **성능 하네스의 1 Hz 판별이 좁다:** 995–1005 ms 프레임이 2개 이상일 때만 걸러서, 방 1회차가 걸러지지 않았다(`engine/**`).
+3. **시작 스크립트가 서비스 로그를 덮어쓴다:** 재기동하면 장애 당시 로그가 사라진다. 시각을 붙인 로그 파일이나 보관을 검토한다.
+4. **파이프로 출력을 받으면 시작 스크립트가 반환되지 않는다:** README에 우회 방법(파일 리다이렉션)을 적었다.
+5. **작업기가 꺼졌을 때의 안내가 README와 다르다:** 작업 화면(`web/src/pages/job.tsx`)은 `gpu_worker\start.ps1` 실행을 안내한다. README의 기본 실행 방법은 `scripts/start-pocketverse.ps1`이다. 어느 쪽으로 맞출지 검토한다.
+6. **에디터 테스트 훅이 엔진 내부 필드 `world['app']`을 읽는다:** 개발 서버 테스트 플래그에서만 켜진다. 엔진이 렌더링 준비 신호를 공개 API로 내보내면 그것으로 바꾼다.
+7. **환경 제약:**
+   - GPU 잠금 경로가 D 드라이브로 고정돼 있다(README 알려진 제약).
+   - Safari는 미검증이다.
+   - PlayCanvas 청크 크기 경고(2,224 kB)가 남아 있다. 에디터·미리보기에 들어갈 때만 내려받는다.
+8. **SOG:** 원격 배포를 검토할 때 다시 본다(ARCHITECTURE D8).

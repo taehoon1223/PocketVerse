@@ -124,7 +124,7 @@ export function CreatePage() {
                                     {validating ? <LoaderCircle size={32} className="animate-spin" /> : <ImagePlus size={32} strokeWidth={1.5} />}
                                 </span>
                             </div>
-                            <h3>{validating ? '사진을 확인하는 중이에요' : '여기에 사진을 놓아 주세요'}</h3>
+                            <h3 role={validating ? 'status' : undefined}>{validating ? '사진을 확인하는 중이에요' : '여기에 사진을 놓아 주세요'}</h3>
                             <Button variant="secondary" size="lg" type="button" disabled={busy || validating}
                                 onClick={() => fileInput.current?.click()}>파일 선택</Button>
                         </div>}
@@ -173,9 +173,11 @@ export function CreatePage() {
                 {formError && <ErrorText>{formError}</ErrorText>}
                 <label className="upload-rights">
                     <input type="checkbox" checked={hasRights} disabled={!photo || busy}
-                        onChange={(event) => setHasRights(event.target.checked)} />
+                        aria-describedby="original-retention" onChange={(event) => setHasRights(event.target.checked)} />
                     이 사진을 사용할 권리가 있어요
                 </label>
+                <p id="original-retention" className="upload-retention">원본 사진은 생성이 끝나면 서버에서 삭제돼요</p>
+                <span role="status" className="sr-only">{busy ? '사진 업로드 중…' : ''}</span>
                 <Button className="generate-button" size="lg" type="submit" disabled={!photo || !hasRights || busy || validating || seedError}>
                     {busy ? <LoaderCircle className="animate-spin" /> : <Sparkles />} {busy ? '사진 업로드 중…' : '3D 오브젝트 만들기'}
                 </Button>

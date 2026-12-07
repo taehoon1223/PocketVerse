@@ -3,7 +3,7 @@ import { ApiError } from './errors';
 import { decodeImage } from './validation';
 import { assertMockAssetUnused, mockWorldApi } from './mock-world-api';
 
-type MockScenario = 'success' | 'oom' | 'offline' | 'loading';
+type MockScenario = 'success' | 'oom' | 'worker-lost' | 'offline' | 'loading';
 interface MockJob {
     id: string;
     resultId: string;
@@ -19,12 +19,12 @@ interface MockJob {
 const mockJobsKey = 'pocketverse:mock:jobs';
 const queueMax = 5;
 const duration = 10_500;
-const oomAt = 5_200;
+const failureAt = 5_200;
 const iso = (time: number) => new Date(time).toISOString();
 
 function scenarioForLocation(): MockScenario {
     const scenario = new URLSearchParams(location.search).get('mock');
-    return scenario === 'oom' || scenario === 'offline' || scenario === 'loading' ? scenario : 'success';
+    return scenario === 'oom' || scenario === 'worker-lost' || scenario === 'offline' || scenario === 'loading' ? scenario : 'success';
 }
 
 function readMockJobs(): MockJob[] {
@@ -42,7 +42,8 @@ function mockSnapshots(jobs: MockJob[], now = Date.now()) {
         const { id, scenario, submittedAt, canceledAt, params, resultId } = mock;
         const delay = scenario === 'loading' ? 7_500 : 3_100;
         const start = scenario === 'offline' ? Infinity : Math.max(submittedAt + delay, available);
-        const finish = start + (scenario === 'oom' ? oomAt : duration);
+        const failed = scenario === 'oom' || scenario === 'worker-lost';
+        const finish = start + (failed ? failureAt : duration);
         const elapsed = now - start;
         const job: Job = {
             jobId: id, params, status: 'queued', stage: null, progress: 0, position: null,
@@ -65,11 +66,12 @@ function mockSnapshots(jobs: MockJob[], now = Date.now()) {
         job.progress = Math.min(1, elapsed / duration);
         if (now >= finish) {
             job.finishedAt = iso(finish);
-            if (scenario === 'oom') {
+            if (failed) {
                 job.status = 'failed';
-                job.progress = oomAt / duration;
+                job.progress = failureAt / duration;
                 job.stage = 'sampling';
-                job.error = { code: 'GPU_OOM', message: 'MOCK: simulated GPU memory exhaustion' };
+                job.error = scenario === 'worker-lost' ? { code: 'WORKER_LOST', message: 'MOCK: worker lost' } :
+                    { code: 'GPU_OOM', message: 'MOCK: simulated GPU memory exhaustion' };
             } else {
                 job.status = 'succeeded';
                 job.assetId = resultId;
@@ -122,9 +124,7 @@ function findMockAsset(id: string, jobs: MockJob[]) {
 export const mockApi: Api = {
     ...mockWorldApi((id) => {
         const found = mockSnapshots(readMockJobs()).find(({ mock, job }) => job.assetId === id && !mock.deleted);
-        if (!found) return undefined;
-        const { asset, urls, urlsExpireAt } = mockAsset(found);
-        return { name: asset.name, normalization: asset.normalization, urls, urlsExpireAt };
+        return found && mockAsset(found);
     }),
     async generate(input: GenerationInput, signal) {
         const scenario = scenarioForLocation();
@@ -169,6 +169,11 @@ export const mockApi: Api = {
         return { worker: { state }, queue: { queued: queued.length, max: queueMax } };
     },
     async listAssets() {
+        const scenario = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('mock');
+        if (scenario === 'network') throw new ApiError('NETWORK');
+        if (scenario === 'service-unavailable') {
+            throw new ApiError('SERVICE_UNAVAILABLE', { service: 'database' });
+        }
         const items = mockSnapshots(readMockJobs())
             .filter(({ job, mock }) => job.status === 'succeeded' && !mock.deleted)
             .reverse().slice(0, 50).map(mockAsset).map(({ asset, urls, urlsExpireAt }) => ({

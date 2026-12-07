@@ -1,4 +1,4 @@
-import { KeyRound, UserRoundPlus } from 'lucide-react';
+import { KeyRound, LoaderCircle, UserRoundPlus } from 'lucide-react';
 import { Fragment, useState, type FormEvent } from 'react';
 import { Link, Navigate, Outlet, useLocation } from 'react-router';
 import { authenticate, useAuth } from './auth';
@@ -62,7 +62,9 @@ export function AuthPage({ signingUp = false }: { signingUp?: boolean }) {
                 {(error || (signOutReason === 'expired' && !signingUp)) && <ErrorText>{error || errorMessages.UNAUTHORIZED}</ErrorText>}
                 {signOutReason === 'signed-out' && !signingUp && !error && <p role="status">로그아웃했어요.</p>}
                 {confirmEmail && <p role="status">가입을 마치려면 이메일의 확인 링크를 열어 주세요.</p>}
-                <Button type="submit" size="lg" disabled={pending}>{pending ? '처리 중…' : title}</Button>
+                <span role="status" className="sr-only">{pending ? `${title} 처리 중…` : ''}</span>
+                <Button type="submit" size="lg" disabled={pending}>{pending && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                    {pending ? '처리 중…' : error ? title + ' 다시 시도' : title}</Button>
             </form>
             <p className="auth-switch">{signingUp ? '이미 계정이 있나요?' : '처음이신가요?'}{' '}
                 <Link to={signingUp ? '/login' : '/signup'} state={location.state}>{signingUp ? '로그인' : '이메일로 가입'}</Link>

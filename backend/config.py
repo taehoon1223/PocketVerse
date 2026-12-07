@@ -3,11 +3,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import dotenv_values
+from redis import Redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, repr=False)
 class Settings:
     redis_url: str = "redis://127.0.0.1:6379/0"
     queue_max: int = 5
@@ -16,6 +19,11 @@ class Settings:
     supabase_db_url: str = ""
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
+
+    def redis_connection(self) -> Redis:
+        return Redis.from_url(
+            self.redis_url, socket_connect_timeout=2, socket_timeout=2, retry=Retry(NoBackoff(), 0),
+        )
 
     @classmethod
     def from_env(cls) -> "Settings":

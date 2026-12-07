@@ -54,7 +54,7 @@ def gpu_run():
     settings = worker.Settings.from_env()
     assert os.name == "nt" and torch.cuda.is_available(), "Requires Windows CUDA"
     phase1 = phase_data_dir()
-    directory = settings.data / "phase4" / "gpu" / f"run-{uuid4().hex[:8]}"
+    directory = settings.data / "phase5" / "gpu" / f"run-{uuid4().hex[:8]}"
     directory.mkdir(parents=True)
     print(f"GPU evidence: {directory}", flush=True)
     url = os.getenv("POCKETVERSE_GPU_TEST_REDIS_URL", "redis://127.0.0.1:6379/15")
@@ -182,6 +182,10 @@ def collect_results(directory, settings, redis, queued, owner_id, storage, loads
             "SELECT name FROM storage.objects WHERE bucket_id = 'assets' AND name LIKE %s ORDER BY name",
             (f"{owner_id}/%",),
         ).fetchall()
+        raw["uploadsAfterJobs"] = [name for (name,) in connection.execute(
+            "SELECT name FROM storage.objects WHERE bucket_id = 'uploads' AND name LIKE %s ORDER BY name",
+            (f"{owner_id}/%",),
+        )]
     raw["rows"] = {
         str(asset_id): {"ownerId": str(owner), "name": name, "quality": quality,
                         "gaussianCount": count, "fileSizeBytes": size, "createdAt": created.isoformat(),
@@ -216,6 +220,7 @@ def collect_results(directory, settings, redis, queued, owner_id, storage, loads
 
 def test_backend_enqueue_publishes_five_files(gpu_run):
     raw, assets = gpu_run
+    assert raw["uploadsAfterJobs"] == []
     for tag in ("cold", "warm1", "warm2", "warm3", "after_oom", "after_timeout"):
         run = raw["runs"][tag]
         assert run["status"] == "finished", run["excInfo"]

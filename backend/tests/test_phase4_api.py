@@ -1,6 +1,8 @@
+from hashlib import sha256
+from email.utils import parsedate_to_datetime
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
-from time import sleep
+from time import monotonic, sleep
 
 import jwt
 import pytest
@@ -87,7 +89,7 @@ def test_user_isolation_and_missing_auth(client, auth_headers, image_bytes, fixt
     assert client.get(f"{WORLDS}/{world_id}").json() == record
 
 
-def test_share_returns_only_referenced_assets_and_can_be_revoked(client, fixture_asset, supabase_http):
+def test_share_returns_only_referenced_assets_and_can_be_revoked(client, fixture_asset, auth_headers):
     asset_id, meta, ply = fixture_asset()
     unreferenced, _, _ = fixture_asset()
     world = create_world(client)["world"]
@@ -111,14 +113,33 @@ def test_share_returns_only_referenced_assets_and_can_be_revoked(client, fixture
     assets = response.json()["assets"]
     assert set(assets) == {asset_id}
     entry = assets[asset_id]
-    assert set(entry) == {"name", "normalization", "urls", "urlsExpireAt"}
+    assert set(entry) == {"name", "normalization", "urls"}
     assert entry["name"] == meta["name"] and entry["normalization"] == meta["normalization"]
-    url = entry["urls"]["ply"]
-    assert supabase_http.get(url).content == ply
-    assert supabase_http.get(url.replace(f"/{asset_id}/", f"/{unreferenced}/")).status_code >= 400
+    other_world = client.post(WORLDS, headers=auth_headers[1], json={"name": "fixture", "environmentId": "env.desk"})
+    other_token = client.post(f"{WORLDS}/{other_world.json()['world']['worldId']}/share", headers=auth_headers[1]).json()["token"]
+    for kind, expected, mime in (("ply", ply, "application/octet-stream"), ("preview", b"preview fixture", "image/png"),
+                                 ("thumbnail", b"thumbnail fixture", "image/webp")):
+        url = entry["urls"][kind]
+        assert url == f"{shared_route}/assets/{asset_id}/{kind}"
+        file = anonymous.get(url, follow_redirects=False)
+        assert file.status_code == 200 and file.headers["content-type"] == mime
+        assert file.headers["cache-control"] == "no-store" and int(file.headers["content-length"]) == len(expected)
+        digest = sha256(file.content).hexdigest()
+        assert digest == sha256(expected).hexdigest()
+        if kind == "ply":
+            assert file.headers["etag"] == f'"{digest}"' and file.headers["x-content-sha256"] == digest
+        else:
+            assert "etag" not in file.headers and "x-content-sha256" not in file.headers
+        for reply in (file, response):
+            wire = reply.content + str(dict(reply.headers)).encode()
+            assert meta["ownerId"].encode() not in wire and b"/storage/v1" not in wire
+        assert_error(anonymous.get(url.replace(asset_id, unreferenced)), 404, "NOT_FOUND")
+        assert_error(anonymous.get(url.replace(link["token"], other_token)), 404, "NOT_FOUND")
     assert set(anonymous.get(shared_route, params={"assetId": unreferenced}).json()["assets"]) == {asset_id}
 
     assert client.delete(f"{route}/share").status_code == 204
+    for url in entry["urls"].values():
+        assert_error(anonymous.get(url), 404, "NOT_FOUND")
     assert client.get(route).json()["share"] is None
     assert_error(anonymous.get(shared_route), 404, "NOT_FOUND")
 
@@ -150,6 +171,19 @@ def test_storage_rejects_expired_signed_url(fixture_asset, supabase, supabase_ht
         urls, expires = storage.sign(asset, "ply", ttl=2)
     finally:
         storage.client.close()
-    assert supabase_http.get(urls["ply"]).content == data
-    sleep(max(0, (expires - datetime.now(timezone.utc)).total_seconds()) + 1.1)
-    assert supabase_http.get(urls["ply"]).status_code >= 400
+    download = supabase_http.get(urls["ply"])
+    assert download.content == data
+    server_time = parsedate_to_datetime(download.headers["date"])
+    assert 0 <= (expires - server_time).total_seconds() <= 2
+    # Kong's Date has whole-second precision and can differ slightly from
+    # Storage's signing clock. Observe expiry on the server with a bounded wait.
+    deadline = monotonic() + 8
+    while monotonic() < deadline:
+        sleep(0.2)
+        response = supabase_http.get(urls["ply"])
+        if response.status_code in (400, 401, 403):
+            error = response.json()
+            assert error["code"] == "InvalidJWT" and '"exp" claim' in error["message"]
+            return
+        assert response.status_code == 200
+    pytest.fail("Storage continued to accept the 2-second signed URL.", pytrace=False)

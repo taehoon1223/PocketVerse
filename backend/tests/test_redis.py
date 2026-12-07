@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from dataclasses import replace
@@ -15,7 +16,8 @@ from rq.timeouts import get_default_death_penalty_class
 
 from backend.app import create_app
 from backend.contracts import job_validator
-from backend.jobs import GENERATOR, QUEUE_NAME
+from backend.jobs import GENERATOR, QUEUE_NAME, WORKER_KEY
+from backend.tests.test_api import fixture_worker_status
 from backend.tests.supabase_fixtures import headers
 
 
@@ -29,6 +31,7 @@ def docker_redis():
         try:
             yield redis
         finally:
+            redis.delete(WORKER_KEY)
             keys = list(redis.scan_iter("rq:*"))
             if keys:
                 redis.delete(*keys)
@@ -82,6 +85,7 @@ def test_docker_redis_consumes_contract_job(
     queue = Queue(QUEUE_NAME, connection=docker_redis, serializer=JSONSerializer)
     worker = SimpleWorker([queue], connection=docker_redis, serializer=JSONSerializer, name=f"pocketverse-fake-{uuid4()}")
     assert worker.death_penalty_class is get_default_death_penalty_class()
+    docker_redis.set(WORKER_KEY, json.dumps(fixture_worker_status(job.id)), ex=30)
     assert worker.work(burst=True)
     assert started == ["preprocessing"]
     assert job.get_status() == JobStatus.FINISHED

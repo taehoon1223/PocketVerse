@@ -1,6 +1,7 @@
 param(
     [switch]$Reset,
-    [switch]$Status
+    [switch]$Status,
+    [switch]$ConfigureOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,10 +32,11 @@ function New-LocalJwt([string]$Role, [string]$SigningSecret) {
     "$inputText.$signature"
 }
 
-docker info --format '{{.ServerVersion}}' | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop before starting Supabase.' }
-
-if ($Reset -and $Status) { throw 'Choose either -Reset or -Status.' }
+if (@($Reset, $Status, $ConfigureOnly).Where({ $_ }).Count -gt 1) { throw 'Choose one Supabase mode.' }
+if (-not $ConfigureOnly) {
+    docker info --format '{{.ServerVersion}}' | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw 'Start Docker Desktop before starting Supabase.' }
+}
 
 if (-not $Status) {
     $content = if (Test-Path -LiteralPath $envFile) { [IO.File]::ReadAllText($envFile) } else { '' }
@@ -53,6 +55,8 @@ if (-not $Status) {
         )
         [IO.File]::AppendAllText($envFile, "`n" + ($values -join "`n") + "`n")
     }
+
+    if ($ConfigureOnly) { return }
 
     if ($Reset) {
         docker @composeArgs down --volumes

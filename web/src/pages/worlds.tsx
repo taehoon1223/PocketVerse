@@ -3,7 +3,7 @@ import { AlertDialog, Dialog } from 'radix-ui';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
-import { EmptyState, ErrorText, Loading, useApiResource } from '../components/common';
+import { EmptyState, ErrorText, Loading, ResourceError, useApiResource } from '../components/common';
 import { Button } from '../components/ui/button';
 import type { WorldSummary } from '../contracts';
 import { environmentName, environments } from '../environments';
@@ -68,9 +68,7 @@ export function WorldsPage() {
             <div><h1>내 월드</h1><p>만든 오브젝트를 배치하고, 나만의 공간을 꾸며 보세요.</p></div>
             {data && data.items.length > 0 && create}
         </div>
-        {error && <section className="state-card panel"><ErrorText>{error}</ErrorText>
-            <Button variant="secondary" onClick={reload}>다시 불러오기</Button>
-        </section>}
+        {error && <ResourceError message={error} retry={reload} />}
         {!data && !error && <Loading>월드 목록을 불러오는 중…</Loading>}
         {data?.items.length === 0 && <EmptyState title="아직 월드가 없어요" action={create}>
             방, 책상, 전시장 중 하나를 골라 첫 월드를 만들어 보세요.

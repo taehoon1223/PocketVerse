@@ -63,7 +63,7 @@ def measure(directory: Path, release: bool):
         raw["modelLoadSeconds"] = perf_counter() - started
         raw["loadedMiB"] = dedicated_mib()
         fake = FakeBenchmarkPersistence((phase_data_dir() / "inputs" / "fig-explorer.png").read_bytes())
-        jobs.runtime = jobs.Runtime(runner, directory, fake, fake, release)
+        jobs.runtime = jobs.Runtime(runner, directory, fake, fake, release, status)
         status.update(state="ready", modelLoaded=True)
         owner_id = str(uuid4())
 

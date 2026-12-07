@@ -79,7 +79,7 @@ export interface WorldRecord {
     revision: number;
     share: WorldShare | null;
 }
-export interface SharedAsset extends AssetFiles {
+export interface SharedAsset extends Pick<AssetFiles, 'urls'> {
     name: string;
     normalization?: Normalization;
 }
@@ -111,5 +111,6 @@ export interface Api {
     deleteWorld(id: string): Promise<void>;
     createShare(id: string): Promise<WorldShare>;
     revokeShare(id: string): Promise<void>;
+    getSharedFile(path: string, signal: AbortSignal): Promise<Blob>;
     getSharedWorld(token: string, signal?: AbortSignal): Promise<SharedWorld>;
 }
