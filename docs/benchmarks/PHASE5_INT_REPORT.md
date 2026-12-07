@@ -145,6 +145,31 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 최종 코드에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`로 전체 Mock을 한 번에 실행했습니다. Chrome 18개, Edge 18개, Firefox 17개가 통과했습니다. 계층 검사는 세 브라우저 모두 통과했고, 기존 Firefox의 다른 탭에서 Asset을 삭제하는 검사 1개가 `library.close()`와 컨텍스트 종료에서 시간 초과했습니다. 진행이 멈춘 지 207초 뒤 이 실행이 띄운 Firefox 프로세스만 종료했고 Playwright가 다음 테스트부터 계속 실행했습니다. 개별 재실행은 없었습니다. 전체 결과는 53개 통과, 1개 실패, 종료 코드 1, 676.16초입니다. 로그, 트레이스, 프로세스 종료 기록은 `hierarchy-layout-review/final/`에 있습니다. 실행 뒤 Mock Vite가 종료됐고 공용 GPU 잠금이 반환됐습니다.
 
+### Firefox Mock A/B
+
+재부팅 뒤 12월 7일에 관측한 간헐적 실패를 분리하기 위해 새 D 드라이브 워크트리에서 `c10b7ea → 790b9ce`를 세 번 번갈아 검증했습니다. Windows가 기록한 마지막 부팅은 12월 4일 11:15:38 UTC였고, A/B 당시 Windows 11 빌드 26300과 RTX 5060 드라이버 621.24를 사용했습니다. 매회 해당 커밋을 분리 HEAD로 체크아웃하고 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --project firefox`를 실행했습니다. 테스트는 Playwright 1.65.2에 설치된 headed Firefox 159.0, 빌드 1572를 사용하며 프로젝트 기본 재시도 0, 기본 시간 제한 90초를 적용했습니다.
+
+공용 GPU 잠금을 시리즈 시작 전에 획득하고 각 실행 직전 GPU 작업기, 다른 브라우저 테스트 프로세스 및 관리 포트가 비어 있는지 확인했습니다. 같은 워크트리의 테스트와 Mock Vite를 사용했습니다. `firefox-ab/<순번>-<커밋>/`마다 `preflight.json`, `gpu-start.csv`, `playwright.log`, `playwright-results/`를 분리했습니다. 두 커밋에서 같은 `DEBUG=pw:browser`로 브라우저 stdout·stderr를 수집하고 실행별 D 드라이브 임시 프로필의 minidump를 확인했습니다.
+
+| 실행 | 커밋 | 통과/전체 | 실패 테스트와 첫 오류 | 시작 GPU 메모리 MiB | 소요 초 |
+| --- | --- | ---: | --- | ---: | ---: |
+| 01 | `c10b7ea` | 17/17 | 없음 | 3,455 | 183.61 |
+| 02 | `790b9ce` | 17/18 | `phase5-states.spec.ts:16` 지연 로딩·네트워크 복구. `Tearing down "context" exceeded the test timeout of 90000ms.` | 1,687 | 329.27 |
+| 03 | `c10b7ea` | 16/17 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,706 | 255.31 |
+| 04 | `790b9ce` | 17/18 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,578 | 377.67 |
+| 05 | `c10b7ea` | 17/17 | 없음 | 1,427 | 184.66 |
+| 06 | `790b9ce` | 18/18 | 없음 | 1,474 | 189.75 |
+
+전체 6회에서 건너뛴 테스트는 0개였습니다.
+
+- **02**에서 Playwright가 컨텍스트 종료 시간 초과 뒤 Firefox의 정상 종료를 30초 더 기다린 다음 해당 브라우저를 강제 종료했습니다. `02-790b9ce/playwright.log`의 139–146행과 `02-790b9ce/playwright-results/phase5-states-loads-login--33ec1-vers-from-a-network-failure-firefox/trace.zip`에 있습니다.
+- **03**은 로그인 버튼이 표시된 뒤 클릭 안정성 대기에서 시간 초과했습니다. 에디터가 열리기 전이었고 해당 Firefox는 종료 코드 0으로 닫혔습니다. `03-c10b7ea/playwright.log`의 37–54행과 `03-c10b7ea/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
+- **04**는 공유 뷰어 조작 뒤 홈으로 이동한 이후 진행이 멈췄고, 테스트와 컨텍스트 종료가 각각 90초를 초과했습니다. 첫 테스트 결과 없이 205.45초가 지난 시점에 실행 소유 Firefox 트리만 종료해 나머지 17개가 계속 실행됐습니다. `04-790b9ce/firefox-recovery.jsonl`과 `04-790b9ce/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
+
+모든 회차에서 Firefox Juggler의 `Helper.js:82`가 `nsIWebProgress.removeProgressListener`에 대한 `NS_ERROR_FAILURE`를 남겼습니다. 통과한 회차도 포함해 회차당 35–38줄이 관측됐습니다. 6회에서 `Page crashed`와 브라우저의 자발적 충돌 메시지 재현은 0건이었고, minidump와 테스트 Firefox에 귀속되는 Windows 오류 보고 이벤트도 각각 0건이었습니다. 실행별 `observations.json`에 오류 첫 줄, 브라우저 로그 줄 번호, 트레이스 경로를 모았습니다. 통합 집계와 Windows 확인은 `firefox-ab/comparison.json`, `firefox-ab/windows-crash-check.json`입니다.
+
+**판정은 현 환경에서 기존 Playwright Firefox 불안정 재현입니다.** 훅과 계층 검사 추가 전인 `c10b7ea`의 실패율은 실행 기준 1/3, 테스트 기준 1/51(1.96%)이었습니다. `790b9ce`는 실행 기준 2/3, 테스트 기준 2/54(3.70%)였습니다. 기준 커밋에서도 로그인 단계가 멈춰 새 코드 없이 실패가 발생했습니다. 표본은 두 커밋의 실패율 차이를 코드에 귀속하거나 이전 `Page crashed`의 원인 및 일반 Firefox에서의 재현 여부까지 판정하기에는 부족합니다. A/B 여섯 회차로 진단을 마쳤고 공용 GPU 잠금과 Mock Vite가 정리됐습니다.
+
 ## 4. 상주 작업기 성능
 
 12월 4일 `final/performance.log`의 실패는 측정 전 자산 로딩 단계에서 발생했습니다. P5-ENGINE과 같은 `POCKETVERSE_ENGINE_ASSET_MANIFEST`를 사용했지만 통합 실행의 `POCKETVERSE_DATA_DIR`은 출력 격리용 디렉터리였습니다. 설치본 `engine/vite.config.ts`가 PLY와 메타데이터의 실제 경로를 그 데이터 루트 아래로 제한하므로 원래 Phase 3 매니페스트가 가리킨 파일을 거부했습니다. 동일 Phase 3 자산의 PLY와 메타데이터를 새 D 드라이브 증거 경로로 복사한 다음 복사본을 가리키도록 매니페스트를 만들었습니다. 65,536 Gaussian씩인 실제 Medium PLY 다섯 개의 SHA-256은 모두 원본 매니페스트와 일치했습니다. 엔진 하네스는 수정하지 않았습니다. 복사 검증은 `final/performance-assets.log`에 있습니다.
