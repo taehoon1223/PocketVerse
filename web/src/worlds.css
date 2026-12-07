@@ -96,13 +96,13 @@
 .editor-tile-image > svg { position: absolute; bottom: 4px; left: 4px; padding: 2px; box-sizing: content-box; border-radius: 5px; color: #f4e4ff; background: #231a2dd9; }
 .editor-tile-delete { position: absolute; top: 4px; right: 4px; border-radius: 7px; background: #251a2fdb; }
 .editor-hierarchy { padding: 7px; }
-.editor-hierarchy > ul { display: grid; gap: 3px; }
-.editor-hierarchy li { display: flex; align-items: center; gap: 1px; padding: 3px 2px; border-radius: 6px; }
+.editor-hierarchy > ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.editor-hierarchy li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); align-items: center; gap: 1px; padding: 3px 2px; border-radius: 6px; }
 .editor-hierarchy li[data-active="true"], .editor-hierarchy li:hover { background: #392b46; }
-.editor-hierarchy li > .text-input { margin: 0; height: 27px; padding-inline: 5px; }
-.editor-object-select { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; padding: 3px; text-align: left; }
+.editor-hierarchy li > .text-input { min-width: 0; margin: 0; height: 27px; padding-inline: 5px; }
+.editor-object-select { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 3px; text-align: left; }
 .editor-object-select svg { flex: none; color: var(--lavender); }
-.editor-object-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-object-select span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-stage { position: relative; min-height: 0; min-width: 0; overflow: hidden; background: #171521; }
 .editor-canvas, .editor-stage-overlay { position: absolute; inset: 0; }
 .editor-stage[data-ready="false"] .editor-canvas { visibility: hidden; }

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
 import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
@@ -22,14 +22,104 @@ async function screenshot(page: Page, name: string) {
     await page.screenshot({ path: join(screenshotDir, `worlds-${name}.png`), fullPage: true, animations: 'disabled' });
 }
 
-async function seedMockAsset(page: Page) {
+async function seedMockAsset(page: Page, assetName = mockAssetName) {
     await page.evaluate(({ id, name, preview }) => {
         localStorage.setItem('pocketverse:mock:jobs', JSON.stringify([{
             id: '0ff7f199-2763-4cc6-8e20-d439e479a37a', resultId: id, submittedAt: Date.now() - 90_000,
             params: { mode: 'synthetic', quality: 'low', seed: 42, name }, preview, scenario: 'success',
         }]));
-    }, { id: mockAssetId, name: mockAssetName, preview: mockThumb });
+    }, { id: mockAssetId, name: assetName, preview: mockThumb });
 }
+
+test('fits long object names and all hierarchy actions within the panel', async ({ page }, info) => {
+    const unbrokenName = 'MockWateringCanWithAnUnbrokenNameForHierarchyLayoutReview';
+    const spacedName = 'Mock bronze watering can with a very long display name';
+    const dimensions = (element: Locator) => element.evaluate((node) => ({
+        clientWidth: node.clientWidth, scrollWidth: node.scrollWidth, scrollLeft: node.scrollLeft,
+    }));
+    const fits = async (element: Locator) => {
+        const box = await dimensions(element);
+        expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+        expect(box.scrollLeft).toBe(0);
+        return box;
+    };
+    const ellipsized = async (element: Locator) => {
+        await expect(element).toHaveCSS('text-overflow', 'ellipsis');
+        const box = await dimensions(element);
+        expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+    };
+
+    await page.goto('/assets');
+    await seedMockAsset(page, unbrokenName);
+    await page.reload();
+    const assetHeading = page.getByRole('heading', { name: unbrokenName, exact: true });
+    await ellipsized(assetHeading);
+    const library = await fits(page.locator('.asset-card'));
+
+    await page.goto('/worlds');
+    await createWorld(page, unbrokenName, '방');
+    const panel = page.getByRole('complementary', { name: '라이브러리 및 계층' });
+    const tile = panel.getByRole('button', { name: `${unbrokenName} 추가`, exact: true });
+    await ellipsized(tile.getByText(unbrokenName, { exact: true }));
+    const editorLibrary = await fits(panel.getByRole('tabpanel', { name: '라이브러리' }));
+    await tile.click();
+    await expect(status(page)).toContainText('1/64');
+    await tile.click();
+    await expect(status(page)).toContainText('2/64');
+    await panel.getByRole('tab', { name: /계층/ }).click();
+    const hierarchy = panel.getByRole('tabpanel', { name: /계층/ });
+    const rows = hierarchy.getByRole('listitem');
+    const second = rows.nth(1);
+    const captureSizes = async () => {
+        const pane = await fits(hierarchy);
+        const sidebar = await fits(panel);
+        const geometry = await rows.evaluateAll((items) => items.map((row) => {
+            const bounds = row.getBoundingClientRect();
+            const [name, ...actions] = Array.from(row.children, (child) => child.getBoundingClientRect());
+            return {
+                actionCount: actions.filter((action) => action.width > 0 && action.right <= bounds.right).length,
+                nameFits: name.left >= bounds.left && name.right <= actions[0].left,
+            };
+        }));
+        expect(geometry).toEqual(Array(2).fill({ actionCount: 3, nameFits: true }));
+        return { pane, sidebar, rows: geometry };
+    };
+    const rename = (name: string) => second.getByRole('textbox', { name: `${name} 이름 바꾸기` });
+    await second.getByRole('button', { name: `${unbrokenName} 이름 변경` }).click();
+    await rename(unbrokenName).fill(spacedName);
+    await rename(unbrokenName).press('Enter');
+    for (const name of [unbrokenName, spacedName]) {
+        const object = hierarchy.getByRole('button', { name, exact: true });
+        await expect(object).toHaveAttribute('title', name);
+        await ellipsized(object.getByText(name, { exact: true }));
+    }
+    const before = await captureSizes();
+    await screenshot(page, 'hierarchy-long-before');
+
+    await rows.first().getByRole('button', { name: `${unbrokenName} 숨기기` }).click();
+    await second.getByRole('button', { name: `${spacedName} 잠그기` }).click();
+    await expect(rows.first().getByRole('button', { name: `${unbrokenName} 표시하기` })).toBeVisible();
+    await expect(second.getByRole('button', { name: `${spacedName} 잠금 해제` })).toBeVisible();
+    const after = await captureSizes();
+    await screenshot(page, 'hierarchy-long-after');
+
+    await second.getByRole('button', { name: `${spacedName} 이름 변경` }).click();
+    await expect(rename(spacedName)).toHaveValue(spacedName);
+    const editing = await captureSizes();
+    await screenshot(page, 'hierarchy-long-editing');
+    await page.setViewportSize({ width: 390, height: 844 });
+    const narrowEditing = await captureSizes();
+    await rename(spacedName).press('Enter');
+    const narrow = await captureSizes();
+    await saveButton(page).click();
+    await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: '목록으로' }).click();
+    await expect(page.getByRole('link', { name: unbrokenName, exact: true })).toBeVisible();
+    await fits(page.getByRole('heading', { name: unbrokenName, exact: true }));
+    const worldList = await fits(page.locator('.world-card'));
+    await writeFile(join(evidenceDir, `${info.project.name}-hierarchy-layout.json`),
+        JSON.stringify({ library, editorLibrary, before, after, editing, narrowEditing, narrow, worldList }, null, 2));
+});
 
 test('creates all three environments and manages worlds from the list', async ({ page }) => {
     await page.goto('/worlds?mock=world-list-loading');
