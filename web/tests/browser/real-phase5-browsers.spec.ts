@@ -1,15 +1,67 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
 import type { AssetSummary } from '../../src/contracts';
+import type { EditorRenderFrame } from '../../src/editor/engine';
 import { canvas, createWorld, editor, inspector, saveButton, setNumber, state, transformDeltas } from './world-browser-helpers';
 import { captureScreen, loginReviewAccount, ownerAuth, prefix, renderDevice, writeEvidence } from './phase5-real-helpers';
 
 test.use({ trace: 'off', reducedMotion: 'reduce' });
 
+declare global {
+    interface Window {
+        __pocketverseFirstEditorFrameForTest?: { render: EditorRenderFrame; png: string };
+    }
+}
+
+const readRender = (page: Page) => page.evaluate(() => window.__pocketverseReadEditorRenderForTest!());
+
+async function waitForEditorFrame(page: Page, instanceIds: string[]) {
+    let observed = await readRender(page);
+    const after = observed.frame;
+    await expect.poll(async () => {
+        observed = await readRender(page);
+        return {
+            loaded: [...observed.loadedInstanceIds].sort(),
+            ready: observed.readyFrame > after && observed.readyFrame === observed.frame && observed.loadingCount === 0,
+        };
+    }, { timeout: 15_000, message: 'all editor instances loaded and a new sorted Splat frame rendered' })
+        .toEqual({ loaded: [...instanceIds].sort(), ready: true });
+    return observed;
+}
+
+function changedPixels(visible: PNG, hidden: PNG) {
+    expect([hidden.width, hidden.height]).toEqual([visible.width, visible.height]);
+    let changed = 0;
+    for (let i = 0; i < visible.data.length; i += 4) {
+        const difference = Math.abs(visible.data[i] - hidden.data[i]) +
+            Math.abs(visible.data[i + 1] - hidden.data[i + 1]) + Math.abs(visible.data[i + 2] - hidden.data[i + 2]);
+        if (difference > 35) changed++;
+    }
+    return changed;
+}
+
 test('P5-INT core browser flow renders the three environments and opens the anonymous share', async ({ page, browser }, info) => {
     test.setTimeout(240_000);
+    const consoleLog: { type: string; text: string }[] = [];
+    const record = (type: string, text: string) => consoleLog.push({
+        type, text: text.replace(/(?:blob:)?https?:\/\/[^\s"'<>]+|eyJ[\w.-]+/g, '<redacted>'),
+    });
+    page.on('pageerror', (error) => record('pageerror', error.message));
+    page.on('console', (message) => {
+        if (['warning', 'error'].includes(message.type())) record(message.type(), message.text());
+    });
+    if (info.project.name === 'firefox') {
+        await page.addInitScript(() => {
+            window.__pocketverseOnEditorFrameForTest = (element, render) => {
+                if (render.loadedInstanceIds.length !== 5) return;
+                window.__pocketverseFirstEditorFrameForTest = { render, png: element.toDataURL() };
+                delete window.__pocketverseOnEditorFrameForTest;
+            };
+        });
+    }
     await loginReviewAccount(page);
     const { headers } = await ownerAuth(page);
     const result = await page.request.get(prefix + '/assets', { headers });
@@ -34,7 +86,8 @@ test('P5-INT core browser flow renders the three environments and opens the anon
                 await editor(page).getByRole('button', { name: asset.name + ' 추가', exact: true }).click();
                 await expect(editor(page).locator('.editor-status')).toContainText(`${index + 1}/64`);
             }
-            await setNumber(inspector(page).getByRole('spinbutton', { name: '위치 X' }), 1.6);
+            const placed = (await state(page)).objects.at(-1)!;
+            await setNumber(inspector(page).getByRole('spinbutton', { name: '위치 X' }), placed.position[0] + 0.05);
             await saveButton(page).click();
             await expect(editor(page).getByText('저장됨', { exact: true })).toBeVisible();
             const saved = await state(page);
@@ -45,8 +98,46 @@ test('P5-INT core browser flow renders the three environments and opens the anon
             expect(Math.max(...Object.values(deltas))).toBeLessThanOrEqual(1e-4);
             expect(restored.environmentId).toBe('env.' + id);
             expect(restored.objects).toHaveLength(5);
-            await captureScreen(page, `${info.project.name}-real-${id}`);
-            environments.push({ id, count: restored.objects.length, deltas, renderer: await renderDevice(page, '월드 3D 뷰포트') });
+            const labelPrefix = `${info.project.name}-real-${id}`;
+            const instanceIds = restored.objects.map(({ instanceId }) => instanceId);
+            const observation = {
+                id, count: restored.objects.length, deltas, renderer: await renderDevice(page, '월드 3D 뷰포트'),
+                beforeCheck: await readRender(page), firstFrame: null as EditorRenderFrame | null,
+                ready: null as EditorRenderFrame | null, last: null as EditorRenderFrame | null,
+                differences: [] as { instanceId: string; changed: number; hidden: EditorRenderFrame; shown: EditorRenderFrame }[],
+            };
+            environments.push(observation);
+            try {
+                observation.ready = await waitForEditorFrame(page, instanceIds);
+                const viewport = canvas(page);
+                await editor(page).getByRole('tab', { name: /계층/ }).click();
+                for (const [index, object] of restored.objects.entries()) {
+                    const row = editor(page).locator('.editor-hierarchy li').nth(index);
+                    await row.getByRole('button', { name: object.name + ' 숨기기', exact: true }).click();
+                    const hidden = await waitForEditorFrame(page, instanceIds);
+                    const hiddenPng = PNG.sync.read(await viewport.screenshot());
+                    await row.getByRole('button', { name: object.name + ' 표시하기', exact: true }).click();
+                    const shown = await waitForEditorFrame(page, instanceIds);
+                    const shownPng = PNG.sync.read(await viewport.screenshot());
+                    observation.differences.push({ instanceId: object.instanceId, hidden, shown, changed: changedPixels(shownPng, hiddenPng) });
+                }
+                await captureScreen(page, labelPrefix);
+                for (const { instanceId, changed } of observation.differences) {
+                    expect(changed, `${labelPrefix} instance ${instanceId} visible pixels`).toBeGreaterThan(100);
+                }
+            } finally {
+                observation.last = await readRender(page).catch(() => null);
+                if (info.project.name === 'firefox' && id === 'room') {
+                    const first = await page.evaluate(() => window.__pocketverseFirstEditorFrameForTest);
+                    if (first) {
+                        observation.firstFrame = first.render;
+                        const folder = join(evidenceDir, 'screens');
+                        await mkdir(folder, { recursive: true });
+                        await writeFile(join(folder, labelPrefix + '-first-frame.png'),
+                            Buffer.from(first.png.slice('data:image/png;base64,'.length), 'base64'));
+                    }
+                }
+            }
             if (info.project.name === 'firefox' && id === 'gallery') {
                 // Firefox's Playwright tab-close protocol skips DOM unload handlers.
                 const [closing] = await Promise.all([
@@ -85,6 +176,7 @@ test('P5-INT core browser flow renders the three environments and opens the anon
         }
         await page.goto('/worlds');
     } finally {
+        await writeEvidence(info.project.name + '-real-browser', { renderer, environments, console: consoleLog });
         for (const world of worlds) {
             const removed = await page.request.delete(world, { headers });
             expect(removed.status()).toBe(204);
@@ -103,7 +195,6 @@ test('P5-INT core browser flow renders the three environments and opens the anon
     } finally {
         await anonymous.close();
     }
-    await writeEvidence(info.project.name + '-real-browser', { renderer, environments });
     expect(editorClosedCleanly).toBe(true);
 });
 
