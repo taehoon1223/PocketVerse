@@ -276,3 +276,28 @@ GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 �
    - Safari는 미검증이다.
    - PlayCanvas 청크 크기 경고(2,224 kB)가 남아 있다. 에디터·미리보기에 들어갈 때만 내려받는다.
 8. **SOG:** 원격 배포를 검토할 때 다시 본다(ARCHITECTURE D8).
+
+## Phase 6 — 이월 항목 정리 (진행 중, 2026-12-08 시작)
+Phase 5에서 넘긴 사항 중 1·2·3·5·6번을 정리한다. 4번(파이프로 받으면 시작 스크립트가 반환되지 않음), 7번(환경 제약), 8번(SOG)은 그대로 남긴다.
+
+| Task | 담당 | 명세 | 산출물 |
+|---|---|---|---|
+| P6-CARRYOVER | Frontend Engineer (Codex) 1명 | `docs/phase6/P6-CARRYOVER.md` | 엔진 `frameRendered` 이벤트, 스로틀링 판별 helper, 작업기 안내 문구, 서비스 로그 보관, Firefox 설정 A/B, `docs/benchmarks/PHASE6_REPORT.md` |
+
+Worker를 한 명만 둔다. Mock 테스트와 시작 스크립트가 같은 포트(5173)를 쓰기 때문이다.
+
+결정 (2026-12-08, Coordinator):
+- **엔진 렌더링 신호:** `WorldEvents`에 `frameRendered: { frame, splatsReady, loadingCount }`를 추가한다. 웹 테스트 훅은 엔진 내부 필드 대신 이 이벤트를 쓴다.
+- **스로틀링 판별:** 900–1100 ms 프레임이 2개 이상이면 시도를 버린다. 다른 긴 프레임은 측정값에 남긴다.
+- **작업기 안내:** README §3과 같은 `scripts/start-pocketverse.ps1` 명령을 안내한다. 이 스크립트는 꺼진 서비스만 켠다.
+- **로그:** 다시 띄우기 직전에 이전 로그를 `.data/logs/archive/`로 옮기고, 서비스마다 10회분을 남긴다.
+- **Firefox:** 창 가림·백그라운드 스로틀링 설정을 설치본에서 확인해 적용한다. 6회 모두 통과할 때만 채택한다.
+- **작업 폴더:** `C:\Users\pro\orca\workspaces\PocketVerse`는 `D:\orca-workspaces\PocketVerse`로 연결한 junction이다(사용자 선택).
+
+### Phase 6 종료 기준
+- [ ] 웹 테스트 훅이 엔진 내부 필드를 읽지 않음. 캡처 콜백 검사가 Mock 세 브라우저에서 통과
+- [ ] 스로틀링 판별: Phase 5 회차 파일에서 방 1회차만 버림으로 바뀌고, §7 판정에 쓴 회차는 그대로임
+- [ ] 작업기가 꺼진 화면이 README와 같은 명령을 안내함
+- [ ] 다시 시작해도 이전 서비스 로그가 남음(실제 시작·종료 2회)
+- [ ] Firefox Mock 6회 연속 통과. 미달이면 결과와 다음 조치를 기록
+- [ ] 엔진·웹 테스트와 Mock 세 브라우저 전체 통과, 비밀값 0건
