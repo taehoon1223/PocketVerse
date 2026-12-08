@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
 import { ENVIRONMENTS } from '../../src/index.js';
 import { phase3Data, phase5Data } from '../../scripts/paths.mjs';
+import { displayThrottling } from '../display-throttling.js';
 
 const resolution = { width: 1920, height: 1080 };
 const warmupMs = 2000;
@@ -94,7 +95,7 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
                     await browser.close();
                 }
                 const { frameMs, gpuMs, elapsedMs, droppedDisjoint, unresolved, hiddenFrames, stats } = result;
-                const oneHzFrames = frameMs.filter((ms) => ms >= 995 && ms <= 1005).length;
+                const { oneHzFrames, throttled } = displayThrottling(frameMs);
                 const trial = {
                     environment: environment.id, repeat, attempt, device, elapsedMs, droppedDisjoint, unresolved, hiddenFrames, oneHzFrames,
                     frames: frameMs.length, gpuSamples: gpuMs.length,
@@ -103,7 +104,7 @@ test('measure the three environments at 1080p and 60 Hz on the RTX 5060', async 
                     gpuMeanMs: mean(gpuMs), gpuP95Ms: percentile(ordered(gpuMs), 0.95), gpuP99Ms: percentile(ordered(gpuMs), 0.99),
                 };
                 await write(`${label}-attempt-${attempt}`, { ...result, ...trial });
-                if (hiddenFrames || oneHzFrames >= 2 || unresolved || gpuMs.length <= frameMs.length * 0.9) {
+                if (hiddenFrames || throttled || unresolved || gpuMs.length <= frameMs.length * 0.9) {
                     console.log('Discarded display or GPU query trial', trial);
                     expect(attempt).toBeLessThan(3);
                     continue;

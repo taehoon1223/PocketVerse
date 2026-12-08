@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { chromium, expect, test, type Page } from '@playwright/test';
 import { fixtureCounts } from '../../scripts/make-fixtures.mjs';
 import { integrationData } from '../../scripts/paths.mjs';
+import { displayThrottling } from '../display-throttling.js';
 
 const sizes = [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }];
 const scenes = [
@@ -115,8 +116,8 @@ test('measure 60 Hz FPS and WebGL GPU time for five assets', async ({ baseURL },
                     expect(result.stats).toMatchObject({ objectCount: 5, gaussianCount: 5 * scene.count, assetCount: 5 });
                     expect(unresolved).toBe(0);
                     expect(gpuMs.length + droppedDisjoint).toBe(frameMs.length);
-                    const oneHzFrames = frameMs.filter((ms) => ms >= 995 && ms <= 1005).length;
-                    if (hiddenFrames || oneHzFrames >= 2) {
+                    const { oneHzFrames, throttled } = displayThrottling(frameMs);
+                    if (hiddenFrames || throttled) {
                         const failure = { label, attempt, hiddenFrames, oneHzFrames, frameCount: frameMs.length };
                         discarded.push(failure);
                         await writeFile(join(integrationData, `${label}-discarded-${attempt}.json`),
