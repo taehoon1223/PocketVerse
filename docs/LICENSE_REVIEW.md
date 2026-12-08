@@ -41,7 +41,24 @@
 2. (선택) FLUX.2-dev VAE 동등성 비교를 원하면 FLUX.2-dev 비상업 약관 동의.
 3. 공개 서비스 전환 시 DINOv3 License 법률 검토.
 
-## 5. 금지 사항
+## 5. 이 저장소의 라이선스와 공개 (2026-12-08 사용자 결정)
+- **결정:** 저장소를 공개하고, 이 저장소에서 작성한 코드는 MIT License(루트 `LICENSE`)로 배포한다.
+- **적용 범위:** MIT는 이 저장소의 코드에만 적용된다.
+  - 의존성과 모델 가중치는 1·2절의 각 라이선스를 따른다.
+  - 가중치는 저장소에 넣지 않고, 실행하는 사람이 Hugging Face에서 받는다.
+  - `supabase/`의 Compose 설정은 Supabase self-hosting Docker(Apache-2.0)를 고쳐 쓴 것이다. 그래서 `supabase/LICENSE`와 `supabase/README.md`의 출처·변경 표시를 유지한다.
+- **저장소 공개와 서비스 공개는 별개다.** 다른 사람이 접속해 쓰는 서비스로 운영하려면 여전히 DINOv3 License 법률 검토(4절 3항)가 먼저다.
+- **공개 전 점검 결과 (main 전체 기록, 2026-12-08):**
+  - `.env`의 Supabase 비밀값 5종과 Hugging Face 토큰 값: 0건
+  - 토큰 형태 패턴(hf_, sk-, ghp_, AKIA, 개인키, JWT): 0건
+  - 1 MB를 넘는 파일, 모델·PLY·SOG 파일, `idol-sdk` 예시 이미지: 0건
+  - PNG는 `docs/benchmarks/data/engine/`의 절차적 픽스처 렌더 3장뿐이며, 눈으로 확인했다.
+- **공개 방식 (사용자 결정):**
+  - 커밋 작성자 이메일을 GitHub noreply 주소로 바꿔 기록을 다시 쓴다.
+  - Phase 1 이전 신원이 남은 옛 커밋이 기존 GitHub 저장소에 해시로 남아 있다. 그래서 기존 저장소는 이름을 바꿔 비공개로 보관하고, 같은 이름의 새 공개 저장소에 현재 main만 올린다.
+  - 두 작업 모두 Phase 6이 끝난 뒤에 한다.
+
+## 6. 금지 사항
 - 모델 가중치, HF 토큰, API Key를 Git에 커밋하지 않는다 (`.gitignore`로 차단).
 - 회사 소스코드·내부 데이터를 포함하지 않는다.
 - 각 의존성의 LICENSE/저작권 고지를 제거하지 않는다.

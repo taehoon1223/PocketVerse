@@ -194,6 +194,8 @@ WebGL2가 필요합니다. WebGL2를 쓸 수 없으면 3D 화면 대신 안내 �
 
 ## 라이선스와 고지
 
+이 저장소의 코드는 [MIT License](LICENSE)로 배포합니다. MIT License는 이 저장소에서 작성한 코드에만 적용됩니다. 아래 외부 구성 요소와 모델 가중치는 각자의 라이선스를 따릅니다. `supabase/`의 Compose 설정은 Supabase를 고쳐 쓴 것이라 그 폴더의 [Apache-2.0 LICENSE](supabase/LICENSE)를 함께 둡니다.
+
 [라이선스 검토](docs/LICENSE_REVIEW.md)에 출처와 판단 근거가 있습니다.
 
 | 구성 요소 | 라이선스 | 비고 |
