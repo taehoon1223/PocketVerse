@@ -162,7 +162,7 @@ export function JobPage({ id }: { id: string }) {
                         <p className={'worker-status worker-' + gpu.worker.state}><i />{gpuLabels[gpu.worker.state]}</p> :
                         <p role="status" className="muted">상태 확인 중…</p>}
                     {!gpuError && gpu?.worker.state === 'offline' && <p className="muted">
-                        프로젝트 폴더에서 <code>.\gpu_worker\start.ps1</code>을 실행해 주세요.
+                        프로젝트 폴더에서 다음 명령을 실행해 주세요. <code>powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.ps1'</code>
                     </p>}
                     {!gpuError && gpu?.worker.state === 'error' && <p className="muted">
                         {messageForCode(gpu.worker.error?.code ?? 'MODEL_UNAVAILABLE')}
