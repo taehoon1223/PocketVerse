@@ -52,6 +52,7 @@ export interface WorldEvents {
     objectError: { instanceId: string; assetId: string; error: unknown };
     autoRotateChanged: boolean;
     stats: WorldStats;
+    frameRendered: { frame: number; splatsReady: boolean; loadingCount: number | null };
     historyChanged: HistoryState;
     worldChanged: { reason: 'add' | 'remove' | 'transform' | 'update' | 'environment' | 'settings' | 'load' | 'undo' | 'redo' };
 }
@@ -119,7 +120,7 @@ export class PocketWorld {
     private readonly listeners: { [K in keyof WorldEvents]: Set<Listener<K>> } = {
         selectionChanged: new Set(), transformChanged: new Set(), objectLoaded: new Set(),
         objectError: new Set(), autoRotateChanged: new Set(), stats: new Set(),
-        historyChanged: new Set(), worldChanged: new Set(),
+        historyChanged: new Set(), worldChanged: new Set(), frameRendered: new Set(),
     };
     private readonly history = new History((state) => this.emit('historyChanged', state));
     private document = createWorldDocument(crypto.randomUUID(), 'env.desk', 'PocketVerse');
@@ -216,7 +217,29 @@ export class PocketWorld {
         canvas.addEventListener('pointercancel', this.pointerCancel);
         canvas.addEventListener('contextmenu', this.preventContextMenu);
         this.app.on('update', this.update);
+        this.trackRenderedFrames();
         this.app.start();
+    }
+
+    private trackRenderedFrames(): void {
+        let frame = 0;
+        let ready: boolean | undefined;
+        let loadingCount: number | null = null;
+        const gsplat = this.app.systems.gsplat!.on('frame:ready', (_camera, _layer, sorted: boolean, pending: number) => {
+            ready = ready !== false && sorted && pending === 0;
+            loadingCount = pending;
+        });
+        const rendered = this.app.on('postrender', () => {
+            frame++;
+            if (this.listeners.frameRendered.size) {
+                this.emit('frameRendered', { frame, splatsReady: ready === true, loadingCount });
+            }
+            ready = undefined;
+        });
+        this.lifetime.signal.addEventListener('abort', () => {
+            gsplat.off();
+            rendered.off();
+        }, { once: true });
     }
 
     private ensureAlive(): void {
@@ -870,6 +893,7 @@ export class PocketWorld {
         if (this.destroyed) return;
         this.destroyed = true;
         this.lifetime.abort();
+        this.app.off('update', this.update);
         const { canvas } = this.options;
         canvas.removeEventListener('pointerdown', this.pointerDown);
         canvas.removeEventListener('wheel', this.stopAutoRotate);

@@ -49,26 +49,19 @@ export async function createEditorEngine(canvas: HTMLCanvasElement, signal: Abor
 
     if (import.meta.env.DEV && import.meta.env.VITE_WORLD_EDITOR_TEST === '1') {
         window.__pocketverseReadWorldForTest = () => world.getWorldState();
-        // Keep PlayCanvas frame instrumentation behind the editor's test-only hook.
-        const app = world['app'];
         const loaded = new Set<string>();
         let frame = 0;
         let readyFrame = 0;
         let loadingCount: number | null = null;
-        let splatsReady = false;
         const readRender = (): EditorRenderFrame => ({ frame, readyFrame, loadingCount, loadedInstanceIds: [...loaded] });
         world.on('objectLoaded', ({ instanceId }) => loaded.add(instanceId));
         world.on('worldChanged', ({ reason }) => {
             if (reason === 'load') loaded.clear();
         });
-        app.systems.gsplat.on('frame:ready', (_camera: unknown, _layer: unknown, ready: boolean, pending: number) => {
-            loadingCount = pending;
-            splatsReady = ready && pending === 0;
-        });
-        app.on('postrender', () => {
-            frame++;
-            if (splatsReady) readyFrame = frame;
-            splatsReady = false;
+        world.on('frameRendered', (render) => {
+            frame = render.frame;
+            loadingCount = render.loadingCount;
+            if (render.splatsReady) readyFrame = frame;
             window.__pocketverseOnEditorFrameForTest?.(canvas, readRender());
         });
         window.__pocketverseReadEditorRenderForTest = readRender;

@@ -5,7 +5,7 @@ import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
 import type { AssetSummary } from '../../src/contracts';
 import type { EditorRenderFrame } from '../../src/editor/engine';
-import { canvas, createWorld, editor, inspector, saveButton, setNumber, state, transformDeltas } from './world-browser-helpers';
+import { canvas, changedPixels, createWorld, editor, inspector, saveButton, setNumber, state, transformDeltas } from './world-browser-helpers';
 import { captureScreen, loginReviewAccount, ownerAuth, prefix, renderDevice, writeEvidence } from './phase5-real-helpers';
 
 test.use({ trace: 'off', reducedMotion: 'reduce' });
@@ -30,17 +30,6 @@ async function waitForEditorFrame(page: Page, instanceIds: string[]) {
     }, { timeout: 15_000, message: 'all editor instances loaded and a new sorted Splat frame rendered' })
         .toEqual({ loaded: [...instanceIds].sort(), ready: true });
     return observed;
-}
-
-function changedPixels(visible: PNG, hidden: PNG) {
-    expect([hidden.width, hidden.height]).toEqual([visible.width, visible.height]);
-    let changed = 0;
-    for (let i = 0; i < visible.data.length; i += 4) {
-        const difference = Math.abs(visible.data[i] - hidden.data[i]) +
-            Math.abs(visible.data[i + 1] - hidden.data[i + 1]) + Math.abs(visible.data[i + 2] - hidden.data[i + 2]);
-        if (difference > 35) changed++;
-    }
-    return changed;
 }
 
 test('P5-INT core browser flow renders the three environments and opens the anonymous share', async ({ page, browser }, info) => {
