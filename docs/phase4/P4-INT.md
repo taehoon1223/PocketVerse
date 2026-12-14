@@ -3,7 +3,7 @@ P4-INT: 두 사용자·익명 사용자 실서비스 E2E (가입·생성·월드
 # P4-INT 작업 명세
 
 담당: Frontend Engineer (Codex, P4-WEB Worker가 이어서 맡는다). 보고는 한국어로 한다.
-기준 브랜치: 로컬 `integration/phase4`. Coordinator가 P4-BACKEND `5cc045f`, P4-GPU `502c9c4`, P4-WEB `c99a1aa`를 충돌 없이 병합했다. 작업 브랜치에서 `git merge --ff-only integration/phase4`로 시작한다.
+기준 브랜치: 로컬 `integration/phase4`. Coordinator가 P4-BACKEND `52e6d9a`, P4-GPU `d3bca47`, P4-WEB `c711ab5`를 충돌 없이 병합했다. 작업 브랜치에서 `git merge --ff-only integration/phase4`로 시작한다.
 
 먼저 읽을 것:
 - `AGENTS.md`
@@ -90,7 +90,7 @@ Phase 4 종료 기준(`docs/IMPLEMENTATION_PLAN.md`)을 실제 로컬 Supabase, 
 ## 5. 회귀와 확인
 - **backend:** `pytest backend/tests` 전체(§1). `-m redis`는 Compose Redis의 빈 DB 14로 실행한다.
 - **gpu_worker·ai:** CPU 테스트를 돌린다.
-  - `git diff --stat 502c9c4 HEAD -- gpu_worker ai`가 비어 있으면 GPU 테스트는 P4-GPU 결과와 §3의 실제 생성으로 갈음한다.
+  - `git diff --stat d3bca47 HEAD -- gpu_worker ai`가 비어 있으면 GPU 테스트는 P4-GPU 결과와 §3의 실제 생성으로 갈음한다.
 - **web·engine:** Vitest, build, typecheck, Mock headed Playwright(web 전체, engine `test:phase3`)
   - 엔진 테스트 출력이 `.data/phase1/`이나 `.data/phase3/engine/` 증거를 덮어쓰지 않게 한다.
 - **Git 추적 파일:** 업로드, 생성물, 스크린샷, `.env`, `.env.local`, 토큰, 모델 가중치가 없는지 확인한다.

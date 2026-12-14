@@ -167,7 +167,7 @@
   - 실제 Idol 생성 4건(작업당 약 68.8초)을 했다. 웹 업로드는 생성 클릭부터 첫 픽셀까지 70.97초였다. 내려받은 PLY의 SHA-256이 Asset 응답과 일치했다.
   - 월드에 3개를 배치·변환·저장했다. 문서, API 응답, DB 행이 순서까지 일치했다. 새로고침 뒤 변환 오차는 0이었다.
   - 두 탭 저장 충돌은 `409 WORLD_CONFLICT` 안내 뒤 최신본으로 복구됐다. `If-Match`가 없으면 `422`였다.
-  - 첫 실행에서 정수와 실수가 섞인 변환 배열 저장이 `500`이 되는 버그를 찾았다. 수정(`8a8142f`)한 뒤 처음부터 다시 실행했다.
+  - 첫 실행에서 정수와 실수가 섞인 변환 배열 저장이 `500`이 되는 버그를 찾았다. 수정(`3cbb404`)한 뒤 처음부터 다시 실행했다.
 - [x] Service Role Key·DB 접속 문자열·JWT 비밀값이 프론트엔드 번들과 Git에 없음
   - `-Reset` 전후 두 벌의 비밀값을 모두 값으로 대조했다. `origin/main..integration/phase4` 변경, 추적 파일, `web/dist`, `.data/phase4` 로그에서 모두 0건이었다(Coordinator 재검사).
   - 번들에는 공개 키만 들어 있다. 공개 키 자리에 비공개 키를 넣으면 빌드가 거부한다.
@@ -212,14 +212,14 @@ GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 �
 - **SOG (Coordinator):** 이번 Phase에서는 측정과 권고까지만 한다. 도입 여부는 사전에 정한 기준(계약 §11)으로 결정한다.
   - **결정 (2026-12-04): 도입 보류.** 로컬 첫 프레임 기준에 미달했다. 근거와 다시 검토할 조건은 ARCHITECTURE D8에 있다.
 
-진행 (2026-12-04): 네 Worker의 결과를 리뷰한 뒤 로컬 `integration/phase5`에 병합했다. 순서는 WEB `39d1817`, GPU `71e5e2c`, BACKEND `7ed8150`, ENGINE `ec9a017`이다. 그다음 루트 README와 `P5-INT.md`를 썼다.
+진행 (2026-12-04): 네 Worker의 결과를 리뷰한 뒤 로컬 `integration/phase5`에 병합했다. 순서는 WEB `8fdd8ad`, GPU `fced1df`, BACKEND `3f11dd6`, ENGINE `3264fb9`이다. 그다음 루트 README와 `P5-INT.md`를 썼다.
 
-진행 (2026-12-04~07): P5-INT가 Docker 냉기동에서 시작 스크립트의 Auth 확인 실패를 찾았다. 수정을 `50a3e58`로 병합했다. 리뷰에서 다음 세 가지를 다시 시켰다.
+진행 (2026-12-04~07): P5-INT가 Docker 냉기동에서 시작 스크립트의 Auth 확인 실패를 찾았다. 수정을 `e762d3c`로 병합했다. 리뷰에서 다음 세 가지를 다시 시켰다.
 - Firefox 방 화면이 비어 보인 문제: 캡처 시점 문제였다. 엔진의 렌더링 준비 신호를 기다린 뒤 픽셀 비교로 검사한다.
 - 에디터 계층 패널의 가로 넘침을 고쳤다.
 - Firefox Mock 불안정이 코드 탓인지 A/B로 확인했다.
 
-결과는 `9ea4f97`로 병합했다.
+결과는 `b302379`로 병합했다.
 
 ### Phase 5 종료 기준
 근거 보고서는 `docs/benchmarks/PHASE5_INT_REPORT.md`(통합), `PHASE5_GPU_WORKER.md`, `PHASE5_ENGINE.md`, `PHASE5_SOG_REVIEW.md`다. 원본은 `.data/phase5/`에 있다.
@@ -259,7 +259,7 @@ GPU 메모리·FPS 재측정, SOG 압축 검토(`splat-transform`), 작업 큐 �
   - 통과한 테스트: backend 112, gpu_worker·ai CPU 68, engine Vitest 22와 headed 14, web Vitest 56, Chrome 실서비스 회귀. 병합 결과에서 web Vitest·`tsc`·빌드를 Coordinator가 다시 실행했다.
   - 비밀값 검사: 변경 범위·증거·`web/dist`에서 0건이었다. 번들에는 공개 anon 키와 URL만 들어 있다.
   - **예외:** Mock 세 브라우저 전체 실행에서 Chrome 18/18, Edge 18/18, Firefox 17/18이었다. Firefox의 실패는 Playwright 탭 종료 멈춤이다.
-    - A/B 결과: 예전 코드 `c10b7ea`도 3회 중 1회 실패했다. 최종 코드는 3회 중 2회 실패했고, 마지막 회차는 18/18이었다.
+    - A/B 결과: 예전 코드 `9f777f7`도 3회 중 1회 실패했다. 최종 코드는 3회 중 2회 실패했고, 마지막 회차는 18/18이었다.
     - 새 코드 없이도 실패하므로 기존 자동화 불안정으로 판정했다. 아래 넘기는 사항 1번이다.
 
 ### Phase 5 이후로 넘기는 사항
@@ -299,7 +299,7 @@ Worker를 한 명만 둔다. Mock 테스트와 시작 스크립트가 같은 포
   - 성능 측정은 화면 안의 headed로 유지한다.
 
 ### Phase 6 종료 기준
-결과는 [Phase 6 보고서](benchmarks/PHASE6_REPORT.md)에 있다. 병합 커밋은 로컬 `integration/phase6`에 있다. Worker 브랜치는 `taehoon1223/phase6-carryover`, 마지막 커밋은 `76babf3`이다.
+결과는 [Phase 6 보고서](benchmarks/PHASE6_REPORT.md)에 있다. 병합 커밋은 로컬 `integration/phase6`에 있다. Worker 브랜치는 `taehoon1223/phase6-carryover`, 마지막 커밋은 `6c201dc`이다.
 
 - [x] 웹 테스트 훅이 엔진 내부 필드를 읽지 않음. 캡처 콜백 검사가 Mock 세 브라우저에서 통과
   - `web/src`에서 `world['app']` 접근은 0건이다. 훅은 엔진의 새 `frameRendered` 이벤트를 쓴다.
@@ -322,7 +322,7 @@ Worker를 한 명만 둔다. Mock 테스트와 시작 스크립트가 같은 포
   - 전경 창 표본에서 테스트 브라우저가 전경이 된 경우는 0건이다.
   - `benchmark*` 설정은 headless를 쓰지 않고 화면 안 headed를 유지한다. 디버깅용 `POCKETVERSE_TEST_HEADED=1`은 엔진·웹 README에 적었다.
 - [x] 엔진·웹 테스트와 Mock 세 브라우저 전체 통과, 비밀값 0건
-  - Coordinator가 `76babf3`에서 창 없이 다시 실행했다.
+  - Coordinator가 `6c201dc`에서 창 없이 다시 실행했다.
     - 엔진: Vitest 27개, 타입 검사, 빌드, Phase 3 브라우저 검사 14개
     - 웹: Vitest 56개, `tsc`, 빌드
     - Mock 세 브라우저: Chrome·Edge·Firefox 각 18개, 54/54

@@ -104,6 +104,6 @@ Medium 픽스처 5개를 둔 상태에서 10회 교체한 `getStats().gpuBytes.t
 - 단위 테스트는 `engine/tests/unit/{engine,phase3}.test.ts`에 있다.
 - 브라우저 검증은 `engine/tests/browser/{phase3,phase3-performance,sandbox,int-integration,int-performance,benchmark}.spec.ts`에 있다.
 
-작업 브랜치는 `taehoon1223/phase3-engine`이다. 편집 API·환경과 단위 테스트는 `76a1a0c` (`engine: implement Phase 3 world editing and environments`), Sandbox·브라우저 검증은 `7c472c3` (`engine: verify Phase 3 scenes and editing in headed Chrome`)에 있다.
+작업 브랜치는 `taehoon1223/phase3-engine`이다. 편집 API·환경과 단위 테스트는 `040f528` (`engine: implement Phase 3 world editing and environments`), Sandbox·브라우저 검증은 `9bcea15` (`engine: verify Phase 3 scenes and editing in headed Chrome`)에 있다.
 
 명세 기준 미해결 항목과 Coordinator 결정 요청은 없다.

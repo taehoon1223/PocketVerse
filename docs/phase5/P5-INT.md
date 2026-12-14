@@ -5,7 +5,7 @@ P5-INT: 새 워크트리에서 README 재현, 실서비스 E2E(세 브라우저)
 담당: Frontend Engineer (Codex). P5-WEB Worker가 이어서 맡는다. 보고는 한국어로 한다.
 
 기준 브랜치: 로컬 `integration/phase5`
-- Coordinator가 네 결과를 충돌 없이 병합했다: P5-WEB `74504bf`, P5-GPU `c1a951d`, P5-BACKEND `c941aab`, P5-ENGINE `b6cfe7d`.
+- Coordinator가 네 결과를 충돌 없이 병합했다: P5-WEB `0f5e2ed`, P5-GPU `95499eb`, P5-BACKEND `4a79976`, P5-ENGINE `716c2ed`.
 - 그 위에 Coordinator 문서 커밋이 있다(루트 `README.md`, 이 명세, ARCHITECTURE D7·D8).
 - 작업 브랜치 `taehoon1223/phase5-web`에서 `git merge --ff-only integration/phase5`로 시작한다.
 
@@ -160,7 +160,7 @@ Coordinator가 볼 수 있게 실서비스 스크린샷을 `.data/phase5/int/scr
 
 ## 7. 회귀와 비밀값
 - **backend:** `pytest backend/tests -q -s -W error::starlette.exceptions.StarletteDeprecationWarning` 전체
-- **gpu_worker·ai:** CPU 테스트 전체. GPU 테스트는 P5-GPU 결과와 §3의 실제 생성으로 갈음한다. `git diff --stat c1a951d HEAD -- gpu_worker ai`가 비어 있는지 보고서에 적는다.
+- **gpu_worker·ai:** CPU 테스트 전체. GPU 테스트는 P5-GPU 결과와 §3의 실제 생성으로 갈음한다. `git diff --stat 95499eb HEAD -- gpu_worker ai`가 비어 있는지 보고서에 적는다.
 - **engine:** Vitest, typecheck, build, headed `test:phase3`. 엔진 테스트가 `.data/phase1/`, `.data/phase3/engine/`, `.data/phase5/engine/`의 증거를 덮어쓰지 않게 출력 경로를 확인한다.
 - **web:** Vitest, typecheck, build. 엔진 청크 경고의 크기와 근거는 P5-WEB 보고와 비교해 적는다.
 - **비밀값:**

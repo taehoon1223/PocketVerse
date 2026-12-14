@@ -3,7 +3,7 @@ P2-INT: 실제 서비스 연결 E2E (업로드 → 실제 Idol 생성 → 360° 
 # P2-INT 작업 명세
 
 담당: Frontend Engineer (Codex, P2-WEB Worker가 이어서 맡는다). 보고는 한국어로 한다.
-기준 브랜치: 로컬 `integration/phase2` (Coordinator가 P2-BACKEND `dde2304`, P2-GPU `ffe3d9d`, P2-WEB `a085608`를 충돌 없이 병합). 작업 브랜치에서 `git merge --ff-only integration/phase2`로 시작한다.
+기준 브랜치: 로컬 `integration/phase2` (Coordinator가 P2-BACKEND `b897cac`, P2-GPU `d61076e`, P2-WEB `86ab71d`를 충돌 없이 병합). 작업 브랜치에서 `git merge --ff-only integration/phase2`로 시작한다.
 
 먼저 읽을 것: `AGENTS.md`, `docs/phase2/P2-CONTRACT.md`(정본), `backend/README.md`, `gpu_worker/README.md`, `web/README.md`, `docs/benchmarks/PHASE2_GPU_WORKER.md`.
 
@@ -75,7 +75,7 @@ Phase 2 종료 기준(`docs/IMPLEMENTATION_PLAN.md`)을 실제 서비스로 증�
 
 ## 3. 회귀 테스트 (병합된 트리에서 다시 실행)
 - backend: `pytest backend/tests`. `-m redis`는 Compose Redis의 빈 DB 14로 실행한다.
-- gpu_worker·ai CPU 테스트. GPU 테스트(약 10분)는 병합 후 `gpu_worker/`·`ai/` 내용이 `ffe3d9d`와 같다는 것을 `git diff --stat ffe3d9d integration/phase2 -- gpu_worker ai`로 보이고 생략할 수 있다.
+- gpu_worker·ai CPU 테스트. GPU 테스트(약 10분)는 병합 후 `gpu_worker/`·`ai/` 내용이 `d61076e`와 같다는 것을 `git diff --stat d61076e integration/phase2 -- gpu_worker ai`로 보이고 생략할 수 있다.
 - web·engine: Vitest, build, 기존 Mock headed Playwright.
 - 엔진 Playwright를 다시 돌릴 때 `.data/phase1/` 증거 폴더를 덮어쓰지 않는다. 출력 경로를 바꿀 수 없으면 sandbox 스펙만 실행하고 그 사실을 적는다.
 

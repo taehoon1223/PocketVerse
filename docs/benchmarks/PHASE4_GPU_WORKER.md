@@ -1,6 +1,6 @@
 # Phase 4 GPU 작업기 검증
 
-2026-12-03, Windows 11, Python 3.11.9, NVIDIA GeForce RTX 5060 8 GB, 드라이버 621.24, PyTorch 2.9.1+cu128. 검증에는 통합 브랜치 `integration/phase4`의 스택과 마이그레이션 `e2dcef9`를 사용했다.
+2026-12-03, Windows 11, Python 3.11.9, NVIDIA GeForce RTX 5060 8 GB, 드라이버 621.24, PyTorch 2.9.1+cu128. 검증에는 통합 브랜치 `integration/phase4`의 스택과 마이그레이션 `2502eca`를 사용했다.
 
 ## 1. 완료 기준
 
@@ -26,10 +26,10 @@
 
 | 커밋 | 메시지 |
 | --- | --- |
-| `7481aeb` | `gpu: publish v2 jobs to Supabase Storage and Postgres` |
-| `52be77c` | `Merge branch 'integration/phase4' into taehoon1223/phase4-gpu` |
-| `50d0b0a` | `gpu: align with local Supabase service role and settings` |
-| `c1230be` | `gpu: release unused CUDA cache by default` |
+| `af9cdf5` | `gpu: publish v2 jobs to Supabase Storage and Postgres` |
+| `65958de` | `Merge branch 'integration/phase4' into taehoon1223/phase4-gpu` |
+| `4b8ee24` | `gpu: align with local Supabase service role and settings` |
+| `f09497c` | `gpu: release unused CUDA cache by default` |
 
 ## 4. 명령과 테스트 결과
 

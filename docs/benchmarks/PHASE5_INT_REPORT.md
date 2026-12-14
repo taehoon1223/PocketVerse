@@ -1,6 +1,6 @@
 # PocketVerse Phase 5 통합 검증
 
-기준은 `integration/phase5`의 `1a851b7`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 초기 통합 검증은 `c10b7ea`, 실서비스 렌더링 리뷰는 `4ca3679`, 계층 패널 리뷰의 최종 코드는 `a62f9b9`입니다. 각 리뷰 증거는 `firefox-render-review/`와 `hierarchy-layout-review/`에 있고, 나머지 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
+기준은 `integration/phase5`의 `c9c5e14`입니다. `taehoon1223/phase5-web`에서 fast-forward한 뒤 `D:/Side_project/PocketVerse-int-fresh`에 분리 HEAD 워크트리를 만들었습니다. 초기 통합 검증은 `9f777f7`, 실서비스 렌더링 리뷰는 `355fe41`, 계층 패널 리뷰의 최종 코드는 `c55b086`입니다. 각 리뷰 증거는 `firefox-render-review/`와 `hierarchy-layout-review/`에 있고, 나머지 최종 실서비스 증거는 `final/`에 있습니다. 증거 파일의 상대 경로는 `D:/Side_project/PocketVerse/.data/phase5/int/` 기준입니다.
 
 ## 1. README 재현
 
@@ -30,9 +30,9 @@ CLI 생성은 기존 캐시와 `HF_HUB_OFFLINE=1`을 사용했습니다. Windows
 
 Auth가 200을 반환한 뒤 파일 리다이렉션으로 같은 시작 명령을 다시 실행했고 종료 코드 0으로 136.24초가 걸렸습니다. 기존 Docker Auth·DB·Storage 볼륨을 그대로 사용했습니다. 복구 출력은 `start-after-auth-ready.log`에 있습니다.
 
-Coordinator가 `integration/phase5`의 `50a3e58`로 시작 스크립트의 Auth 준비 재시도를 병합했습니다. Kong 2.8.1의 `kong health`는 이미지의 `kong/cmd/health.lua`에서 Nginx PID를 확인하므로 프록시를 통한 Auth 응답보다 먼저 healthy가 될 수 있습니다. 첫 실패에서는 healthy 표시부터 첫 200까지 34.32초였습니다.
+Coordinator가 `integration/phase5`의 `e762d3c`로 시작 스크립트의 Auth 준비 재시도를 병합했습니다. Kong 2.8.1의 `kong health`는 이미지의 `kong/cmd/health.lua`에서 Nginx PID를 확인하므로 프록시를 통한 Auth 응답보다 먼저 healthy가 될 수 있습니다. 첫 실패에서는 healthy 표시부터 첫 200까지 34.32초였습니다.
 
-수정 후 `c10b7ea`에서 냉기동을 다시 검증했습니다. `-IncludeDocker` 종료는 2.98초, 다시 시작은 153.86초였고 두 명령 모두 종료 코드 0이었습니다. 독립 프로브는 Compose gateway 상태와 Auth HTTP 응답을 약 1초 간격으로 기록했습니다.
+수정 후 `9f777f7`에서 냉기동을 다시 검증했습니다. `-IncludeDocker` 종료는 2.98초, 다시 시작은 153.86초였고 두 명령 모두 종료 코드 0이었습니다. 독립 프로브는 Compose gateway 상태와 Auth HTTP 응답을 약 1초 간격으로 기록했습니다.
 
 | 사건 | 시각 UTC |
 | --- | --- |
@@ -129,9 +129,9 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 최초 전체 실행은 52개 통과, Firefox 2개 실패였습니다. 새 계층 검사에서는 첫 캡처 전 브라우저가 `Page crashed`를 반환했고, 기존 카메라 검사에서는 저장 전후 프레임이 약 0.00004855만큼 달랐습니다. 탭 종료의 원인은 확인되지 않았습니다. 계층 검사는 오브젝트 두 개가 들어 있는 Mock 월드를 열고 Splat 준비 프레임을 기다리도록 바꿨습니다. 카메라 검사는 저장하기 전에 5프레임 간격에서 카메라 값이 안정됐음을 확인하고 기존 1e-12 허용치를 유지했습니다. 최초 실행과 트레이스는 `hierarchy-layout-review/mock-three-browsers.log`, `hierarchy-layout-review/playwright-results/`에 있습니다.
 
-`92c4f2b` 첫 실행은 Chrome 테스트 10개 통과 시점에 세션이 종료됐습니다. 완료 결과가 없는 부분 기록은 `hierarchy-layout-review/interrupted/`에 보관했습니다. 같은 커밋에서 전체 스위트를 다시 실행한 결과 51개 통과, Firefox 3개 실패였습니다. 계층 검사의 같은 `locator.evaluateAll` 호출에서 탭 종료가 재현됐습니다. 별도 기존 스펙에서는 작업기 중단 테스트의 컨텍스트 종료가 90초를 넘겼고 미리보기 테스트의 픽셀 조건이 5초 안에 충족되지 않았습니다. 다음 실행을 준비할 때 디렉터리 이름 변경이 실패한 뒤 출력을 재사용해 그 실행의 로그와 트레이스가 덮어써졌습니다. 종료 결과 JSON과 터미널에서 확인한 실패 요약은 `hierarchy-layout-review/selector-crash/`에 있습니다.
+`970fc8e` 첫 실행은 Chrome 테스트 10개 통과 시점에 세션이 종료됐습니다. 완료 결과가 없는 부분 기록은 `hierarchy-layout-review/interrupted/`에 보관했습니다. 같은 커밋에서 전체 스위트를 다시 실행한 결과 51개 통과, Firefox 3개 실패였습니다. 계층 검사의 같은 `locator.evaluateAll` 호출에서 탭 종료가 재현됐습니다. 별도 기존 스펙에서는 작업기 중단 테스트의 컨텍스트 종료가 90초를 넘겼고 미리보기 테스트의 픽셀 조건이 5초 안에 충족되지 않았습니다. 다음 실행을 준비할 때 디렉터리 이름 변경이 실패한 뒤 출력을 재사용해 그 실행의 로그와 트레이스가 덮어써졌습니다. 종료 결과 JSON과 터미널에서 확인한 실패 요약은 `hierarchy-layout-review/selector-crash/`에 있습니다.
 
-`a62f9b9`에서는 계층 패널 내부에서 행과 아이콘의 위치를 한 번에 읽고, 상태별 화면을 측정 직전에 캡처합니다. 폭, 가로 스크롤 위치, 이름과 아이콘의 경계 검사는 그대로 적용합니다.
+`c55b086`에서는 계층 패널 내부에서 행과 아이콘의 위치를 한 번에 읽고, 상태별 화면을 측정 직전에 캡처합니다. 폭, 가로 스크롤 위치, 이름과 아이콘의 경계 검사는 그대로 적용합니다.
 
 긴 이름과 공백 없는 이름을 Mock 월드에 배치했습니다. 숨기기·잠금 조작 전후와 이름 입력 상태에서 가로 스크롤 위치는 항상 0이었고, 모든 행에서 이름과 아이콘 세 개가 각자의 영역에 들어갔습니다. 이름 변경을 완료한 뒤에는 갱신된 전체 이름을 `title`로 확인했습니다.
 
@@ -147,28 +147,28 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 ### Firefox Mock A/B
 
-재부팅 뒤 12월 7일에 관측한 간헐적 실패를 분리하기 위해 새 D 드라이브 워크트리에서 `c10b7ea → 790b9ce`를 세 번 번갈아 검증했습니다. Windows가 기록한 마지막 부팅은 12월 4일 11:15:38 UTC였고, A/B 당시 Windows 11 빌드 26300과 RTX 5060 드라이버 621.24를 사용했습니다. 매회 해당 커밋을 분리 HEAD로 체크아웃하고 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --project firefox`를 실행했습니다. 테스트는 Playwright 1.65.2에 설치된 headed Firefox 159.0, 빌드 1572를 사용하며 프로젝트 기본 재시도 0, 기본 시간 제한 90초를 적용했습니다.
+재부팅 뒤 12월 7일에 관측한 간헐적 실패를 분리하기 위해 새 D 드라이브 워크트리에서 `9f777f7 → 9dc9249`를 세 번 번갈아 검증했습니다. Windows가 기록한 마지막 부팅은 12월 4일 11:15:38 UTC였고, A/B 당시 Windows 11 빌드 26300과 RTX 5060 드라이버 621.24를 사용했습니다. 매회 해당 커밋을 분리 HEAD로 체크아웃하고 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --project firefox`를 실행했습니다. 테스트는 Playwright 1.65.2에 설치된 headed Firefox 159.0, 빌드 1572를 사용하며 프로젝트 기본 재시도 0, 기본 시간 제한 90초를 적용했습니다.
 
 공용 GPU 잠금을 시리즈 시작 전에 획득하고 각 실행 직전 GPU 작업기, 다른 브라우저 테스트 프로세스 및 관리 포트가 비어 있는지 확인했습니다. 같은 워크트리의 테스트와 Mock Vite를 사용했습니다. `firefox-ab/<순번>-<커밋>/`마다 `preflight.json`, `gpu-start.csv`, `playwright.log`, `playwright-results/`를 분리했습니다. 두 커밋에서 같은 `DEBUG=pw:browser`로 브라우저 stdout·stderr를 수집하고 실행별 D 드라이브 임시 프로필의 minidump를 확인했습니다.
 
 | 실행 | 커밋 | 통과/전체 | 실패 테스트와 첫 오류 | 시작 GPU 메모리 MiB | 소요 초 |
 | --- | --- | ---: | --- | ---: | ---: |
-| 01 | `c10b7ea` | 17/17 | 없음 | 3,455 | 183.61 |
-| 02 | `790b9ce` | 17/18 | `phase5-states.spec.ts:16` 지연 로딩·네트워크 복구. `Tearing down "context" exceeded the test timeout of 90000ms.` | 1,687 | 329.27 |
-| 03 | `c10b7ea` | 16/17 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,706 | 255.31 |
-| 04 | `790b9ce` | 17/18 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,578 | 377.67 |
-| 05 | `c10b7ea` | 17/17 | 없음 | 1,427 | 184.66 |
-| 06 | `790b9ce` | 18/18 | 없음 | 1,474 | 189.75 |
+| 01 | `9f777f7` | 17/17 | 없음 | 3,455 | 183.61 |
+| 02 | `9dc9249` | 17/18 | `phase5-states.spec.ts:16` 지연 로딩·네트워크 복구. `Tearing down "context" exceeded the test timeout of 90000ms.` | 1,687 | 329.27 |
+| 03 | `9f777f7` | 16/17 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,706 | 255.31 |
+| 04 | `9dc9249` | 17/18 | `auth-share.spec.ts:31` 로그인·공유·폐기. `Test timeout of 90000ms exceeded.` | 1,578 | 377.67 |
+| 05 | `9f777f7` | 17/17 | 없음 | 1,427 | 184.66 |
+| 06 | `9dc9249` | 18/18 | 없음 | 1,474 | 189.75 |
 
 전체 6회에서 건너뛴 테스트는 0개였습니다.
 
-- **02**에서 Playwright가 컨텍스트 종료 시간 초과 뒤 Firefox의 정상 종료를 30초 더 기다린 다음 해당 브라우저를 강제 종료했습니다. `02-790b9ce/playwright.log`의 139–146행과 `02-790b9ce/playwright-results/phase5-states-loads-login--33ec1-vers-from-a-network-failure-firefox/trace.zip`에 있습니다.
-- **03**은 로그인 버튼이 표시된 뒤 클릭 안정성 대기에서 시간 초과했습니다. 에디터가 열리기 전이었고 해당 Firefox는 종료 코드 0으로 닫혔습니다. `03-c10b7ea/playwright.log`의 37–54행과 `03-c10b7ea/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
-- **04**는 공유 뷰어 조작 뒤 홈으로 이동한 이후 진행이 멈췄고, 테스트와 컨텍스트 종료가 각각 90초를 초과했습니다. 첫 테스트 결과 없이 205.45초가 지난 시점에 실행 소유 Firefox 트리만 종료해 나머지 17개가 계속 실행됐습니다. `04-790b9ce/firefox-recovery.jsonl`과 `04-790b9ce/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
+- **02**에서 Playwright가 컨텍스트 종료 시간 초과 뒤 Firefox의 정상 종료를 30초 더 기다린 다음 해당 브라우저를 강제 종료했습니다. `02-9dc9249/playwright.log`의 139–146행과 `02-9dc9249/playwright-results/phase5-states-loads-login--33ec1-vers-from-a-network-failure-firefox/trace.zip`에 있습니다.
+- **03**은 로그인 버튼이 표시된 뒤 클릭 안정성 대기에서 시간 초과했습니다. 에디터가 열리기 전이었고 해당 Firefox는 종료 코드 0으로 닫혔습니다. `03-9f777f7/playwright.log`의 37–54행과 `03-9f777f7/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
+- **04**는 공유 뷰어 조작 뒤 홈으로 이동한 이후 진행이 멈췄고, 테스트와 컨텍스트 종료가 각각 90초를 초과했습니다. 첫 테스트 결과 없이 205.45초가 지난 시점에 실행 소유 Firefox 트리만 종료해 나머지 17개가 계속 실행됐습니다. `04-9dc9249/firefox-recovery.jsonl`과 `04-9dc9249/playwright-results/auth-share-logs-in-checks--8db8f-viewer-and-revokes-the-link-firefox/trace.zip`에 있습니다.
 
 모든 회차에서 Firefox Juggler의 `Helper.js:82`가 `nsIWebProgress.removeProgressListener`에 대한 `NS_ERROR_FAILURE`를 남겼습니다. 통과한 회차도 포함해 회차당 35–38줄이 관측됐습니다. 6회에서 `Page crashed`와 브라우저의 자발적 충돌 메시지 재현은 0건이었고, minidump와 테스트 Firefox에 귀속되는 Windows 오류 보고 이벤트도 각각 0건이었습니다. 실행별 `observations.json`에 오류 첫 줄, 브라우저 로그 줄 번호, 트레이스 경로를 모았습니다. 통합 집계와 Windows 확인은 `firefox-ab/comparison.json`, `firefox-ab/windows-crash-check.json`입니다.
 
-**판정은 현 환경에서 기존 Playwright Firefox 불안정 재현입니다.** 훅과 계층 검사 추가 전인 `c10b7ea`의 실패율은 실행 기준 1/3, 테스트 기준 1/51(1.96%)이었습니다. `790b9ce`는 실행 기준 2/3, 테스트 기준 2/54(3.70%)였습니다. 기준 커밋에서도 로그인 단계가 멈춰 새 코드 없이 실패가 발생했습니다. 표본은 두 커밋의 실패율 차이를 코드에 귀속하거나 이전 `Page crashed`의 원인 및 일반 Firefox에서의 재현 여부까지 판정하기에는 부족합니다. A/B 여섯 회차로 진단을 마쳤고 공용 GPU 잠금과 Mock Vite가 정리됐습니다.
+**판정은 현 환경에서 기존 Playwright Firefox 불안정 재현입니다.** 훅과 계층 검사 추가 전인 `9f777f7`의 실패율은 실행 기준 1/3, 테스트 기준 1/51(1.96%)이었습니다. `9dc9249`는 실행 기준 2/3, 테스트 기준 2/54(3.70%)였습니다. 기준 커밋에서도 로그인 단계가 멈춰 새 코드 없이 실패가 발생했습니다. 표본은 두 커밋의 실패율 차이를 코드에 귀속하거나 이전 `Page crashed`의 원인 및 일반 Firefox에서의 재현 여부까지 판정하기에는 부족합니다. A/B 여섯 회차로 진단을 마쳤고 공용 GPU 잠금과 Mock Vite가 정리됐습니다.
 
 ## 4. 상주 작업기 성능
 
@@ -224,7 +224,7 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 | 리뷰 코드 `node node_modules/typescript/bin/tsc --noEmit` | 종료 코드 0 | Worker 워크트리의 `web/`에서 실행 |
 | 계층 패널 수정 뒤 새 워크트리 웹 `npm test`, `node node_modules/typescript/bin/tsc --noEmit`, `npm run build` | Vitest 56개 통과, 타입 검사·빌드 종료 코드 0 | `hierarchy-layout-review/final/{vitest,typecheck,build}.log` |
 
-`git diff --stat c1a951d HEAD -- gpu_worker ai`는 출력이 없었습니다. GPU 테스트는 P5-GPU 검증과 이 통합 실행의 실제 GPU 생성으로 확인합니다. 엔진 회귀의 출력은 `POCKETVERSE_ENGINE_PHASE3_OUTPUT_DIR`로 새 위치를 지정했습니다.
+`git diff --stat 95499eb HEAD -- gpu_worker ai`는 출력이 없었습니다. GPU 테스트는 P5-GPU 검증과 이 통합 실행의 실제 GPU 생성으로 확인합니다. 엔진 회귀의 출력은 `POCKETVERSE_ENGINE_PHASE3_OUTPUT_DIR`로 새 위치를 지정했습니다.
 
 웹 빌드의 초기 앱 청크는 433.73 kB, gzip 137.29 kB였습니다. 500 kB 경고가 나온 동적 PlayCanvas 청크의 크기는 2,224.48 kB, gzip 570.40 kB였습니다. P5-WEB의 2,223.30 kB에서 1.18 kB 늘었습니다. Vite 기본 한도를 사용했으며 경고 원문은 `web-build.log`에 있습니다.
 
@@ -255,7 +255,7 @@ Chrome에서 canvas의 `getContext('webgl2')`만 `null`을 반환하도록 준�
 
 ### 변경 파일
 
-초기 통합과 리뷰 재검증은 `taehoon1223/phase5-web`에서 수행했습니다. 실서비스 렌더링 리뷰 `4ca3679`는 `web/src/editor/engine.ts`와 `web/tests/browser/real-phase5-browsers.spec.ts`를 변경했습니다. 계층 패널 리뷰 `f9e1f3a`, `92c4f2b`, `a62f9b9`는 `web/src/worlds.css`와 `web/tests/browser/worlds.spec.ts`를 변경했습니다. 각 리뷰 결과는 이 보고서에 반영했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
+초기 통합과 리뷰 재검증은 `taehoon1223/phase5-web`에서 수행했습니다. 실서비스 렌더링 리뷰 `355fe41`는 `web/src/editor/engine.ts`와 `web/tests/browser/real-phase5-browsers.spec.ts`를 변경했습니다. 계층 패널 리뷰 `792c0b0`, `970fc8e`, `c55b086`는 `web/src/worlds.css`와 `web/tests/browser/worlds.spec.ts`를 변경했습니다. 각 리뷰 결과는 이 보고서에 반영했습니다. `integration/phase5` 이후의 제품·테스트 변경 파일은 다음과 같습니다.
 
 - `web/playwright.config.ts`
 - `web/src/editor/engine.ts`, `web/src/pages/world-editor.tsx`, `web/src/viewport-engine.ts`

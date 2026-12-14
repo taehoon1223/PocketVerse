@@ -1,6 +1,6 @@
 # PocketVerse Phase 4 실서비스 통합 검증
 
-작업 브랜치는 `taehoon1223/phase4-web`이며 실행 기준은 `442a1fe`입니다. 계약 v1.2 문서 커밋 `1f651a8`을 fast-forward한 뒤 작업을 커밋했습니다. Windows 11에서 RTX 5060 8 GB, 로컬 Supabase Compose, 기존 Compose Redis, 실제 FastAPI와 실제 Idol GPU 작업기로 검증했습니다. 이 보고서의 증거 상대 경로는 `D:/Side_project/PocketVerse/.data/phase4/int/`를 기준으로 합니다.
+작업 브랜치는 `taehoon1223/phase4-web`이며 실행 기준은 `e0005ed`입니다. 계약 v1.2 문서 커밋 `52e9cd8`을 fast-forward한 뒤 작업을 커밋했습니다. Windows 11에서 RTX 5060 8 GB, 로컬 Supabase Compose, 기존 Compose Redis, 실제 FastAPI와 실제 Idol GPU 작업기로 검증했습니다. 이 보고서의 증거 상대 경로는 `D:/Side_project/PocketVerse/.data/phase4/int/`를 기준으로 합니다.
 
 ## 1. Phase 4 종료 기준
 
@@ -12,7 +12,7 @@
 | 익명 공유·폐기 | 통과. 로그인 없이 저장된 월드와 참조 Asset 2개를 봤습니다. 폐기된 링크는 404입니다. 서명 URL 경로와 기존 서명의 유효 기간은 §4에 기록했습니다. | `verified/share-evidence.json`, `verified/screenshots/` |
 | 생성·미리보기·저장·복원 | 통과. 새 이미지 4건을 실제 생성했습니다. A의 월드에 3개를 배치·변환·저장하고 문서·DB·복원·충돌을 확인했습니다. | `verified/generation.json`, `verified/world-document-comparison.json`, `verified/conflict.json` |
 | 번들과 Git 비밀값 | 통과. 서비스 역할 키, DB URL·암호, JWT 비밀값 0건 | `secret-audit.json` |
-| 생성 요청 v2·GPU 캐시 반납 | P4-GPU 검증을 유지했습니다. `502c9c4` 이후 `gpu_worker`·`ai` 변경은 0건입니다. 해당 설정으로 이 실행의 실제 작업을 생성했습니다. | `gpu-source-diff.log`, `fixed/gpu-worker.log`, [P4-GPU 보고서](PHASE4_GPU_WORKER.md) |
+| 생성 요청 v2·GPU 캐시 반납 | P4-GPU 검증을 유지했습니다. `d3bca47` 이후 `gpu_worker`·`ai` 변경은 0건입니다. 해당 설정으로 이 실행의 실제 작업을 생성했습니다. | `gpu-source-diff.log`, `fixed/gpu-worker.log`, [P4-GPU 보고서](PHASE4_GPU_WORKER.md) |
 
 ## 2. 최종 실제 실행과 측정값
 
@@ -53,7 +53,7 @@ A의 방에 Asset 3개를 배치했습니다. 믹서의 위치 Z를 0.4 m, Y 회
 
 ## 4. 발견 사항
 
-- 첫 실행에서 최신 `If-Match`로 현재 사용자의 Asset을 넣어 `position: [0, 0, 0.4]`를 저장하면 500 `INTERNAL`이 반환됐습니다. `backend/worlds.py`의 `executemany`에서 psycopg가 정수와 실수가 섞인 배열을 덤프하지 못했습니다. 실패 전후 revision은 1, 오브젝트 수는 0으로 롤백됐습니다. 재현은 `world-save-repro.json`과 `world-save-failure-backend.log`에 있습니다. 수정은 백엔드 커밋 `8a8142f`와 통합 커밋 `442a1fe`에 있습니다.
+- 첫 실행에서 최신 `If-Match`로 현재 사용자의 Asset을 넣어 `position: [0, 0, 0.4]`를 저장하면 500 `INTERNAL`이 반환됐습니다. `backend/worlds.py`의 `executemany`에서 psycopg가 정수와 실수가 섞인 배열을 덤프하지 못했습니다. 실패 전후 revision은 1, 오브젝트 수는 0으로 롤백됐습니다. 재현은 `world-save-repro.json`과 `world-save-failure-backend.log`에 있습니다. 수정은 백엔드 커밋 `3cbb404`와 통합 커밋 `e0005ed`에 있습니다.
 - 백엔드 수정 직후 다시 실행했을 때 PUT은 200이고 DB revision은 2와 오브젝트 3개였지만 편집기가 미저장 표시를 유지했습니다. 저장 응답의 정밀도 차이를 편집으로 본 것입니다. 변환 벡터의 마지막 유효 숫자 차이는 허용하고 위치가 `1e-6` 바뀌면 편집으로 판정하는 회귀를 추가했습니다. 첫 재실행의 화면 오류는 `fixed/playwright-real.log`에 있습니다.
 - 이전 Mock 브라우저 실행에서 정지 프레임의 Gaussian 픽셀 비교가 306픽셀 차이로 실패했습니다. 카메라 좌표로 가운데 드래그에 따른 이동 여부를 직접 판정하고, 렌더링·회전·확대의 픽셀 검증을 유지했습니다.
 - 수정된 백엔드 첫 회귀에서 2초 서명 URL 만료 테스트가 HTTP 200을 반환해 104건 통과, 1건 실패였습니다. 동일 코드·스택의 전체 재실행은 105건 모두 통과했습니다. `fixed/backend-pytest-first.log`와 `fixed/backend-pytest.log`에 있습니다.
@@ -85,7 +85,7 @@ Playwright 1.65.2의 `web/node_modules/playwright/types/test.d.ts`, PlayCanvas 2
 
 ## 7. 변경·정리·Coordinator 확인
 
-코드 커밋은 `a283573` (`int: verify Phase 4 real GPU flow and access isolation`)입니다. 이 보고서를 별도 커밋으로 남겼습니다.
+코드 커밋은 `8195ca9` (`int: verify Phase 4 real GPU flow and access isolation`)입니다. 이 보고서를 별도 커밋으로 남겼습니다.
 
 - `web/playwright.config.ts`
 - `web/src/editor/editing.ts`
@@ -98,4 +98,4 @@ Playwright 1.65.2의 `web/node_modules/playwright/types/test.d.ts`, PlayCanvas 2
 
 최종 B 계정 1개와 이전 실행의 시험 계정 4개를 정리했습니다. 이전 실행의 월드 2개와 Storage 객체 48개, 전체 실행의 시험 Job 12개가 삭제됐습니다. 남은 시험 Job과 큐 길이, GPU 상태 키는 모두 0입니다. 최종 A의 월드 1개, Asset 2개와 새 공유 링크를 남겼습니다. 링크는 `verified/review-share-url.txt`에만 보관했습니다. 검증용 backend, GPU 작업기, Vite는 종료하고 GPU 잠금을 반환했습니다. Supabase와 Compose Redis는 유지됐습니다. 원본은 `final-cleanup.json`과 `verified/service-shutdown.log`입니다.
 
-Coordinator는 `1f651a8`에서 계약 v1.2와 아키텍처 D10의 판정을 반영했습니다. 공개 서비스 전 공유 서명 URL의 개인정보와 폐기 정책 재검토를 후속으로 남겼습니다.
+Coordinator는 `52e9cd8`에서 계약 v1.2와 아키텍처 D10의 판정을 반영했습니다. 공개 서비스 전 공유 서명 URL의 개인정보와 폐기 정책 재검토를 후속으로 남겼습니다.

@@ -4,11 +4,11 @@
 
 | 커밋 | 변경 |
 | --- | --- |
-| `1715dbb` | `engine: publish per-frame splat readiness` |
-| `dfac4f0` | `engine: detect repeated one-second frame delays` |
-| `d6b4a0d` | `web: show the managed startup command when the worker is offline` |
-| `f1043d6` | `scripts: archive managed service logs before restart` |
-| `d196645` | `tests: run functional browsers headless with hardware WebGL` |
+| `9e44f31` | `engine: publish per-frame splat readiness` |
+| `0e263a6` | `engine: detect repeated one-second frame delays` |
+| `b5246fb` | `web: show the managed startup command when the worker is offline` |
+| `18575a1` | `scripts: archive managed service logs before restart` |
+| `16c52e6` | `tests: run functional browsers headless with hardware WebGL` |
 
 | 완료 기준 | 결과 |
 | --- | --- |
@@ -111,7 +111,7 @@ Chrome 158.0.8127.108과 Edge 159.0.4402.55를 각각 한 번 띄웠다. 브라�
 
 Phase 3 벤치마크 설정은 위치 강제 인자 없이 기존 `--start-maximized`를 전달했다. 빈 창의 실제 최대화 영역 `[-8, -8, 1928, 1040]`은 가상 화면과 겹쳤다. FPS와 GPU 타이머는 측정하지 않았다. 창 위치 실험 원본은 `offscreen-research-1797208281755/` 아래에 있다.
 
-Coordinator는 화면 밖 Chromium 창이 사용자 입력을 가져갈 수 있어 위치 후보를 미채택했다. `f1043d6` 기준 후보 코드와 디버깅용 `POCKETVERSE_TEST_WINDOWS_VISIBLE` 변경은 `headless-gpu-1797208744736/offscreen-chromium.patch`에 보존하고 브랜치에서 되돌렸다.
+Coordinator는 화면 밖 Chromium 창이 사용자 입력을 가져갈 수 있어 위치 후보를 미채택했다. `18575a1` 기준 후보 코드와 디버깅용 `POCKETVERSE_TEST_WINDOWS_VISIBLE` 변경은 `headless-gpu-1797208744736/offscreen-chromium.patch`에 보존하고 브랜치에서 되돌렸다.
 
 ### 하드웨어 WebGL headless 확인
 
@@ -143,7 +143,7 @@ Coordinator 결정(2026-12-14): 후보 미채택, 기존 설정 유지, 미해�
 
 위 결정은 §5의 headed Firefox 스로틀링 후보에 적용된다. 이후 별도 결정으로 기능 테스트를 하드웨어 headless로 전환했다.
 
-아래 결과는 §6 추가 지시 전에 `f1043d6`에서 실행했다. 엔진 Phase 3은 새 증거 폴더에서 `npm run fixtures -- phase3`으로 픽스처를 만든 뒤 README의 `npm run test:phase3`을 실행했다. 테스트 스크립트가 공용 GPU 잠금을 잡고 headed Chrome을 실행했다. 원본은 `final-engine-web-1797207806892/`에 있다.
+아래 결과는 §6 추가 지시 전에 `18575a1`에서 실행했다. 엔진 Phase 3은 새 증거 폴더에서 `npm run fixtures -- phase3`으로 픽스처를 만든 뒤 README의 `npm run test:phase3`을 실행했다. 테스트 스크립트가 공용 GPU 잠금을 잡고 headed Chrome을 실행했다. 원본은 `final-engine-web-1797207806892/`에 있다.
 
 | 작업 디렉터리 | 명령 | 결과 | 로그 |
 | --- | --- | --- | --- |
@@ -156,11 +156,11 @@ Coordinator 결정(2026-12-14): 후보 미채택, 기존 설정 유지, 미해�
 | `web` | `node node_modules/typescript/lib/tsc.js --noEmit` | 종료 코드 0 | `web-typecheck.log` |
 | `web` | `npm run build` | 종료 코드 0, 청크 크기 경고 | `web-build.log` |
 
-세 브라우저 전체 Mock은 `f1043d6`에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`를 한 번 실행했다. Chrome 18/18, Edge 18/18, Firefox 17/18로 총 53/54가 통과했다. 세 브라우저 모두 에디터 프레임 캡처 검사를 통과했다. Firefox `auth-share.spec.ts:169`가 컨텍스트 종료 90초 초과로 실패했고 Playwright가 그 Firefox를 강제 종료했다. 개별 재실행 없이 625.73초에 종료 코드 1을 반환했다. 원본은 `final-mock-1797207900129/01/`과 `comparison-1.json`에 있다. 이 결과는 §6 이전 설정의 일괄 실행이다.
+세 브라우저 전체 Mock은 `18575a1`에서 `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts`를 한 번 실행했다. Chrome 18/18, Edge 18/18, Firefox 17/18로 총 53/54가 통과했다. 세 브라우저 모두 에디터 프레임 캡처 검사를 통과했다. Firefox `auth-share.spec.ts:169`가 컨텍스트 종료 90초 초과로 실패했고 Playwright가 그 Firefox를 강제 종료했다. 개별 재실행 없이 625.73초에 종료 코드 1을 반환했다. 원본은 `final-mock-1797207900129/01/`과 `comparison-1.json`에 있다. 이 결과는 §6 이전 설정의 일괄 실행이다.
 
 ### 하드웨어 headless 설정 재검증
 
-검증 대상 코드 커밋은 `d196645`다. 명령별 출력, 종료 코드, 전경 표본은 `headless-final-1797209084880/final-engine-web/`에 있다.
+검증 대상 코드 커밋은 `16c52e6`다. 명령별 출력, 종료 코드, 전경 표본은 `headless-final-1797209084880/final-engine-web/`에 있다.
 
 | 작업 디렉터리 | 명령 | 결과 |
 | --- | --- | --- |

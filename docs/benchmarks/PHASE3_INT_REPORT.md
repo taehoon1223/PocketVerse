@@ -117,7 +117,7 @@ Windows `GPU Adapter Memory` 전용·공유와 `GPU Process Memory` 공유, `nvi
 | `npm run test:browser --prefix web` | headed Chrome 기본 Mock 11개 통과 | `web-mock-playwright.log` |
 | `npm run test:phase3 --prefix engine` | headed Chrome 14개 통과. Phase 3 9개와 Phase 1 sandbox·통합 회귀 5개 | `engine-phase3-playwright.log` |
 
-`git diff --stat ffe3d9d integration/phase3 -- gpu_worker ai` 출력이 비어 있어 GPU 전용 Python 회귀는 P2-GPU 실측으로 갈음했다. `gpu-source-diff.log`와 [Phase 2 GPU 검증](PHASE2_GPU_WORKER.md)에 근거가 있다.
+`git diff --stat d61076e integration/phase3 -- gpu_worker ai` 출력이 비어 있어 GPU 전용 Python 회귀는 P2-GPU 실측으로 갈음했다. `gpu-source-diff.log`와 [Phase 2 GPU 검증](PHASE2_GPU_WORKER.md)에 근거가 있다.
 
 엔진 회귀는 `POCKETVERSE_ENGINE_PHASE3_OUTPUT_DIR`를 `phase3/int/engine-regression/`으로 지정했고 웹 Mock 회귀 증거는 `mock-regression/`에 남겼다.
 
@@ -130,10 +130,10 @@ Windows `GPU Adapter Memory` 전용·공유와 `GPU Process Memory` 공유, `nvi
 - 성능 하네스 · `engine/scripts/paths.mjs`, `engine/sandbox/main.ts`, `engine/tests/browser/phase3-performance.spec.ts`
 - 완료 보고 · `docs/benchmarks/PHASE3_INT_REPORT.md`
 
-브랜치는 `taehoon1223/phase3-web`이며 `integration/phase3`의 `9c446ff`로 fast-forward했다.
+브랜치는 `taehoon1223/phase3-web`이며 `integration/phase3`의 `ab1cf82`로 fast-forward했다.
 
-- `76588aa` · `web: round Inspector transform fields for display`
-- `573bec1` · `int: verify real world editing and resident GPU performance`
+- `07647f9` · `web: round Inspector transform fields for display`
+- `587cfdd` · `int: verify real world editing and resident GPU performance`
 
 ## 7. 정리, 미해결 사항과 Coordinator 확인
 

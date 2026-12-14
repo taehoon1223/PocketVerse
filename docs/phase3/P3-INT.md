@@ -3,7 +3,7 @@ P3-INT: 실서비스 월드 에디터 E2E (실제 Idol Asset 5개, 환경 3종, 
 # P3-INT 작업 명세
 
 담당: Frontend Engineer (Codex, P3-WEB Worker가 이어서 맡는다). 보고는 한국어로 한다.
-기준 브랜치: 로컬 `integration/phase3`. Coordinator가 P3-BACKEND `ec14987`, P3-ENGINE `801ce86`, P3-WEB `5e1cf1e`를 충돌 없이 병합했다. 작업 브랜치에서 `git merge --ff-only integration/phase3`로 시작한다.
+기준 브랜치: 로컬 `integration/phase3`. Coordinator가 P3-BACKEND `764f932`, P3-ENGINE `dee039c`, P3-WEB `6688411`를 충돌 없이 병합했다. 작업 브랜치에서 `git merge --ff-only integration/phase3`로 시작한다.
 
 먼저 읽을 것:
 - `AGENTS.md`
@@ -80,7 +80,7 @@ Phase 3 종료 기준(`docs/IMPLEMENTATION_PLAN.md`)을 실제 서비스와 실�
 ## 6. 회귀와 확인
 - **backend:** `pytest backend/tests`. `-m redis`는 Compose Redis의 빈 DB 14로 실행한다.
 - **gpu_worker·ai:** CPU 테스트를 돌린다.
-  - `git diff --stat ffe3d9d integration/phase3 -- gpu_worker ai`가 비어 있으면 GPU 테스트는 P2-GPU 결과로 갈음한다.
+  - `git diff --stat d61076e integration/phase3 -- gpu_worker ai`가 비어 있으면 GPU 테스트는 P2-GPU 결과로 갈음한다.
 - **web·engine:** Vitest, build, typecheck, Mock headed Playwright(web 전체, engine `test:phase3`)
   - 엔진 테스트 출력이 `.data/phase1/`이나 `.data/phase3/engine/` 증거를 덮어쓰지 않게 한다.
 - **Git 추적 파일:** 업로드, 생성물, 스크린샷, `.env`, 토큰, 모델 가중치가 없는지 확인한다.

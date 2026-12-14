@@ -23,8 +23,8 @@
 
 | 커밋 | 메시지 |
 | --- | --- |
-| `2f86c17` | `gpu: clean originals and recover lost worker jobs` |
-| `585c153` | `gpu: cover timeouts during original deletion` |
+| `2849381` | `gpu: clean originals and recover lost worker jobs` |
+| `0df3dd6` | `gpu: cover timeouts during original deletion` |
 
 ## 3. 실행 명령과 결과
 

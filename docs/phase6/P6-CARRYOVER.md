@@ -123,9 +123,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
 
 ### 5. Firefox 자동 테스트 불안정
 **사실:** `PHASE5_INT_REPORT.md` §3 "Firefox Mock A/B"
-- `c10b7ea`는 3회 중 1회, `790b9ce`는 3회 중 2회 실패했다.
+- `9f777f7`는 3회 중 1회, `9dc9249`는 3회 중 2회 실패했다.
 - 실패 유형: 클릭 안정성 대기 시간 초과, 컨텍스트 종료 90초 초과, 탭 닫기 멈춤
-  - `03-c10b7ea/playwright.log`에 `Script terminated by timeout`가 `raf`·`_checkElementIsStable` 스택과 함께 있다.
+  - `03-9f777f7/playwright.log`에 `Script terminated by timeout`가 `raf`·`_checkElementIsStable` 스택과 함께 있다.
 - 통과한 회차를 포함한 모든 회차에서 Juggler `NS_ERROR_FAILURE`가 나왔다.
 
 **가설 (Coordinator):**

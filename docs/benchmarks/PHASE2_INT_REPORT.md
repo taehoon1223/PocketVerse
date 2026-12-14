@@ -1,6 +1,6 @@
 # PocketVerse Phase 2 실서비스 통합 검증
 
-2026-12-03, Windows 11, Python 3.11.9, Node.js 26.13.1, NVIDIA GeForce RTX 5060 8 GB. 기준은 로컬 `integration/phase2`의 `08a0b6f`다. 실서비스 브라우저 검증은 Compose Redis, Uvicorn, Windows 네이티브 GPU 작업기와 Vite의 기본 API 모드를 사용했다.
+2026-12-03, Windows 11, Python 3.11.9, Node.js 26.13.1, NVIDIA GeForce RTX 5060 8 GB. 기준은 로컬 `integration/phase2`의 `f49c903`다. 실서비스 브라우저 검증은 Compose Redis, Uvicorn, Windows 네이티브 GPU 작업기와 Vite의 기본 API 모드를 사용했다.
 
 원본 디렉터리는 `D:/Side_project/PocketVerse/.data/phase2/int/`다. 아래의 상대 로그·JSON·스크린샷 경로는 이 디렉터리를 기준으로 한다.
 
@@ -47,9 +47,9 @@
 
 ## 3. 커밋
 
-작업 브랜치는 `taehoon1223/phase2-web`다. 지정된 `08a0b6f`로 fast-forward했다.
+작업 브랜치는 `taehoon1223/phase2-web`다. 지정된 `f49c903`로 fast-forward했다.
 
-- `e689bcbc3e2818d6c0efcf2df8e6b1896c2c0bfc` — `web: verify Phase 2 against local services`
+- `c9363e40bbe2d40ebdec91be345dc8f569ee13ba` — `web: verify Phase 2 against local services`
 - 이 보고서는 후속 `docs: record Phase 2 real service integration evidence` 커밋에 들어간다.
 
 ## 4. 테스트 결과
@@ -75,7 +75,7 @@
 | `npm run test:browser --prefix engine` | 3 통과 | `engine-playwright.log` |
 | `POCKETVERSE_ENGINE_INTEGRATION=1`에서 `npm run test:int --prefix engine` | 2 통과 | `engine-int-playwright.log` |
 
-`git diff --stat ffe3d9d integration/phase2 -- gpu_worker ai`의 변경 경로가 0개여서 Python GPU 전용 시험은 P2-GPU의 결과를 인용했다. 이 명령의 출력은 `git-artifact-check.log`에 기록했다. 엔진 브라우저 시험은 `POCKETVERSE_DATA_DIR`를 `engine-regression/`으로 지정했다. Sandbox는 새 절차적 픽스처를 사용했고, 엔진 통합 시험은 Phase 1의 PLY·메타데이터·입력·카메라 파일 복사본을 사용했다. 모든 엔진 회귀 스크린샷과 원본은 `engine-regression/` 아래에 생성됐다.
+`git diff --stat d61076e integration/phase2 -- gpu_worker ai`의 변경 경로가 0개여서 Python GPU 전용 시험은 P2-GPU의 결과를 인용했다. 이 명령의 출력은 `git-artifact-check.log`에 기록했다. 엔진 브라우저 시험은 `POCKETVERSE_DATA_DIR`를 `engine-regression/`으로 지정했다. Sandbox는 새 절차적 픽스처를 사용했고, 엔진 통합 시험은 Phase 1의 PLY·메타데이터·입력·카메라 파일 복사본을 사용했다. 모든 엔진 회귀 스크린샷과 원본은 `engine-regression/` 아래에 생성됐다.
 
 확인한 설치 소스는 Playwright 1.65.2의 `web/node_modules/playwright/types/test.d.ts`, Pillow 13.0.0의 `backend/.venv/Lib/site-packages/PIL/PngImagePlugin.py`, RQ 3.0.1의 `.venv/Lib/site-packages/rq/timeouts.py`, Torch 2.9.1+cu128의 `.venv/Lib/site-packages/torch/_inductor/runtime/cache_dir_utils.py`, Triton Windows 3.5.1.post24의 `.venv/Lib/site-packages/triton/knobs.py`다. Redis 클라이언트 8.2.0, PlayCanvas 2.24.3, Vite 8.4.1, Vitest 5.1.2, Idol SDK `52e558a`를 사용했다. 의존성 설치 기록은 `backend-setup.log`와 `gpu-setup-native.log`에 있다.
 

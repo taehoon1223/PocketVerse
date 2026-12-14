@@ -79,7 +79,7 @@ Medium 웜 RQ 중앙값은 Phase 1의 동일 설정 직접 실행 70.18초보다
 
 ## 변경 범위와 커밋
 
-브랜치는 `taehoon1223/phase2-gpu`다. 구현은 `7a1cf5f593665ae96a53e37af60dfb5b1a3e7162` (`gpu: add Windows RQ worker for Idol generation`)에 있다.
+브랜치는 `taehoon1223/phase2-gpu`다. 구현은 `cf46551bd49c5ae5d572c106da0aa3bcde92bd31` (`gpu: add Windows RQ worker for Idol generation`)에 있다.
 
 - `ai/src/pocketverse_ai/runner.py`에 샘플링 스텝 콜백을 추가했다.
 - `gpu_worker/src/gpu_worker/`에 계약 검증, 작업 함수, 상태 갱신, RQ 워커를 추가했다.

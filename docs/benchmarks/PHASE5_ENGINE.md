@@ -26,7 +26,7 @@ PlayCanvas 2.24.3의 `framework/application.js`에서 `Application`에 생성한
 
 RTX 5060에서 Phase 3 실제 Medium 자산 5개를 사용했다. 1920×1080, DPR 1, headed Chrome, 60 Hz에서 환경별로 2초 워밍업 후 10초 동안 카메라를 좌우 ±18°로 움직였다. 각 회차의 1% low는 가장 느린 1%의 프레임 간격의 평균을 FPS로 환산했다. GPU 시간은 WebGL2의 `EXT_disjoint_timer_query_webgl2`로 구했다. 회차별 원본에는 RAF 간격, GPU 쿼리, 표시 상태, 월드 오브젝트와 그래픽 장치가 있다.
 
-변경 전은 `653f082`의 엔진 소스를 `baseline-source/`에 풀어 같은 자산 매니페스트와 장치에서 실행했다. 변경 전과 후에 환경별로 3회씩 유효한 표본을 얻었다. Chromium은 Chrome 158.0.8127.38이며 WebGL 렌더러는 ANGLE Direct3D 11의 RTX 5060이다.
+변경 전은 `ae5463b`의 엔진 소스를 `baseline-source/`에 풀어 같은 자산 매니페스트와 장치에서 실행했다. 변경 전과 후에 환경별로 3회씩 유효한 표본을 얻었다. Chromium은 Chrome 158.0.8127.38이며 WebGL 렌더러는 ANGLE Direct3D 11의 RTX 5060이다.
 
 | 환경·회차 | 이전 1% low FPS | 이전 GPU p95 ms | 이후 평균 FPS | 이후 1% low FPS | 이후 GPU p95 ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -77,6 +77,6 @@ Phase 5 PLY 9회 모두 기준인 1% low 55 FPS 이상과 GPU p95 10 ms 이하�
 - 개발 의존성과 실행 · `engine/{package.json,package-lock.json,playwright.config.ts,vite.config.ts,README.md}`, `engine/scripts/{paths,review-sog,run-benchmark}.mjs`
 - 보고서 · `docs/benchmarks/PHASE5_ENGINE.md`, `docs/benchmarks/PHASE5_SOG_REVIEW.md`
 
-브랜치는 `taehoon1223/phase5-engine`이다. 구현은 `49fd566` (`engine: refine environments and surface WebGL2 initialization failures`)이고, 측정 하네스는 `0f27200` (`engine: add Phase 5 browser and SOG benchmark harnesses`)이다. 마지막 커밋은 Firefox 런치 옵션과 보고서를 담는다.
+브랜치는 `taehoon1223/phase5-engine`이다. 구현은 `939c678` (`engine: refine environments and surface WebGL2 initialization failures`)이고, 측정 하네스는 `809a825` (`engine: add Phase 5 browser and SOG benchmark harnesses`)이다. 마지막 커밋은 Firefox 런치 옵션과 보고서를 담는다.
 
 Coordinator는 D7에 `WebGL2UnavailableError`와 판별 방법을 기록할 수 있다. SOG의 현재 권고는 로컬 첫 프레임 기준 미달로 도입 보류다. 재현 명령은 엔진 README에 있다. [엔진 README](../../engine/README.md), [SOG 검토 보고서](PHASE5_SOG_REVIEW.md)
