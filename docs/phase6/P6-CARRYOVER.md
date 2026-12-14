@@ -173,6 +173,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
 - 실행 중 전경 창(foreground)이 브라우저로 바뀌는지 주기적으로 기록한다. 바뀌면 그대로 보고한다.
 - 최종 검증(아래)은 이 설정으로 실행한다. 렌더링 검사가 화면 밖 창에서도 통과해야 한다.
 
+**변경 (2026-12-14, Coordinator 결정, 최소 실행 결과 반영):**
+- 창 위치를 옮기는 방법은 채택하지 않는다. Chrome과 Edge 창은 모니터 밖에 열렸지만, 실행 중 전경 표본 47/63과 46/73에서 전경을 가져갔다. Firefox는 확인된 초기 위치 설정이 없었다(Juggler `TargetRegistry.js` 601–635행).
+- 대신 기능 테스트를 **하드웨어 GPU headless**로 실행한다.
+  - Chrome·Edge의 통합 headless에서는 WebGL2 렌더러가 RTX 5060 Direct3D11이었고, 전경 전환은 0건이었다.
+  - 테스트마다 렌더러 검사 helper를 거친다. NVIDIA가 아니거나 소프트웨어 렌더러면 실패한다.
+- Firefox headless는 렌더러 문자열이 일반화된 값("GeForce GTX 980, or similar")으로 나온다. 그래서 OS 진단으로 Firefox 프로세스가 NVIDIA GPU를 쓰는지 확인한 뒤에 적용한다. 확인되지 않으면 Firefox만 headed로 두고 `ask`한다.
+- 디버깅용 headed는 환경변수 하나로 켠다.
+- 최종 검증에 headless Firefox Mock 6회(§5와 같은 조건)를 추가한다.
+
 **수정 가능 경로 추가:** `engine/playwright.config.ts`. 벤치마크 경로를 화면 안에 두는 데 필요할 때만 `engine/scripts/run-benchmark.mjs`도 수정한다.
 
 ## 최종 검증 (마지막 커밋에서)
@@ -188,7 +197,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
 - [ ] 작업기가 꺼진 화면이 README와 같은 명령을 안내함(캡처)
 - [ ] 로그 보관: 독립 검사와 실제 시작·종료 2회에서 이전 로그가 보존됨(해시)
 - [ ] Firefox: pref 출처, 6회 결과표, 채택 여부
-- [ ] 테스트 창이 화면 밖에 열림: 세 브라우저의 창 영역 측정, 전경 창 기록, 벤치마크는 화면 안 유지
+- [ ] 기능 테스트가 하드웨어 GPU headless로 실행됨: 렌더러 검사 helper, 세 브라우저 렌더러 기록(Firefox는 OS 진단), 전경 전환 0건, 벤치마크는 화면 안 headed 유지
 - [ ] 최종 검증 전체 통과
 - [ ] `docs/benchmarks/PHASE6_REPORT.md` 작성, 커밋, `worker_done`
 

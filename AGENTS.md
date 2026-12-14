@@ -31,7 +31,10 @@ PocketVerse의 소스코드는 Codex Worker가 구현한다. Coordinator(Claude 
 
 ## 6. 테스트
 - Python: `pytest`. GPU가 필요한 테스트는 `@pytest.mark.gpu`로 표시하고 기본 실행에서 분리한다.
-- TypeScript: `vitest`(단위), `playwright`(브라우저). 렌더링·FPS 측정은 **GPU를 쓰는 headed Chrome/Edge**로 실행한다 (headless 소프트웨어 렌더러 수치는 무효).
+- TypeScript: `vitest`(단위), `playwright`(브라우저).
+  - **FPS·성능 측정:** 화면 안에 띄운 headed Chrome/Edge에서 GPU를 써서 실행한다.
+  - **기능·렌더링 검사:** 사용자 작업을 가리지 않도록 headless로 실행한다. 렌더러가 하드웨어 GPU(NVIDIA)인지 확인하는 검사를 함께 둔다. 소프트웨어 렌더러(SwiftShader, WARP, Microsoft Basic Render, llvmpipe)에서 나온 결과는 무효다. (2026-12-14, Phase 6)
+  - 사용자 화면에 창을 띄우는 실행(성능 측정, 디버깅용 headed)은 사용자에게 미리 알린다.
 - 테스트를 지우거나 건너뛰게 바꿔서 통과시키지 않는다.
 
 ## 7. 완료 보고 (worker_done)
