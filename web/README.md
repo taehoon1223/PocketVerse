@@ -57,7 +57,9 @@ npm run test:browser --prefix 'web'
 npm run build --prefix 'web'
 ```
 
-Mock 브라우저 테스트는 설치된 Chrome과 Edge, Playwright Firefox를 headed 모드로 실행합니다. 프로젝트 공용 GPU 잠금 `locks/gpu-benchmark`를 잡고 실행하세요. FPS 확인은 Chrome 프로젝트에서만 합니다. 브라우저별 화면과 지연 로딩 요청 목록은 `POCKETVERSE_DATA_DIR/phase5/web/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다. Safari와 WebKit은 미검증입니다.
+Mock 브라우저 테스트는 Chrome·Edge·Playwright Firefox를 하드웨어 WebGL2를 검사하는 headless 모드로 실행합니다. 디버깅할 때는 `POCKETVERSE_TEST_HEADED=1`로 창을 띄웁니다.
+
+프로젝트 공용 GPU 잠금 `locks/gpu-benchmark`를 잡고 실행하세요. FPS 확인은 Chrome 프로젝트에서만 합니다. 브라우저별 화면과 지연 로딩 요청 목록은 `POCKETVERSE_DATA_DIR/phase5/web/`에 저장합니다. 기본 데이터 경로는 `D:\Side_project\PocketVerse\.data`입니다. Safari와 WebKit은 미검증입니다.
 
 로그인·라이브러리·월드 목록에서는 PlayCanvas를 내려받지 않습니다. 엔진은 오브젝트 미리보기, 월드 에디터, 공유 뷰어에서 불러옵니다. WebGL2를 사용할 수 없거나 엔진 생성이 실패하면 뷰포트에서 안내와 다시 불러오기 동작을 제공합니다.
 

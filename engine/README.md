@@ -70,7 +70,9 @@ npm run test:phase3
 npm run benchmark:phase3
 ```
 
-브라우저 검증은 설치된 headed Chrome에서 실행한다. 통합 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)
+기능 테스트는 하드웨어 WebGL2를 검사하는 headless Chrome에서 실행한다. 디버깅할 때는 `POCKETVERSE_TEST_HEADED=1`로 창을 띄운다.
+
+통합 벤치마크는 headed Chrome에서 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)
 
 Phase 3 실행은 같은 GPU 잠금 아래에서 환경별 편집과 1080p 성능을 검증하고, 새 로그와 증거를 `phase3/engine/`에 기록한다. Sandbox에 `?phase1`을 붙이면 초기 그리드 장면을 연다. [Phase 3 엔진 보고서](../docs/benchmarks/PHASE3_ENGINE.md)
 

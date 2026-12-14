@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import type { Entity } from 'playcanvas';
 import { PNG } from 'pngjs';
 import { phase3Data } from '../../scripts/paths.mjs';

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { evidenceDir } from '../../playwright.config';
 import { createWorld, saveButton } from './world-browser-helpers';
 

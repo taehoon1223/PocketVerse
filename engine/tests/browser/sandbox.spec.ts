@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { Vec3 } from 'playcanvas';
 import { PNG } from 'pngjs';
 import { engineData, integrationData } from '../../scripts/paths.mjs';

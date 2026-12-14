@@ -6,6 +6,7 @@ const benchmark = process.env.POCKETVERSE_ENGINE_BENCHMARK;
 const integration = benchmark === 'int' || process.env.POCKETVERSE_ENGINE_INTEGRATION === '1';
 const phase3 = benchmark === 'phase3' || benchmark === 'phase3-browser';
 const phase5 = benchmark?.startsWith('phase5-');
+const headless = (!benchmark || benchmark === 'phase3-browser') && process.env.POCKETVERSE_TEST_HEADED !== '1';
 
 export default defineConfig({
     testDir: './tests/browser',
@@ -16,12 +17,13 @@ export default defineConfig({
         baseURL: 'http://127.0.0.1:4173',
         browserName: 'chromium',
         channel: 'chrome',
-        headless: false,
+        headless,
         viewport: { width: 1280, height: 720 },
         deviceScaleFactor: 1,
         launchOptions: {
             args: [
                 '--disable-software-rasterizer',
+                ...(headless ? ['--enable-gpu'] : []),
                 ...(benchmark === '1' ? [
                     '--enable-automation',
                     '--disable-frame-rate-limit',
@@ -30,7 +32,7 @@ export default defineConfig({
                 ] : []),
                 ...(integration || phase3 || phase5 ? [
                     '--enable-automation',
-                    '--start-maximized',
+                    ...(headless ? [] : ['--start-maximized']),
                     '--disable-features=CalculateNativeWinOcclusion,ApplyNativeOcclusionToCompositor,ThrottleRepeatedNoDamageFrames',
                 ] : []),
             ],

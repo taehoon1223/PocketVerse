@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { expect, type APIRequestContext, type Page, type Response } from '@playwright/test';
+import { test } from './hardware-test.js';
 import type { WorldDocument } from '@pocketverse/engine';
 import { dataDir, evidenceDir } from '../../playwright.config';
 import type { AssetDetail, GpuStatus, WorldRecord } from '../../src/contracts';

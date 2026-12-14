@@ -1,7 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { PNG } from 'pngjs';
+import { requireHardwareWebGl } from '../../../scripts/tests/hardware-webgl.js';
 import { evidenceDir } from '../../playwright.config';
 import type { AssetSummary } from '../../src/contracts';
 import type { EditorRenderFrame } from '../../src/editor/engine';
@@ -32,7 +34,7 @@ async function waitForEditorFrame(page: Page, instanceIds: string[]) {
     return observed;
 }
 
-test('P5-INT core browser flow renders the three environments and opens the anonymous share', async ({ page, browser }, info) => {
+test('P5-INT core browser flow renders the three environments and opens the anonymous share', async ({ page, browser, browserName }, info) => {
     test.setTimeout(240_000);
     const consoleLog: { type: string; text: string }[] = [];
     const record = (type: string, text: string) => consoleLog.push({
@@ -175,6 +177,7 @@ test('P5-INT core browser flow renders the three environments and opens the anon
     const anonymous = await browser.newContext();
     try {
         const viewer = await anonymous.newPage();
+        await requireHardwareWebGl(viewer, browserName);
         await viewer.goto((await readFile(join(evidenceDir, 'review-share-url.txt'), 'utf8')).trim());
         await expect(viewer.getByText(/드래그하여 회전/)).toBeVisible({ timeout: 30_000 });
         expect((await state(viewer)).objects).toHaveLength(4);

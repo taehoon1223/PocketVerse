@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { Quat, Vec3, type Entity } from 'playcanvas';
 import { PNG } from 'pngjs';
+import { requireHardwareWebGl } from '../../../scripts/tests/hardware-webgl.js';
 import { integrationData, integrationManifest } from '../../scripts/paths.mjs';
 import type { Vec3Tuple, WorldDocument, WorldEvents } from '../../src/index.js';
 import { drag, expectTransformClose, state, waitForFrames, watchErrors } from './world-helpers.js';
@@ -189,7 +191,7 @@ function nonBackgroundPixels(buffer: Buffer) {
     return count;
 }
 
-test('captures the input and normalized Idol PLY at +Z and the decoded camera', async ({ page, browser }) => {
+test('captures the input and normalized Idol PLY at +Z and the decoded camera', async ({ page, browser, browserName }) => {
     test.setTimeout(60000);
     const errors = watchErrors(page);
     await mkdir(evidence, { recursive: true });
@@ -207,6 +209,7 @@ test('captures the input and normalized Idol PLY at +Z and the decoded camera', 
     const comparison = await browser.newPage({ viewport: { width: 1180, height: 470 }, deviceScaleFactor: 1 });
     const observations = [];
     try {
+        await requireHardwareWebGl(comparison, browserName);
         for (const [index, asset] of assets.entries()) {
             const dir = dirname(manifest[index].plyPath);
             const name = basename(manifest[index].plyPath, '.ply');

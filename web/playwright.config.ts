@@ -3,9 +3,10 @@ import { defineConfig } from '@playwright/test';
 
 const phase4E2E = process.env.POCKETVERSE_E2E_REAL === 'phase4';
 const realE2E = phase4E2E || process.env.POCKETVERSE_E2E_REAL === '1';
-const authOnly = realE2E && process.env.POCKETVERSE_E2E_AUTH_ONLY === '1';
 const phase5Repo = process.env.POCKETVERSE_INT_REPO;
 const phase5E2E = Boolean(phase5Repo) && process.env.POCKETVERSE_E2E_REAL === '1';
+const authOnly = realE2E && !phase5E2E && process.env.POCKETVERSE_E2E_AUTH_ONLY === '1';
+const headless = process.env.POCKETVERSE_TEST_HEADED !== '1';
 export const dataDir = resolve(process.env.POCKETVERSE_DATA_DIR ?? 'D:/Side_project/PocketVerse/.data');
 export const evidenceDir = resolve(
     process.env.POCKETVERSE_E2E_EVIDENCE_DIR ?? resolve(dataDir, realE2E && !phase4E2E ? 'phase2/int' : realE2E ? 'phase4/web' : 'phase5/web'),
@@ -13,6 +14,7 @@ export const evidenceDir = resolve(
 
 const chromiumArgs = authOnly ? ['--disable-gpu'] : [
     '--disable-software-rasterizer',
+    ...(headless ? ['--enable-gpu'] : []),
     '--disable-features=CalculateNativeWinOcclusion,ApplyNativeOcclusionToCompositor,ThrottleRepeatedNoDamageFrames',
 ];
 const chromium = { browserName: 'chromium', launchOptions: { args: chromiumArgs } } as const;
@@ -23,11 +25,12 @@ export default defineConfig({
         phase4E2E ? 'real-auth-share.spec.ts' : realE2E ? ['real.spec.ts', 'real-worlds.spec.ts', 'real-phase4.spec.ts'] :
         ['studio.spec.ts', 'worlds.spec.ts', 'auth-share.spec.ts', 'phase5-states.spec.ts'],
     outputDir: resolve(evidenceDir, 'playwright-results'),
+    metadata: { hardwareWebGl: !authOnly },
     workers: 1,
     timeout: 90_000,
     use: {
         baseURL: 'http://127.0.0.1:5173',
-        headless: authOnly,
+        headless: authOnly || headless,
         navigationTimeout: 15_000,
         trace: 'retain-on-failure',
         viewport: { width: 1440, height: 960 },
