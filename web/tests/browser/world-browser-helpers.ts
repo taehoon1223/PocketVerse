@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import type { PNG } from 'pngjs';
 import type { Vec3Tuple, WorldDocument } from '@pocketverse/engine';
 
 export const editor = (page: Page) => page.getByRole('region', { name: '월드 에디터' });
@@ -7,6 +8,17 @@ export const toolbar = (page: Page) => page.getByRole('toolbar', { name: '월드
 export const canvas = (page: Page) => page.getByLabel('월드 3D 뷰포트');
 export const saveButton = (page: Page) => editor(page).getByRole('button', { name: '저장', exact: true });
 export const status = (page: Page) => editor(page).locator('.editor-status');
+
+export function changedPixels(visible: PNG, hidden: PNG) {
+    expect([hidden.width, hidden.height]).toEqual([visible.width, visible.height]);
+    let changed = 0;
+    for (let i = 0; i < visible.data.length; i += 4) {
+        const difference = Math.abs(visible.data[i] - hidden.data[i]) +
+            Math.abs(visible.data[i + 1] - hidden.data[i + 1]) + Math.abs(visible.data[i + 2] - hidden.data[i + 2]);
+        if (difference > 35) changed++;
+    }
+    return changed;
+}
 
 export const mockSession = {
     cookies: [],

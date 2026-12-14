@@ -60,6 +60,7 @@ function Acquire-GpuLock {
 }
 
 function Start-ManagedProcess($name, $executable, [string[]]$arguments, $directory) {
+    Save-ServiceLogs $name
     $process = Start-Process -FilePath $executable -ArgumentList $arguments -WorkingDirectory $directory `
         -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $logs "$name.out.log") `
         -RedirectStandardError (Join-Path $logs "$name.err.log")
@@ -173,6 +174,7 @@ try {
     }
     Wait-Ready 'web' 'http://127.0.0.1:5173' 5173 { Test-Web 'http://127.0.0.1:5173' }
     Write-Host "Logs $logs"
+    Write-Host "Archived logs $(Join-Path $logs 'archive')"
 } catch {
     $started.Reverse()
     foreach ($name in $started) { Stop-ManagedProcess $name }

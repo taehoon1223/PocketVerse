@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
 import { mockSession } from './world-browser-helpers';
@@ -198,7 +199,7 @@ test('maps Mock GPU OOM to Korean and restores the upload draft for retry', asyn
 test('shows offline and loading workers and cancels a queued job', async ({ page }) => {
     await generate(page, '/?mock=offline', '오프라인 픽스처');
     await expect(page.getByText('GPU 작업기가 꺼져 있음')).toBeVisible();
-    await expect(page.locator('.status-panel code')).toContainText('start.ps1');
+    await expect(page.locator('.status-panel code')).toHaveText("powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.ps1'");
     await screenshot(page, '02-job-offline');
     await page.getByRole('button', { name: '대기 취소' }).click();
     await expect(page.getByRole('heading', { name: '작업이 취소됐어요' })).toBeVisible();

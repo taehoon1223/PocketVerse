@@ -1,7 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { PNG } from 'pngjs';
+import { assertHardwareWebGlRenderer } from '../../../scripts/tests/hardware-webgl.js';
 import { evidenceDir } from '../../playwright.config';
 import { cameraDelta, createWorld, drag, frames, mockSession, saveButton, state, toolbar } from './world-browser-helpers';
 
@@ -29,7 +31,7 @@ function pixelChanges(before: Buffer, after: Buffer) {
 }
 
 test('logs in, checks upload rights, shares the saved world with an anonymous viewer and revokes the link',
-    async ({ page, context, browser }) => {
+    async ({ page, context, browser, browserName }) => {
         if (browser.browserType().name() === 'chromium') await context.grantPermissions(['clipboard-write']);
         await page.goto('/?mock=success#create');
         await expect(page).toHaveURL(/\/login$/);
@@ -117,7 +119,7 @@ test('logs in, checks upload rights, shares the saved world with an anonymous vi
                 (window as Window & { mockSharedContext?: WebGL2RenderingContext }).mockSharedContext = gl;
                 return String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL));
             });
-            expect(renderer).not.toMatch(/SwiftShader|llvmpipe|software|basic render/i);
+            assertHardwareWebGlRenderer(renderer, browserName);
             await frames(viewer);
             const initial = await canvas.screenshot();
             const pixels = PNG.sync.read(initial);

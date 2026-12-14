@@ -1,10 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { createWorldDocument } from '@pocketverse/engine';
+import { PNG } from 'pngjs';
 import { evidenceDir } from '../../playwright.config';
 import type { WorldRecord } from '../../src/contracts';
-import { cameraDelta, canvas, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
+import { cameraDelta, canvas, changedPixels, createWorld, drag, editor, frames, inspector, mockSession, pivot, saveButton, setNumber, state, status, toolbar, transformDeltas } from './world-browser-helpers';
 
 test.use({ storageState: mockSession });
 
@@ -104,7 +106,23 @@ test('fits long object names and all hierarchy actions within the panel', async 
     await screenshot(page, 'hierarchy-long-before');
     const before = await captureSizes();
 
+    const captureReadyFrame = async (name: string) => {
+        const png = await page.evaluate(() => new Promise<string>((resolve) => {
+            const after = window.__pocketverseReadEditorRenderForTest!().frame;
+            window.__pocketverseOnEditorFrameForTest = (element, render) => {
+                if (render.readyFrame !== render.frame || render.frame <= after || render.loadedInstanceIds.length !== 2) return;
+                delete window.__pocketverseOnEditorFrameForTest;
+                resolve(element.toDataURL());
+            };
+        }));
+        const bytes = Buffer.from(png.slice('data:image/png;base64,'.length), 'base64');
+        await writeFile(join(evidenceDir, 'screenshots', info.project.name, name + '.png'), bytes);
+        return PNG.sync.read(bytes);
+    };
+    const visible = await captureReadyFrame('mock-object-visible');
     await rows.first().getByRole('button', { name: `${unbrokenName} 숨기기` }).click();
+    const hidden = await captureReadyFrame('mock-object-hidden');
+    expect(changedPixels(visible, hidden)).toBeGreaterThan(100);
     await second.getByRole('button', { name: `${spacedName} 잠그기` }).click();
     await expect(rows.first().getByRole('button', { name: `${unbrokenName} 표시하기` })).toBeVisible();
     await expect(second.getByRole('button', { name: `${spacedName} 잠금 해제` })).toBeVisible();

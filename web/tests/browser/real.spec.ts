@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test } from './hardware-test.js';
 import { PNG } from 'pngjs';
 import { dataDir, evidenceDir } from '../../playwright.config';
 import type { AssetDetail, AssetSummary, GpuStatus, Job } from '../../src/contracts';
@@ -326,7 +327,7 @@ test('real-offline: with the worker stopped, the page explains how to start it',
     const accepted = await submitJob(page, name);
     const label = page.getByText('GPU 작업기가 꺼져 있음', { exact: true });
     await expect(label).toBeVisible();
-    await expect(page.locator('.status-panel code')).toContainText('start.ps1');
+    await expect(page.locator('.status-panel code')).toHaveText("powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.ps1'");
     const job = await getJob(page.request, accepted.jobId);
     expect(job).toMatchObject({ status: 'queued', assetId: null, startedAt: null });
     await screen(page, 'failure-worker-offline');

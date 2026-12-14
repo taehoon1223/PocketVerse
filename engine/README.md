@@ -50,6 +50,8 @@ await world.loadWorldState(document);
 world.destroy();
 ```
 
+`world.on('frameRendered', listener)`는 매 `postrender`에서 1부터 세는 `frame`을 전달한다. 해당 프레임에서 Splat을 그린 카메라·레이어 조합이 하나 이상이고 모두 정렬과 로딩을 마쳤을 때 `splatsReady`가 참이다. `loadingCount`는 마지막으로 받은 값이며 첫 Splat 신호 전에는 `null`이다. 해당 프레임의 캔버스를 저장하려면 수신기 안에서 캡처한다.
+
 3D 화면이 열릴 때 패키지를 동적 `import()`로 불러올 수 있다. 엔진은 `PocketWorld.create`를 호출할 때 canvas의 WebGL2 장치를 초기화한다. 장치 초기화에 실패하면 `PocketWorld.create`가 `WebGL2UnavailableError`라는 이름의 `Error`로 거부된다. 호출부에서 `error instanceof Error && error.name === 'WebGL2UnavailableError'`로 판별하고 “이 브라우저에서는 3D 화면을 표시할 수 없어요. 최신 Chrome, Edge, Firefox를 사용해 주세요.”를 표시한다. `error.cause`에 장치 초기화 실패의 원인이 들어 있다.
 
 Asset ID는 UUID를 사용한다. `resolveAsset`이 반환하는 PLY URL은 필수이며 정규화 메타데이터는 선택이다. 정규화는 Splat 자식에 적용한다. Idol 파일의 위 방향은 −Y다. 메타데이터가 없으면 `IDOL_AXIS_CORRECTION = [1, 0, 0, 0]`으로 X축 180° 회전을 적용하고, 회전한 PLY 중심점 AABB의 바닥 중심을 원점으로 옮긴다. `addObject`의 정규화 오버라이드는 해당 Asset을 참조하는 동안 유지된다. 월드 문서는 Instance 변환과 Asset ID를 저장하므로 복원 시에도 필요한 정규화는 `resolveAsset`이 반환해야 한다.
@@ -68,7 +70,9 @@ npm run test:phase3
 npm run benchmark:phase3
 ```
 
-브라우저 검증은 설치된 headed Chrome에서 실행한다. 통합 벤치마크는 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)
+기능 테스트는 하드웨어 WebGL2를 검사하는 headless Chrome에서 실행한다. 디버깅할 때는 `POCKETVERSE_TEST_HEADED=1`로 창을 띄운다.
+
+통합 벤치마크는 headed Chrome에서 GPU 잠금과 `nvidia-smi`를 사용하고 1280×720 및 1920×1080에서 60 Hz 프레임 간격과 WebGL2 GPU 타이머 시간을 기록한다. P1-INT 원본 로그와 스크린샷은 `phase1/int/`에 저장한다. [Phase 1 통합 보고서](../docs/benchmarks/PHASE1_INT_REPORT.md)
 
 Phase 3 실행은 같은 GPU 잠금 아래에서 환경별 편집과 1080p 성능을 검증하고, 새 로그와 증거를 `phase3/engine/`에 기록한다. Sandbox에 `?phase1`을 붙이면 초기 그리드 장면을 연다. [Phase 3 엔진 보고서](../docs/benchmarks/PHASE3_ENGINE.md)
 

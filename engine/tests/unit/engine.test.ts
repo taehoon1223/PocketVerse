@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import type { FormatsPlugin } from 'ajv-formats';
-import { DragGizmo, Entity, Quat, RotateGizmo, Vec3, type AppBase } from 'playcanvas';
+import { DragGizmo, Entity, EventHandler, Quat, RotateGizmo, Vec3, type AppBase } from 'playcanvas';
 import { describe, expect, it, vi } from 'vitest';
 import { AssetPool } from '../../src/asset-pool.js';
 import { createWorldDocument, PocketWorld, type Normalization, type ObjectInstance } from '../../src/index.js';
@@ -12,6 +12,38 @@ import { defaultIdolNormalization, identityTransform } from '../../src/state.js'
 import { fixtureCounts, makeFixture } from '../../scripts/make-fixtures.mjs';
 
 const addFormats: FormatsPlugin = createRequire(import.meta.url)('ajv-formats');
+
+it('reports readiness across all splat layers for each rendered frame until destruction', () => {
+    const gsplat = new EventHandler();
+    const app = Object.assign(new EventHandler(), { systems: { gsplat }, destroy: vi.fn() });
+    const world = Object.assign(Object.create(PocketWorld.prototype), {
+        app, lifetime: new AbortController(), options: { canvas: new EventTarget() },
+        instances: new Map(), listeners: { frameRendered: new Set() },
+    }) as PocketWorld;
+    world['trackRenderedFrames']();
+    const received = vi.fn();
+    world.on('frameRendered', received);
+    app.fire('postrender');
+    gsplat.fire('frame:ready', {}, {}, false, 0);
+    gsplat.fire('frame:ready', {}, {}, true, 0);
+    app.fire('postrender');
+    gsplat.fire('frame:ready', {}, {}, true, 2);
+    app.fire('postrender');
+    gsplat.fire('frame:ready', {}, {}, true, 0);
+    app.fire('postrender');
+    app.fire('postrender');
+    world.destroy();
+    expect(gsplat.hasEvent('frame:ready')).toBe(false);
+    expect(app.hasEvent('postrender')).toBe(false);
+    app.fire('postrender');
+    expect(received.mock.calls.flat()).toEqual([
+        { frame: 1, splatsReady: false, loadingCount: null },
+        { frame: 2, splatsReady: false, loadingCount: 0 },
+        { frame: 3, splatsReady: false, loadingCount: 2 },
+        { frame: 4, splatsReady: true, loadingCount: 0 },
+        { frame: 5, splatsReady: false, loadingCount: 0 },
+    ]);
+});
 
 describe('World document', () => {
     it('round-trips transformed instances as schema-valid JSON', () => {
