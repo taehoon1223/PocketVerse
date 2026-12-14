@@ -146,6 +146,35 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
    - 6회 모두 통과하고 멈춤이 없으면 그 설정을 채택한다.
    - 그렇지 않으면 회차별 결과를 보고서에 적고 `ask`한다. 일부만 나아졌을 때도 같다.
 
+### 6. 테스트 브라우저 창이 사용자 화면을 가리지 않게 (2026-12-14 추가, 사용자 요청)
+**문제:** 테스트를 돌리면 브라우저 창이 사용자가 쓰고 있는 화면 위에 뜬다.
+
+**제약:** headless로 바꾸지 않는다. `AGENTS.md`는 렌더링을 GPU를 쓰는 headed 브라우저로 검증하라고 정한다. headless에서는 소프트웨어 렌더러 수치가 무효다.
+
+**결정 (Coordinator):** 기능 테스트의 headed 창을 모니터 영역 밖에 연다. 성능 측정(`benchmark*` 명령)은 지금처럼 화면 안에서 연다. 이 작업으로 측정을 다시 하지는 않는다.
+
+**대상:**
+- 엔진: `test:browser`, `test:int`, `test:phase3`
+- 웹: Mock과 실서비스의 Chrome·Edge·Firefox 프로젝트. 실서비스 스펙은 다시 실행하지 않는다.
+
+**할 일:**
+1. Chromium 계열(엔진, 웹 chrome·edge)
+   - 창 위치를 정하는 실행 인자를 쓴다. 인자 이름은 추측하지 말고 출처(Chromium 소스나 문서)를 보고서에 적는다.
+   - 위치는 이 PC의 전체 모니터 영역(가상 화면) 밖으로 잡는다. 어떻게 정했는지 적는다.
+2. Firefox
+   - 창을 화면 밖에 두는 방법을 찾는다. 후보는 pref, Playwright 옵션, 실행 인자다.
+   - 출처를 확인한 방법만 쓴다.
+   - 확인된 방법이 없으면 우회 코드를 만들지 말고 `ask`한다.
+3. 디버깅할 때 창을 다시 화면 안에 띄울 수 있어야 하면, 환경변수 하나로만 둔다. `engine/README.md`나 `web/README.md`에 한 줄 적는다.
+4. 벤치마크 명령이 계속 화면 안에서 열리는지 확인한다. 이때 실제 측정은 하지 않고, 창 위치만 확인한다.
+
+**확인:**
+- 실행 중 브라우저 창의 영역이 가상 화면(`System.Windows.Forms.SystemInformation.VirtualScreen`)과 겹치지 않는지 세 브라우저에서 측정해 기록한다. 측정 방법은 Win32 창 영역이나 페이지의 `window.screenX/screenY` 등으로 하고, 무엇을 썼는지 적는다.
+- 실행 중 전경 창(foreground)이 브라우저로 바뀌는지 주기적으로 기록한다. 바뀌면 그대로 보고한다.
+- 최종 검증(아래)은 이 설정으로 실행한다. 렌더링 검사가 화면 밖 창에서도 통과해야 한다.
+
+**수정 가능 경로 추가:** `engine/playwright.config.ts`. 벤치마크 경로를 화면 안에 두는 데 필요할 때만 `engine/scripts/run-benchmark.mjs`도 수정한다.
+
 ## 최종 검증 (마지막 커밋에서)
 - 엔진: `npm test`, `npm run typecheck`, `npm run build`, `npm run test:phase3`(headed Chrome, `engine/README.md` 방법)
 - 웹: Vitest, `tsc --noEmit`, 빌드
@@ -159,6 +188,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 'scripts/start-pocketverse.p
 - [ ] 작업기가 꺼진 화면이 README와 같은 명령을 안내함(캡처)
 - [ ] 로그 보관: 독립 검사와 실제 시작·종료 2회에서 이전 로그가 보존됨(해시)
 - [ ] Firefox: pref 출처, 6회 결과표, 채택 여부
+- [ ] 테스트 창이 화면 밖에 열림: 세 브라우저의 창 영역 측정, 전경 창 기록, 벤치마크는 화면 안 유지
 - [ ] 최종 검증 전체 통과
 - [ ] `docs/benchmarks/PHASE6_REPORT.md` 작성, 커밋, `worker_done`
 
